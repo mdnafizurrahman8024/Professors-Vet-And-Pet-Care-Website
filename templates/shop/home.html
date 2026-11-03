@@ -95,7 +95,7 @@
             {% for product in products %}
                 {% include 'shop/_product_card.html' with product=product %}
             {% empty %}
-            <div class="col-span-4 py-16 text-center bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800">
+            <div class="col-span-1 sm:col-span-2 md:col-span-3 lg:col-span-4 py-16 text-center bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800">
                 <i class="fa-solid fa-box-open text-4xl text-slate-300 dark:text-slate-700 mb-3"></i>
                 <h4 class="font-bold text-base text-slate-700 dark:text-slate-300">No products match your criteria</h4>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">Try clearing your filters or search keywords.</p>

@@ -46,7 +46,7 @@
                     {% endif %}
                 </div>
 
-                <div class="h-80 sm:h-96 flex items-center justify-center p-4">
+                <div class="h-64 sm:h-96 flex items-center justify-center p-4">
                     {% if product.image %}
                         <img src="{{ product.image.url }}" alt="{{ product.name }}" class="max-h-full max-w-full object-contain">
                     {% else %}
@@ -142,7 +142,7 @@
                 {% endif %}
 
                 <!-- Shipping & Guarantee Info -->
-                <div class="grid grid-cols-2 gap-3 text-xs text-slate-500 dark:text-slate-400">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-500 dark:text-slate-400">
                     <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
                         <i class="fa-solid fa-truck text-emerald-500 text-base"></i>
                         <span>Rajshahi Express Delivery (৳60)</span>

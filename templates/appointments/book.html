@@ -73,7 +73,7 @@
                                 <i class="fa-solid fa-spinner fa-spin text-lg mb-1 block"></i> Checking doctor's schedule...
                             </div>
 
-                            <div id="slots-container" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 max-h-48 overflow-y-auto p-1">
+                            <div id="slots-container" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-h-48 overflow-y-auto p-1">
                                 <!-- Dynamic slot buttons loaded here -->
                             </div>
                             
@@ -282,15 +282,15 @@
                     });
 
                     if (!hasSelectable) {
-                        slotsContainer.innerHTML = '<p class="col-span-4 text-xs text-amber-500 py-3 text-center">All slots for this day are fully booked. Please select another date.</p>';
+                        slotsContainer.innerHTML = '<p class="col-span-2 sm:col-span-4 text-xs text-amber-500 py-3 text-center">All slots for this day are fully booked. Please select another date.</p>';
                     }
                 } else {
-                    slotsContainer.innerHTML = '<p class="col-span-4 text-xs text-slate-400 py-3 text-center">No chamber slots scheduled on this date. Chamber is open Sat - Thu 4:00 PM - 9:30 PM & Friday.</p>';
+                    slotsContainer.innerHTML = '<p class="col-span-2 sm:col-span-4 text-xs text-slate-400 py-3 text-center">No chamber slots scheduled on this date. Chamber is open Sat - Thu 4:00 PM - 9:30 PM & Friday.</p>';
                 }
             })
             .catch(err => {
                 slotsLoading.classList.add('hidden');
-                slotsContainer.innerHTML = '<p class="col-span-4 text-xs text-rose-500 py-3 text-center">Failed to load slots. Please check connection.</p>';
+                slotsContainer.innerHTML = '<p class="col-span-2 sm:col-span-4 text-xs text-rose-500 py-3 text-center">Failed to load slots. Please check connection.</p>';
             });
     }
 

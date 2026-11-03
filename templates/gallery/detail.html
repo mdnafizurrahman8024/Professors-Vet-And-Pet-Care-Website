@@ -58,7 +58,7 @@
             </h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
-                    <div class="relative rounded-2xl overflow-hidden h-72 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <div class="relative rounded-2xl overflow-hidden h-56 sm:h-72 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                         <img src="{{ case.before_image.url }}" alt="Before Treatment" class="w-full h-full object-cover">
                         <span class="absolute top-3 left-3 bg-rose-600 text-white text-xs font-bold px-3 py-1 rounded-xl shadow">
                             Pre-Operative / Injury Condition
@@ -66,7 +66,7 @@
                     </div>
                 </div>
                 <div>
-                    <div class="relative rounded-2xl overflow-hidden h-72 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <div class="relative rounded-2xl overflow-hidden h-56 sm:h-72 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                         <img src="{{ case.after_image.url }}" alt="After Treatment" class="w-full h-full object-cover">
                         <span class="absolute top-3 left-3 bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-xl shadow">
                             Post-Operative Healed Recovery
@@ -76,7 +76,7 @@
             </div>
         </div>
         {% elif case.primary_image %}
-        <div class="rounded-3xl overflow-hidden h-96 bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl mb-8">
+        <div class="rounded-3xl overflow-hidden h-64 sm:h-96 bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl mb-8">
             <img src="{{ case.primary_image.url }}" alt="{{ case.title }}" class="w-full h-full object-contain">
         </div>
         {% endif %}

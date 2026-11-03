@@ -151,6 +151,15 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #059669;
         }
+
+        @media (max-width: 639px) {
+            button,
+            input,
+            select,
+            textarea {
+                min-height: 44px;
+            }
+        }
     </style>
 
     <!-- Theme Initialization Script to avoid FOUC (Flash of Unstyled Content) -->
@@ -339,28 +348,42 @@
                     {% endif %}
 
                     <!-- Mobile Menu Hamburger Button -->
-                    <button id="mobile-menu-btn" class="lg:hidden w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center border border-slate-200 dark:border-slate-700">
-                        <i class="fa-solid fa-bars text-base"></i>
+                    <button id="mobile-menu-btn" type="button" aria-controls="mobile-menu" aria-expanded="false" class="lg:hidden w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center border border-slate-200 dark:border-slate-700 touch-manipulation">
+                        <i id="mobile-menu-open-icon" class="fa-solid fa-bars text-base"></i>
+                        <i id="mobile-menu-close-icon" class="fa-solid fa-xmark text-base hidden"></i>
                     </button>
                 </div>
             </div>
         </div>
 
         <!-- Mobile Drawer Menu -->
-        <div id="mobile-menu" class="hidden lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-3 pb-6 space-y-2">
-            <a href="{% url 'home' %}" class="block px-3 py-2 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"><span data-i18n="home">{% trans "Home" %}</span></a>
-            <a href="{% url 'home' %}#doctor-profile" class="block px-3 py-2 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Dr. Information (Profile)</a>
-            <a href="{% url 'book_appointment' %}" class="block px-3 py-2 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Book Appointment</a>
-            <a href="{% url 'gallery_list' %}" class="block px-3 py-2 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Surgery & Case Gallery</a>
-            <a href="{% url 'shop_home' %}" class="block px-3 py-2 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Pet Food & Medicine Store</a>
-            <a href="{% url 'location' %}" class="block px-3 py-2 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"><span data-i18n="satellite_map">{% trans "Google Satellite Map" %}</span></a>
+        <div id="mobile-menu" class="hidden lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-3 pb-6 space-y-1">
+            <a href="{% url 'home' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"><span data-i18n="home">{% trans "Home" %}</span></a>
+            <a href="{% url 'home' %}#doctor-profile" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Dr. Information (Profile)</a>
+            <a href="{% url 'book_appointment' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Book Appointment</a>
+            <a href="{% url 'gallery_list' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Surgery & Case Gallery</a>
+            <a href="{% url 'shop_home' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Pet Food & Medicine Store</a>
+            <a href="{% url 'location' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"><span data-i18n="satellite_map">{% trans "Google Satellite Map" %}</span></a>
             {% if user.is_authenticated %}
-                <a href="{% url 'user_dashboard' %}?tab=history" class="block px-3 py-2 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"><span data-i18n="history_log">{% trans "History Log" %}</span></a>
+                <a href="{% url 'user_dashboard' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Dashboard</a>
+                <a href="{% url 'user_dashboard' %}?tab=appointments" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">My Appointments</a>
+                <a href="{% url 'user_dashboard' %}?tab=orders" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">My Orders</a>
+                <a href="{% url 'user_dashboard' %}?tab=history" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"><span data-i18n="history_log">{% trans "History Log" %}</span></a>
+                <a href="{% url 'logout' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">Log Out</a>
             {% endif %}
+            <form action="{% url 'set_language' %}" method="post" class="border-t border-slate-200 dark:border-slate-800 mt-2 pt-3 px-3">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <label for="mobile-language-selector" class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">{% trans "Language" %}</label>
+                <select id="mobile-language-selector" name="language" aria-label="{% trans 'Select language' %}" class="w-full h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-3">
+                    <option value="en" {% if request.LANGUAGE_CODE == 'en' or request.LANGUAGE_CODE == 'en-us' %}selected{% endif %}>{% trans "English" %}</option>
+                    <option value="bn" {% if request.LANGUAGE_CODE == 'bn' %}selected{% endif %}>{% trans "Bengali" %}</option>
+                </select>
+            </form>
             {% if not user.is_authenticated %}
                 <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex gap-2">
-                    <a href="{% url 'login' %}" class="flex-1 text-center py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold text-sm">Log In</a>
-                    <a href="{% url 'register' %}" class="flex-1 text-center py-2.5 rounded-lg bg-brand-600 text-white font-semibold text-sm">Register</a>
+                    <a href="{% url 'login' %}" class="flex-1 min-h-11 text-center py-3 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold text-sm">Log In</a>
+                    <a href="{% url 'register' %}" class="flex-1 min-h-11 text-center py-3 rounded-lg bg-brand-600 text-white font-semibold text-sm">Register</a>
                 </div>
             {% endif %}
         </div>
@@ -542,9 +565,23 @@
         // Mobile Menu Toggle
         const mobileBtn = document.getElementById('mobile-menu-btn');
         const mobileMenu = document.getElementById('mobile-menu');
+        const mobileOpenIcon = document.getElementById('mobile-menu-open-icon');
+        const mobileCloseIcon = document.getElementById('mobile-menu-close-icon');
         if (mobileBtn && mobileMenu) {
             mobileBtn.addEventListener('click', () => {
-                mobileMenu.classList.toggle('hidden');
+                const isOpen = !mobileMenu.classList.contains('hidden');
+                mobileMenu.classList.toggle('hidden', isOpen);
+                mobileBtn.setAttribute('aria-expanded', String(!isOpen));
+                mobileOpenIcon.classList.toggle('hidden', !isOpen);
+                mobileCloseIcon.classList.toggle('hidden', isOpen);
+            });
+            mobileMenu.querySelectorAll('a').forEach((link) => {
+                link.addEventListener('click', () => {
+                    mobileMenu.classList.add('hidden');
+                    mobileBtn.setAttribute('aria-expanded', 'false');
+                    mobileOpenIcon.classList.remove('hidden');
+                    mobileCloseIcon.classList.add('hidden');
+                });
             });
         }
 

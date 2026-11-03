@@ -3,9 +3,18 @@
 <html lang="{{ request.LANGUAGE_CODE|default:'en' }}" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#059669">
+    <meta name="application-name" content="Professor's Vet & Pet Care">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Professor's Vet Care">
+    <meta name="msapplication-TileColor" content="#059669">
     <title>{% block title %}{% trans "Professor's Vet & Pet Care | Rajshahi" %}{% endblock %}</title>
     <link rel="icon" type="image/png" href="{% static 'images/logo.png' %}">
+    <link rel="manifest" href="{% static 'manifest.json' %}">
+    <link rel="apple-touch-icon" href="{% static 'images/logo.png' %}">
 
     <!-- Tailwind CSS (Tailwind CDN with arbitrary values & modern plugins) -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -629,6 +638,16 @@
     </script>
 
     <!-- Global Cart Script -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch((error) => {
+                    console.error('Service worker registration failed:', error);
+                });
+            });
+        }
+    </script>
+
     <script src="{% static 'js/cart.js' %}"></script>
 
     {% block extra_js %}

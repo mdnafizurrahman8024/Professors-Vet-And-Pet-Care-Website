@@ -1,0 +1,20 @@
+{
+  "name": "Professor's Vet & Pet Care",
+  "short_name": "Professor's Vet Care",
+  "description": "Veterinary care, appointments, surgery records, and pet supplies in Rajshahi.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#059669",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/static/images/logo.png",
+      "sizes": "991x991",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

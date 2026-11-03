@@ -17,6 +17,9 @@ urlpatterns = [
     path('gallery/', include('gallery.urls')),
     path('shop/', include('shop.urls')),
     
+    # Serve the root-scoped service worker so it can control the full website.
+    re_path(r'^(?P<path>sw\.js)$', serve, {'document_root': settings.BASE_DIR / 'static'}),
+
     # Production-ready media file serving for Cloud Platforms (Render, Railway, PythonAnywhere)
     re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
 ]

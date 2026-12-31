@@ -1,4 +1,5 @@
 """Bangla mode, photos in messages, vaccines, reminders, prescriptions, privacy and phone notifications."""
+import base64
 import csv
 import io
 import json
@@ -17,8 +18,8 @@ from appointments.prescription import prescription_url
 from appointments.services import local_now
 from core import bangla
 from core.models import ClinicInfo, NoticeOffer
-from inbox import push
-from inbox.models import Device, Message
+from inbox import push, web_push
+from inbox.models import Browser, Device, Message
 from shop.models import Category, Order, Product
 
 from .tests import Base, photo
@@ -53,10 +54,10 @@ class BanglaTests(RequestBase):
 
     def test_the_panel_is_bangla_and_has_a_box_for_it(self):
         self.client.force_login(self.staff)
-        page = self.client.get('/manage/offers/new/?lang=bn').content.decode()
+        page = self.client.get('/admin/offers/new/?lang=bn').content.decode()
         for text in ('অফার যোগ করুন', 'শিরোনাম (বাংলায়)', 'সেভ করুন', 'lang="bn"'):
             self.assertIn(text, page)
-        self.client.post('/manage/categories/new/', {'name': 'Beds', 'bn_name': 'বিছানা'})
+        self.client.post('/admin/categories/new/', {'name': 'Beds', 'bn_name': 'বিছানা'})
         self.assertEqual(Category.objects.get(name='Beds').bangla, {'name': 'বিছানা'})
 
     def test_the_app_can_write_one_bangla_text_without_losing_another(self):
@@ -259,10 +260,10 @@ class PrivacyTests(CareBase):
         self.visit(user=None, research_ok=True)
         self.visit(user=None)
         self.client.force_login(self.staff)
-        rows = list(csv.DictReader(io.StringIO(self.client.get('/manage/results/research.csv').content.decode('utf-8-sig'))))
+        rows = list(csv.DictReader(io.StringIO(self.client.get('/admin/results/research.csv').content.decode('utf-8-sig'))))
         self.assertEqual([r['consent'] for r in rows], ['no', 'yes', 'no'])
         self.api.patch('/api/v1/me/', {'research_ok': True}, format='json')
-        rows = list(csv.DictReader(io.StringIO(self.client.get('/manage/results/research.csv').content.decode('utf-8-sig'))))
+        rows = list(csv.DictReader(io.StringIO(self.client.get('/admin/results/research.csv').content.decode('utf-8-sig'))))
         self.assertEqual([r['consent'] for r in rows], ['yes', 'yes', 'no'])
 
 
@@ -276,10 +277,44 @@ class PushTests(RequestBase):
 
     def test_each_phone_gets_its_own_language(self):
         self.api.post('/api/v1/me/device/', {'token': 'phone-1', 'language': 'bn'})
-        Device.objects.create(user=self.staff, token='clinic-phone')
-        sent = self.deliver(lambda: self.request())
-        self.assertEqual({m['token'] for m in sent}, {'phone-1', 'clinic-phone'})
-        self.assertIn('অনুরোধ', next(m for m in sent if m['token'] == 'phone-1')['notification']['body'])
+        self.api.post('/api/v1/me/device/', {'token': 'phone-2', 'language': 'en'})
+        sent = {m['token']: m['notification']['body'] for m in self.deliver(lambda: self.request())}
+        self.assertEqual(set(sent), {'phone-1', 'phone-2'})
+        self.assertIn('অনুরোধ', sent['phone-1'])
+        self.assertNotIn('অনুরোধ', sent['phone-2'])
+
+    def test_the_clinic_hears_only_in_the_admin_app(self):
+        keys = {'endpoint': 'https://push.example/1', 'keys': {'p256dh': 'k', 'auth': 'a'}}
+        send = lambda url, data: self.client.post(url, json.dumps(data), content_type='application/json').status_code
+        self.client.force_login(self.user)
+        self.assertEqual(send('/admin/device/on/', keys), 403)
+        self.client.force_login(self.staff)
+        self.assertEqual(send('/admin/device/on/', {**keys, 'endpoint': 'http://10.0.0.1/'}), 400)
+        self.assertEqual(send('/admin/device/on/', keys), 201)
+        Browser.objects.create(user=self.user, endpoint='https://push.example/2', p256dh='k', auth='a')
+        with patch('pywebpush.webpush') as webpush:
+            phones = self.deliver(lambda: self.request())
+        self.assertEqual(phones, [])
+        (address, note), _ = webpush.call_args_list[0]
+        self.assertEqual((webpush.call_count, address['endpoint']), (1, 'https://push.example/1'))
+        self.assertIn('/admin/visits/', json.loads(note)['url'])
+        self.assertEqual(send('/admin/device/off/', keys), 200)
+        self.assertFalse(Browser.objects.filter(user=self.staff).exists())
+
+    def test_a_real_browser_notification_is_encrypted_and_signed(self):
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+        point = ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(
+            serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+        code = lambda raw: base64.urlsafe_b64encode(raw).decode().rstrip('=')
+        Browser.objects.create(user=self.staff, endpoint='https://push.example/1', p256dh=code(point), auth=code(b'0' * 16))
+        with patch('requests.post') as post, self.captureOnCommitCallbacks(execute=True):
+            post.return_value.status_code = 410
+            self.api.post('/api/v1/inbox/', {'text': 'secret words'})
+        call = post.call_args
+        self.assertIn(web_push.public_key(), str(call.kwargs['headers']))
+        self.assertNotIn('secret words', str(call.kwargs['data']))
+        self.assertFalse(Browser.objects.exists())
 
     def test_a_phone_belongs_to_the_last_one_who_signed_in(self):
         self.api.post('/api/v1/me/device/', {'token': 'phone-1'})
@@ -290,9 +325,10 @@ class PushTests(RequestBase):
         self.assertFalse(Device.objects.exists())
 
     def test_a_removed_app_is_forgotten_and_nothing_breaks(self):
-        Device.objects.create(user=self.staff, token='gone')
-        self.deliver(lambda: self.api.post('/api/v1/inbox/', {'text': 'hello'}), status=404)
+        Device.objects.create(user=self.user, token='gone')
+        self.deliver(lambda: self.request(), status=404)
         self.assertFalse(Device.objects.exists())
-        Device.objects.create(user=self.staff, token='gone')
+        Device.objects.create(user=self.user, token='gone')
         with override_settings(FIREBASE_SERVICE_ACCOUNT='not json'), self.captureOnCommitCallbacks(execute=True):
-            self.assertEqual(self.api.post('/api/v1/inbox/', {'text': 'hello'}).status_code, 201)
+            self.request('16:00')
+        self.assertTrue(Device.objects.exists())

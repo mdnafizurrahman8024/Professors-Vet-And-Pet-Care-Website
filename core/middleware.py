@@ -21,7 +21,7 @@ class Language:
             translation.activate(asked)
             request.LANGUAGE_CODE = asked
         response = self.get_response(request)
-        if response.streaming or not is_bangla() or request.path.startswith('/admin/'):
+        if response.streaming or not is_bangla():
             return response
         kind = response.get('Content-Type', '')
         if kind.startswith('text/html'):
@@ -55,7 +55,7 @@ class PrivatePages:
 
     def __call__(self, request):
         response = self.get_response(request)
-        private = request.path.startswith(('/accounts/', '/manage/', '/admin/', '/messages/')) or (
+        private = request.path.startswith(('/accounts/', '/admin/', '/messages/')) or (
             request.path.startswith('/api/') and request.headers.get('Authorization'))
         if not private and not request.path.startswith(('/static/', '/media/')):
             private = getattr(request, 'user', None) is not None and request.user.is_authenticated

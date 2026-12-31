@@ -39,7 +39,7 @@
 <section data-rise class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
     {% t 'Offers running now' 'চলমান অফার' as heading %}{% t 'All offers' 'সব অফার' as more %}{% url 'news_list' as link %}
     {% include '_section_head.html' %}
-    <div class="flex snap-x overflow-x-auto gap-4 -mx-4 px-4 pb-2 [&>*]:w-[80%] [&>*]:shrink-0 [&>*]:snap-center sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:[&>*]:w-auto sm:grid-cols-3">{% for offer in banner_offers|slice:":3" %}{% include '_offer_card.html' %}{% endfor %}</div>
+    <div class="grid gap-4 max-sm:[&>*:nth-child(n+3)]:hidden sm:grid-cols-3">{% for offer in banner_offers|slice:":3" %}{% include '_offer_card.html' %}{% endfor %}</div>
 </section>
 {% endif %}
 
@@ -55,7 +55,7 @@
 <section data-rise class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
     {% t 'Surgery and treatment gallery' 'সার্জারি ও চিকিৎসার গ্যালারি' as heading %}{% t 'Whole gallery' 'পুরো গ্যালারি' as more %}{% url 'gallery_list' as link %}
     {% include '_section_head.html' %}
-    <div class="flex snap-x overflow-x-auto gap-4 -mx-4 px-4 pb-2 [&>*]:w-[80%] [&>*]:shrink-0 [&>*]:snap-center sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:[&>*]:w-auto sm:grid-cols-3">{% for case in featured_cases %}{% include 'gallery/_card.html' %}{% endfor %}</div>
+    <div class="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:nth-child(n+3)]:hidden sm:grid-cols-3">{% for case in featured_cases %}{% include 'gallery/_card.html' %}{% endfor %}</div>
 </section>
 {% endif %}
 
@@ -63,7 +63,7 @@
 <section data-rise class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
     {% t 'What owners say' 'মালিকরা যা বলেন' as heading %}{% t 'Community' 'কমিউনিটি' as more %}{% url 'community' as link %}
     {% include '_section_head.html' %}
-    <div class="flex snap-x overflow-x-auto gap-4 -mx-4 px-4 pb-2 [&>*]:w-[80%] [&>*]:shrink-0 [&>*]:snap-center sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:[&>*]:w-auto items-start sm:grid-cols-3">{% for review in reviews %}{% include 'community/_card.html' %}{% endfor %}</div>
+    <div class="grid gap-4 max-sm:[&>*:nth-child(n+3)]:hidden items-start sm:grid-cols-3">{% for review in reviews %}{% include 'community/_card.html' %}{% endfor %}</div>
 </section>
 {% endif %}
 

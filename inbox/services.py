@@ -14,12 +14,12 @@ from shop.pricing import PricingError
 from .mail import send
 from .models import Message
 from .push import push
+from .web_push import push_to_clinic
 
 LONGEST = 2000
 PER_HOUR = 40
 CLINIC = "Professor's Vet & Pet Care"
 SIGNATURE = f'{CLINIC}, Rajshahi'
-_STAFF = {'user__is_staff': True, 'user__email__in': settings.ADMIN_EMAILS}
 
 
 def _clean(text, photo):
@@ -42,8 +42,8 @@ def write_to_clinic(user, text, photo=None):
     message = Message.objects.create(user=user, sender=user, to_clinic=True, text=text, photo=check_upload(photo))
     send(settings.ADMIN_EMAILS, f'New message from {user}',
          f'{user} wrote:\n\n{text or "(a photo)"}\n\nPhone: {user.phone or "not given"}\n\n'
-         'Answer from the Messages page of the staff panel or the app.')
-    push(_STAFF, str(user), text or 'Photo', text or 'ছবি', page='clinic')
+         'Answer from Messages in the clinic admin.')
+    push_to_clinic(str(user), text or 'Photo', text or 'ছবি', url=f'/admin/messages/{user.pk}/')
     return message
 
 
@@ -78,8 +78,8 @@ def tell_clinic(topic, text, *, visit=None, order=None, user=None):
     item = visit or order
     user = user or (item.user if item else None)
     Message.objects.create(user=user, to_clinic=True, automatic=True, topic=topic, text=text, visit=visit, order=order)
-    send(settings.ADMIN_EMAILS, text.split('\n')[0], f'{text}\n\nOpen the staff panel or the app to answer.')
-    push(_STAFF, text.split('\n')[0], text.partition('\n')[2] or CLINIC, to_bangla(text), page='clinic')
+    send(settings.ADMIN_EMAILS, text.split('\n')[0], f'{text}\n\nOpen the clinic admin to answer.')
+    push_to_clinic(CLINIC, text, to_bangla(text), url=f'/admin/visits/{visit.pk}/' if visit else f'/admin/orders/{order.pk}/' if order else '/admin/messages/')
 
 
 def photo_of(user, pk):

@@ -1,0 +1,19 @@
+{% extends 'manage/base.html' %}
+{% load static clinic %}
+{% block title %}{% t 'Log in' 'লগ ইন' %}{% endblock %}
+{% block body %}
+<main class="min-h-screen max-w-sm mx-auto px-4 py-10 flex flex-col justify-center">
+    <div class="flex items-center gap-3 mb-6"><img src="{% static 'images/logo.png' %}" alt="" class="w-12 h-12 object-contain"><div class="flex-1"><h1 class="text-xl font-semibold">{% t 'Clinic admin' 'ক্লিনিক এডমিন' %}</h1><p class="text-slate-500">{% t "Only the clinic's own email" 'শুধু ক্লিনিকের নিজের ইমেইল' %}</p></div>{% include 'manage/_language.html' %}</div>
+    {% include 'manage/_notices.html' %}
+    {% if refused %}<p role="status" class="mb-4 px-4 py-3 rounded-lg border border-rose-300 bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200">{% t 'This account cannot open the admin. Use the email of the clinic.' 'এই অ্যাকাউন্ট দিয়ে এডমিন খোলা যাবে না। ক্লিনিকের ইমেইল দিন।' %}</p>{% endif %}
+    <form method="post" action="{% url 'manage_login' %}?next={{ next|urlencode }}" class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">{% csrf_token %}
+        <label class="block font-medium">{% t 'Email' 'ইমেইল' %}<input type="email" name="email" required autocomplete="username" value="{{ email }}" class="{{ INPUT }} mt-1.5 h-12"></label>
+        <label class="block font-medium">{% t 'Password' 'পাসওয়ার্ড' %}<input type="password" name="password" required autocomplete="current-password" class="{{ INPUT }} mt-1.5 h-12"></label>
+        <label class="flex items-center gap-3"><input type="checkbox" name="remember" value="1" checked class="w-5 h-5 accent-emerald-700">{% t 'Stay logged in on this device for 30 days' 'এই ডিভাইসে ৩০ দিন লগ ইন থাকুক' %}</label>
+        <button class="w-full h-12 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold">{% t 'Log in' 'লগ ইন' %}</button>
+        <p class="flex flex-wrap justify-between gap-2">{% if can_email %}<a class="underline" href="{% url 'code_login' %}?next=/admin/">{% t 'Log in with an email code' 'ইমেইল কোড দিয়ে' %}</a>{% endif %}<a class="underline" href="{% url 'password_reset' %}">{% t 'Forgot password' 'পাসওয়ার্ড ভুলে গেছি' %}</a></p>
+    </form>
+    {% include 'accounts/_google.html' %}
+    <button type="button" data-install onclick="installAdmin()" class="hidden mt-6 h-12 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-medium flex items-center justify-center gap-2">{% icon 'download' %}{% t 'Install on this device' 'এই ডিভাইসে নামান' %}</button>
+</main>
+{% endblock %}

@@ -1,64 +1,57 @@
-{% load static clinic %}<!DOCTYPE html>
+{% load static clinic panel %}<!DOCTYPE html>
 <html lang="{% t 'en' 'bn' %}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex">
-    <title>{% block title %}Staff panel{% endblock %} | Professor's Vet & Pet Care</title>
-    <link rel="icon" type="image/png" href="{% static 'images/logo.png' %}">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{% block title %}Admin{% endblock %} | {% t 'Clinic admin' 'ক্লিনিক এডমিন' %}</title>
+    <link rel="icon" type="image/png" href="{% static 'images/admin-192.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'images/admin-192.png' %}">
+    <link rel="manifest" href="{% url 'manage_manifest' %}">
+    <meta name="theme-color" content="#065f46">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {darkMode: 'media', theme: {extend: {
             colors: {brand: {50: '#ecfdf5', 100: '#d1fae5', 400: '#34d399', 500: '#10b981', 600: '#047857', 700: '#065f46', 800: '#064e3b'}},
             fontFamily: {sans: ['Plus Jakarta Sans', 'Hind Siliguri', 'system-ui', 'sans-serif']}}}}
+        // Chrome offers to install the admin; the page keeps the offer until the button is pressed.
+        window.addEventListener('beforeinstallprompt', (event) => {
+            event.preventDefault();
+            window.installOffer = event;
+            document.querySelectorAll('[data-install]').forEach((el) => el.classList.remove('hidden'));
+        });
+        async function installAdmin() {
+            if (!window.installOffer) return;
+            window.installOffer.prompt();
+            await window.installOffer.userChoice;
+            window.installOffer = null;
+            document.querySelectorAll('[data-install]').forEach((el) => el.classList.add('hidden'));
+        }
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js', {scope: '/admin/'}).catch(() => {});
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
-    <style>body { font-variant-numeric: tabular-nums } a, button { transition: background-color .15s, color .15s }</style>
+    <style>body { font-variant-numeric: tabular-nums } a, button { transition: background-color .15s, color .15s, border-color .15s } summary::-webkit-details-marker { display: none }
+        /* Stays in view, except on small or sideways phones where it would cover the work. */
+        @media (min-width: 768px) and (min-height: 600px) { .bar { position: sticky; top: 0 } }</style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm font-sans">
-<div class="lg:flex min-h-screen">
-    <aside class="lg:w-60 lg:min-h-screen bg-white dark:bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800">
-        <div class="flex items-center gap-3 px-4 h-16">
+{% block body %}
+<header class="bar z-30 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 pb-3">
+        <div class="flex items-center gap-3 h-14">
             <img src="{% static 'images/logo.png' %}" alt="" class="w-8 h-8 object-contain">
-            <a href="{% url 'manage_home' %}" class="font-semibold flex-1">Staff panel</a>
-            <form action="{% url 'set_language' %}" method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="language" value="{% t 'bn' 'en' %}"><button translate="no" class="h-8 px-3 rounded-lg border border-slate-300 dark:border-slate-700 font-medium">{% t 'বাংলা' 'English' %}</button></form>
+            <a href="{% url 'manage_home' %}" class="font-semibold flex-1">{% t 'Clinic admin' 'ক্লিনিক এডমিন' %}</a>
+            {% include 'manage/_language.html' %}
+            <form action="{% url 'manage_logout' %}" method="post">{% csrf_token %}<button aria-label="{% t 'Log out' 'লগ আউট' %}" title="{% t 'Log out' 'লগ আউট' %}" class="w-9 h-9 rounded-lg border border-slate-300 dark:border-slate-700 flex items-center justify-center">{% icon 'logout' 'w-[18px] h-[18px]' %}</button></form>
         </div>
-        <nav class="flex lg:block gap-1 overflow-x-auto px-2 pb-3 whitespace-nowrap" aria-label="Staff sections">
-            {% include 'manage/_link.html' with key='dashboard' href='/manage/' label='Overview' %}
-            {% include 'manage/_link.html' with key='messages' href='/manage/messages/' label='Messages' badge=unread %}
-            {% include 'manage/_link.html' with key='orders' href='/manage/orders/' label='Orders' %}
-            {% include 'manage/_link.html' with key='payments' href='/manage/payments/' label='Payments' %}
-            {% include 'manage/_link.html' with key='visits' href='/manage/visits/' label='Visits and surgeries' %}
-            {% include 'manage/_link.html' with key='sale' href='/manage/sale/' label='Sale at the clinic' %}
-            {% include 'manage/_link.html' with key='results' href='/manage/results/' label='Results' %}
-            <p class="hidden lg:block px-3 pt-6 pb-2 text-xs text-slate-500">Shop</p>
-            {% include 'manage/_link.html' with key='products' href='/manage/products/' label='Products' %}
-            {% include 'manage/_link.html' with key='categories' href='/manage/categories/' label='Categories' %}
-            {% include 'manage/_link.html' with key='offers' href='/manage/offers/' label='Offers and notices' %}
-            <p class="hidden lg:block px-3 pt-6 pb-2 text-xs text-slate-500">Content</p>
-            {% include 'manage/_link.html' with key='news' href='/manage/news/' label='News' %}
-            {% include 'manage/_link.html' with key='cases' href='/manage/cases/' label='Surgery gallery' %}
-            {% include 'manage/_link.html' with key='case-categories' href='/manage/case-categories/' label='Gallery groups' %}
-            {% include 'manage/_link.html' with key='reviews' href='/manage/reviews/' label='Reviews' %}
-            <p class="hidden lg:block px-3 pt-6 pb-2 text-xs text-slate-500">Clinic</p>
-            {% include 'manage/_link.html' with key='booking' href='/manage/booking/' label='Booking settings' %}
-            {% include 'manage/_link.html' with key='services' href='/manage/services/' label='Services' %}
-            {% include 'manage/_link.html' with key='schedule' href='/manage/schedule/' label='Weekly hours' %}
-            {% include 'manage/_link.html' with key='closed-days' href='/manage/closed-days/' label='Closed days' %}
-            {% include 'manage/_link.html' with key='payment-methods' href='/manage/payment-methods/' label='Payment methods' %}
-            {% include 'manage/_link.html' with key='clinic' href='/manage/clinic/' label='Details and fees' %}
-            <p class="hidden lg:block px-3 pt-6 pb-2 text-xs text-slate-500" translate="no">{{ user.get_full_name|default:user.username }}</p>
-            {% include 'manage/_link.html' with key='site' href='/' label='View website' %}
-            {% if user.is_superuser %}{% include 'manage/_link.html' with key='users' href='/admin/accounts/customuser/' label='User accounts' %}{% endif %}
-            {% include 'manage/_link.html' with key='logout' href='/accounts/logout/' label='Log out' %}
-        </nav>
-    </aside>
-    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl">
-        {% for message in messages %}
-            <p role="status" class="mb-4 px-4 py-3 rounded-lg border {% if message.tags == 'error' %}border-rose-300 bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200{% else %}border-brand-600/30 bg-brand-50 text-brand-800 dark:bg-brand-800 dark:text-brand-50{% endif %}">{{ message }}</p>
-        {% endfor %}
-        {% block content %}{% endblock %}
-    </main>
-</div>
+        {% panel_menu active unread %}
+    </div>
+</header>
+<main class="max-w-6xl mx-auto px-4 pt-5 pb-16">
+    {% include 'manage/_notices.html' %}
+    {% panel_pages active %}
+    {% block content %}{% endblock %}
+</main>
+{% endblock %}
 </body>
 </html>

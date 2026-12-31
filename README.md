@@ -39,7 +39,7 @@ veterinary clinic in **Rajshahi, Bangladesh**. It unifies the two halves of a mo
 - **Retail operations** — a bilingual pet-supply storefront with a session-based cart, live stock
   checks, prescription-gated medicines, and bKash / Nagad / card / cash-on-delivery checkout.
 
-Everything is driven from a **staff panel at `/manage/`**, where staff manage products, appointments, surgery cases, notice-board offers and
+Everything is driven from a **clinic admin at `/admin/`**, where staff manage products, appointments, surgery cases, notice-board offers and
 clinic contact information without touching code.
 
 > 🎯 **Design goal** — a clinic owner should be able to deploy this in minutes and run their entire
@@ -123,7 +123,7 @@ clinic contact information without touching code.
 Professors-Vet-And-Pet-Care-Website/
 ├── 🧠 vetcare/                    # Project configuration package
 │   ├── settings.py                # Env-driven config · WhiteNoise · security hardening
-│   ├── urls.py                    # Root URLconf + branded admin header + media serving
+│   ├── urls.py                    # Root URLconf + media serving
 │   ├── wsgi.py / asgi.py          # Server entry points
 │
 ├── 👤 accounts/                   # Authentication & pet patients
@@ -173,7 +173,7 @@ Browser ──▶ Django URLconf (vetcare/urls.py)
               ├── /appointments/ → schedule-aware booking → APT-YYMM-XXXXX
               ├── /shop/       → catalog · AJAX cart · checkout · order confirmation
               ├── /gallery/    → surgery cases with before/after media
-              └── /admin/      → Django admin (clinic & commerce back office)
+              └── /admin/      → manage_panel (the clinic's own admin app)
                                       │
                     ┌─────────────────┴─────────────────┐
               SQLite / PostgreSQL                 WhiteNoise (compressed static)
@@ -266,16 +266,17 @@ Visit **http://127.0.0.1:8000/** in your browser.
 
 ## 🔑 First admin account
 
-Only `professorsvetandpetcare@gmail.com` can open `/manage/`, `/admin/` and the admin section of the app
+Only `professorsvetandpetcare@gmail.com` can open `/admin/`
 (change this with `ADMIN_EMAILS`). Other accounts are refused even if they are marked as staff.
 Set the password with `python manage.py set_admin`; it is typed hidden. On a host without a terminal,
 `seed_data` uses the `ADMIN_PASSWORD` environment variable once.
 Older versions of this project shipped with a public default password, so change it on any existing site.
 
-## 🧰 Staff panel and mobile app
+## 🧰 Clinic admin and mobile app
 
-- **`/manage/`** is the staff panel: products with photos, categories, offers with start and end dates, news and
-  YouTube videos, surgery cases, orders, visits, payment methods, weekly schedule, closed days and fees.
+- **`/admin/`** is the clinic's admin: patients, orders, payments, messages, products, offers, gallery, results and
+  settings. It has its own log-in, can be installed as an app on a phone or a computer, and can send notifications
+  to that device. Neither the public website nor the customer app links to it.
 - **`/api/v1/`** is the JSON API used by the Flutter app. Both write to the same database, so anything added
   in one place shows in the other.
 - **Payments** lists every order and visit payment: approve, not found, cash received and refunds, with

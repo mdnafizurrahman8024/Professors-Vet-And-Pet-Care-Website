@@ -20,9 +20,9 @@
             <option value="price_high" {% if sort_by == 'price_high' %}selected{% endif %}>{% t 'Highest price first' 'বেশি দাম আগে' %}</option>
             <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>{% t 'Newest first' 'নতুন আগে' %}</option></select>
     </form>
-    <div class="mt-4 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto pb-1 text-sm whitespace-nowrap">
-        <a href="{% url 'shop_home' %}{% if selected_pet %}?pet={{ selected_pet }}{% endif %}" class="px-4 py-2 rounded-lg border {% if not selected_category %}bg-brand-700 border-brand-700 text-white font-semibold{% else %}border-slate-300 dark:border-slate-700{% endif %}">{% t 'Everything' 'সব পণ্য' %}</a>
-        {% for cat in categories %}<a href="{% url 'shop_home' %}?category={{ cat.slug }}{% if selected_pet %}&pet={{ selected_pet }}{% endif %}" class="px-4 py-2 rounded-lg border {% if selected_category == cat.slug %}bg-brand-700 border-brand-700 text-white font-semibold{% else %}border-slate-300 dark:border-slate-700{% endif %}">{{ cat.tr.name }}</a>{% endfor %}
+    <div class="mt-4 choices">
+        <a href="{% url 'shop_home' %}{% if selected_pet %}?pet={{ selected_pet }}{% endif %}" {% if not selected_category %}aria-current="true"{% endif %}>{% t 'Everything' 'সব পণ্য' %}</a>
+        {% for cat in categories %}<a href="{% url 'shop_home' %}?category={{ cat.slug }}{% if selected_pet %}&pet={{ selected_pet }}{% endif %}" {% if selected_category == cat.slug %}aria-current="true"{% endif %}>{{ cat.tr.name }}</a>{% endfor %}
     </div>
 
     <div class="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">

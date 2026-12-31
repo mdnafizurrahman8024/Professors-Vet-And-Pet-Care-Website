@@ -1,10 +1,8 @@
-"""Staff panel at /manage/. It edits the same tables the app's admin section edits."""
+"""The clinic's admin at /admin/. It can be installed as an app on a phone or a computer."""
 from functools import wraps
 from urllib.parse import urlencode
 
 from django.contrib import messages
-from django.contrib.auth.views import redirect_to_login
-from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import ProtectedError, Q
 from django.http import FileResponse, Http404, HttpResponse
@@ -23,6 +21,7 @@ from appointments.reminders import add_vaccine, due_soon
 from appointments.services import BookingError, local_now
 from community.models import Review
 from core.models import ClinicInfo, NoticeOffer
+from core.templatetags.clinic import t
 from gallery.models import SurgeryCase, SurgeryCategory
 from inbox.models import Message
 from inbox.services import conversations, mark_read, read_by_clinic, write_to_customer
@@ -37,16 +36,17 @@ from shop.payments import set_payment
 from shop.slips import slip_url
 from shop.services import counter_sale, set_order_status
 
-from . import forms
+from . import device, forms
+from .templatetags.panel import AREAS
 
 
 def staff_only(view):
     @wraps(view)
     def wrapper(request, *args, **kwargs):
-        if not request.user.is_authenticated:
-            return redirect_to_login(request.get_full_path())
         if not is_clinic_admin(request.user):
-            raise PermissionDenied
+            if request.user.is_authenticated:
+                return device.log_in_page(request, refused=True)
+            return redirect(f"{reverse('manage_login')}?{urlencode({'next': request.get_full_path()})}")
         return view(request, *args, **kwargs)
     return wrapper
 
@@ -106,7 +106,19 @@ SECTIONS = {
         ('A time every', lambda d: f'{d.slot_duration_minutes} min')], [], False),
     'closed-days': (ClosedDate, forms.ClosedDateForm, 'Closed days', 'closed day', [
         ('Date', lambda c: c.date), ('Reason', lambda c: c.reason)], ['reason'], True),
+    'customers': (CustomUser, forms.CustomerForm, 'Customers', 'customer', [
+        ('Name', str), ('Phone', lambda u: u.phone), ('Email', lambda u: u.email),
+        ('State', lambda u: 'On' if u.is_active else 'Off')], ['first_name', 'last_name', 'phone', 'email'], False),
 }
+# The kinds of products and photos are made while adding one; these pages only rename or delete them.
+TYPES = {'products': 'categories', 'cases': 'case-categories'}
+_IN_SETTINGS = AREAS[-1][-1]
+
+
+def items_of(section):
+    model = section_or_404(section)[0]
+    # The clinic's own account is never in reach here.
+    return model.objects.filter(is_staff=False).order_by('-date_joined') if section == 'customers' else model.objects.all()
 
 
 def section_or_404(key):
@@ -118,11 +130,24 @@ def section_or_404(key):
 @staff_only
 def dashboard(request):
     today = local_now().date()
+    numbers = dashboard_numbers()
+    waiting = [
+        ('visits_pending', t('booking requests to answer', 'বুকিংয়ের উত্তর বাকি'), '/admin/visits/?scope=request'),
+        ('payments_to_check', t('payments to check', 'পেমেন্ট যাচাই বাকি'), '/admin/payments/'),
+        ('orders_pending', t('new orders', 'নতুন অর্ডার'), '/admin/orders/?status=PENDING'),
+        ('unread', t('new messages and alerts', 'নতুন মেসেজ ও খবর'), '/admin/messages/'),
+        ('refund_due', t('refunds to send', 'টাকা ফেরত বাকি'), '/admin/payments/?status=refund'),
+        ('reviews_pending', t('reviews to approve', 'রিভিউ অনুমোদন বাকি'), '/admin/reviews/'),
+    ]
     return render(request, 'manage/dashboard.html', {
-        'active': 'dashboard', 'numbers': dashboard_numbers(),
+        'active': 'dashboard', 'numbers': numbers,
+        'todo': [{'count': numbers[key], 'text': text, 'url': url} for key, text, url in waiting if numbers[key]],
+        'add': [{'icon': icon, 'text': text, 'url': url} for icon, text, url in (
+            ('book', t('Patient', 'রোগী'), '/admin/visits/new/'), ('cart', t('Sale', 'বিক্রি'), '/admin/sale/'),
+            ('shop', t('Product', 'পণ্য'), '/admin/products/new/'), ('offers', t('Offer', 'অফার'), '/admin/offers/new/'),
+            ('camera', t('Photo or video', 'ছবি বা ভিডিও'), '/admin/cases/new/'), ('news', t('News', 'খবর'), '/admin/news/new/'))],
         'visits': Appointment.objects.filter(
             appointment_date=today, status__in=Appointment.ACTIVE_STATUSES).order_by('appointment_time'),
-        'orders': Order.objects.filter(status='PENDING')[:8],
         'due': due_soon(),
         'low_stock': Product.objects.filter(is_active=True, stock_quantity__lte=5).order_by('stock_quantity')[:8],
     })
@@ -131,7 +156,7 @@ def dashboard(request):
 @staff_only
 def item_list(request, section):
     model, _, title, singular, columns, search, editable = section_or_404(section)
-    items = model.objects.all()
+    items = items_of(section)
     if section in ('products', 'cases'):
         items = items.select_related('category')
     query = request.GET.get('q', '').strip()
@@ -144,12 +169,13 @@ def item_list(request, section):
         items = items.filter(condition)
     page = Paginator(items, 30).get_page(request.GET.get('page'))
     rows = [{'pk': item.pk, 'image': getattr(item, 'image', None) or getattr(item, 'primary_image', None)
-             or getattr(item, 'photo', None),
-             'cells': [get(item) for _, get in columns]} for item in page]
+             or getattr(item, 'photo', None) or getattr(item, 'avatar', None),
+             'name': columns[0][1](item), 'facts': [(heading, value) for heading, get in columns[1:]
+                                                    if (value := get(item)) not in ('', None)]} for item in page]
     return render(request, 'manage/list.html', {
         'active': section, 'section': section, 'title': title, 'singular': singular, 'editable': editable is True,
-        'headings': [name for name, _ in columns], 'rows': rows, 'page': page, 'query': query,
-        'searchable': bool(search),
+        'rows': rows, 'page': page, 'query': query, 'searchable': bool(search), 'in_settings': section in _IN_SETTINGS,
+        'types': TYPES.get(section), 'types_of': next((key for key, kind in TYPES.items() if kind == section), None),
     })
 
 
@@ -158,7 +184,7 @@ def item_form(request, section, pk=None):
     model, form_class, title, singular, _, _, editable = section_or_404(section)
     if pk is None and editable is not True:
         raise Http404
-    item = get_object_or_404(model, pk=pk) if pk else None
+    item = get_object_or_404(items_of(section), pk=pk) if pk else None
     form = form_class(request.POST or None, request.FILES or None, instance=item)
     if request.method == 'POST' and form.is_valid():
         form.save()
@@ -168,6 +194,11 @@ def item_form(request, section, pk=None):
         'active': section, 'section': section, 'title': title, 'singular': singular,
         'form': form, 'item': item, 'can_delete': bool(editable), 'review': item if section == 'reviews' else None,
     })
+
+
+@staff_only
+def settings_page(request):
+    return render(request, 'manage/settings.html', {'active': 'settings'})
 
 
 @staff_only
@@ -279,8 +310,8 @@ def visits(request):
                              | Q(owner_phone__icontains=query) | Q(pet_name__icontains=query))
     return render(request, 'manage/visits.html', {
         'active': 'visits', 'page': Paginator(items, 30).get_page(request.GET.get('page')), 'query': query,
-        'scope': scope, 'filters': [('upcoming', 'Upcoming'), ('request', 'Waiting for an answer'), ('today', 'Today'), ('surgery', 'Surgeries'),
-                                    ('payment', 'Payment to check'), ('nodisease', 'Disease not filled'),
+        'scope': scope, 'filters': [('upcoming', 'Upcoming'), ('request', 'To answer'), ('today', 'Today'), ('surgery', 'Surgeries'),
+                                    ('payment', 'Payment to check'),
                                     ('all', 'All')]})
 
 

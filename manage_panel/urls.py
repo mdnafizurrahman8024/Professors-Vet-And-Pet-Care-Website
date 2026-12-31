@@ -1,9 +1,17 @@
 from django.urls import path, re_path
 
-from . import views
+from . import device, views
 
 urlpatterns = [
     path('', views.dashboard, name='manage_home'),
+    path('login/', device.log_in, name='manage_login'),
+    path('logout/', device.log_out, name='manage_logout'),
+    path('app.webmanifest', device.manifest, name='manage_manifest'),
+    path('sw.js', device.worker, name='manage_worker'),
+    path('settings/', views.settings_page, name='manage_settings'),
+    path('device/', views.staff_only(device.device_page), name='manage_device'),
+    path('device/on/', views.staff_only(device.notify), name='manage_notify'),
+    path('device/off/', views.staff_only(device.notify_off), name='manage_notify_off'),
     path('clinic/', views.clinic, name='manage_clinic'),
     path('orders/', views.orders, name='manage_orders'),
     path('orders/<int:pk>/', views.order_detail, name='manage_order'),

@@ -30,26 +30,29 @@
         <label class="block sm:col-span-2 font-medium">Service<select name="service_type" class="{{ INPUT }} mt-1.5">{% if v.service_type and v.service_type not in service_names %}<option selected>{{ v.service_type }}</option>{% endif %}{% for s in services %}{% ifchanged s.kind %}{% if not forloop.first %}</optgroup>{% endif %}<optgroup label="{{ s.get_kind_display|label }}">{% endifchanged %}<option value="{{ s.name }}" {% if s.name == v.service_type %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</optgroup></select></label>
         <label class="block font-medium">Date<input type="date" name="date" required value="{{ v.date }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Time<input type="time" name="time" required value="{{ v.time }}" class="{{ INPUT }} mt-1.5"></label>
-        <label class="block font-medium">Minutes<input type="number" name="duration_minutes" min="5" max="720" value="{{ v.duration_minutes }}" placeholder="From the service" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Fee (৳)<input type="number" name="fee" min="0" step="1" value="{{ v.fee }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Pet's name<input name="pet_name" value="{{ v.pet_name }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Kind of pet<select name="pet_species" class="{{ INPUT }} mt-1.5">{% for code, name in species %}<option value="{{ code }}" {% if code == v.pet_species %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-        <label class="block font-medium">Breed<input name="pet_breed" value="{{ v.pet_breed }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Age<input name="pet_age" value="{{ v.pet_age }}" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block font-medium">Owner's name<input name="owner_name" value="{{ v.owner_name }}" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block font-medium">Phone {% if visit.owner_phone %}<a class="float-right font-normal underline" href="tel:{{ visit.owner_phone }}">Call</a>{% endif %}<input name="owner_phone" value="{{ v.owner_phone }}" class="{{ INPUT }} mt-1.5"></label>
+        <details class="sm:col-span-2 rounded-lg border border-slate-300 dark:border-slate-700"><summary class="px-4 py-3 font-medium cursor-pointer list-none flex items-center gap-2">{% icon 'plus' 'w-4 h-4' %}{% t 'Breed, weight, temperature, address and more' 'জাত, ওজন, তাপমাত্রা, ঠিকানা ও অন্যান্য' %}</summary>
+            <div class="p-4 pt-1 grid sm:grid-cols-2 gap-4">
+        <label class="block font-medium">Minutes<input type="number" name="duration_minutes" min="5" max="720" value="{{ v.duration_minutes }}" placeholder="From the service" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block font-medium">Breed<input name="pet_breed" value="{{ v.pet_breed }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Sex<select name="pet_gender" class="{{ INPUT }} mt-1.5"><option value="">Not known</option>{% for c, l in genders %}<option value="{{ c }}" {% if c == v.pet_gender %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
         <label class="block font-medium">Vaccinated<select name="vaccinated" class="{{ INPUT }} mt-1.5"><option value="">Not known</option>{% for c, l in vaccinations %}<option value="{{ c }}" {% if c == v.vaccinated %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
         <label class="block font-medium">Weight (kg)<input type="number" name="weight_kg" min="0.01" max="2000" step="0.01" value="{{ v.weight_kg }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Temperature (°C)<input type="number" name="temperature_c" min="25" max="45" step="0.1" value="{{ v.temperature_c }}" class="{{ INPUT }} mt-1.5"></label>
-        <label class="block font-medium">Owner's name<input name="owner_name" value="{{ v.owner_name }}" class="{{ INPUT }} mt-1.5"></label>
-        <label class="block font-medium">Phone {% if visit.owner_phone %}<a class="float-right font-normal underline" href="tel:{{ visit.owner_phone }}">Call</a>{% endif %}<input name="owner_phone" value="{{ v.owner_phone }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Email<input type="email" name="owner_email" value="{{ v.owner_email }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Location<input name="owner_address" value="{{ v.owner_address }}" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block sm:col-span-2 font-medium">Lab tests and results<textarea name="tests" rows="2" class="{{ INPUT }} mt-1.5">{{ v.tests }}</textarea></label>
+            </div></details>
     </section>
     <section class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
         <label class="block font-medium">Problem the owner described<textarea name="symptoms" rows="3" class="{{ INPUT }} mt-1.5">{{ v.symptoms }}</textarea></label>
         <label class="block font-medium">Disease or problem found<input name="diagnosis" list="diagnoses" value="{{ v.diagnosis }}" class="{{ INPUT }} mt-1.5"><span class="font-normal text-slate-500">Pick from the list when you can, so the results count it together</span></label>
         <datalist id="diagnoses">{% for d in diagnoses %}<option value="{{ d }}">{% endfor %}</datalist>
-        <label class="block font-medium">Lab tests and results<textarea name="tests" rows="2" class="{{ INPUT }} mt-1.5">{{ v.tests }}</textarea></label>
         <label class="block font-medium">Doctor's advice<textarea name="doctor_advice" rows="3" class="{{ INPUT }} mt-1.5">{{ v.doctor_advice }}</textarea></label>
         <label class="block font-medium">Prescribed medicines<textarea name="prescribed_medicines" rows="3" class="{{ INPUT }} mt-1.5">{{ v.prescribed_medicines }}</textarea></label>
         <div class="grid sm:grid-cols-2 gap-4">

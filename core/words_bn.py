@@ -4,6 +4,11 @@ WORDS is matched whole. PATTERNS are for texts with something inside; {1} is tra
 """
 
 WORDS = {
+    # Admin, 2027
+    'To answer': 'উত্তর বাকি', 'Choose': 'বেছে নিন', 'Or write a new type': 'অথবা নতুন ধরন লিখুন', 'Leave empty when it is in the list': 'তালিকায় থাকলে খালি রাখুন',
+    'Choose a type, or write a new one.': 'ধরন বেছে নিন, অথবা নতুন একটি লিখুন।', 'Customers': 'গ্রাহক', 'customer': 'গ্রাহক', 'First name': 'নামের প্রথম অংশ',
+    'Last name': 'নামের শেষ অংশ', 'Can log in': 'লগ ইন করতে পারবেন',
+
     # Staff panel: menu
     'Overview': 'এক নজরে', 'Staff panel': 'এডমিন প্যানেল', 'Staff sections': 'এডমিনের অংশগুলো', 'Messages': 'মেসেজ', 'Orders': 'অর্ডার',
     'Payments': 'পেমেন্ট', 'Visits and surgeries': 'ভিজিট ও সার্জারি', 'Sale at the clinic': 'ক্লিনিকে বিক্রি', 'Results': 'ফলাফল',
@@ -23,8 +28,8 @@ WORDS = {
 
     # Messages
     'Search people': 'মানুষ খুঁজুন', 'Name or phone': 'নাম বা ফোন', 'People': 'মানুষ', 'Alerts': 'খবর', 'Mark all as seen': 'সব দেখা হয়েছে',
-    'Email is not set up, so alerts show only here and in the app. The steps are in docs/EMAIL_AND_GOOGLE_BN.md.':
-        'ইমেইল চালু নেই, তাই খবর শুধু এখানে ও অ্যাপে আসবে। চালু করার ধাপ docs/EMAIL_AND_GOOGLE_BN.md ফাইলে আছে।',
+    'Email is not set up, so alerts show only here. The steps are in docs/EMAIL_AND_GOOGLE_BN.md.':
+        'ইমেইল চালু নেই, তাই খবর শুধু এখানে আসবে। চালু করার ধাপ docs/EMAIL_AND_GOOGLE_BN.md ফাইলে আছে।',
     'Open': 'খুলুন', 'Seen': 'দেখেছি', 'You:': 'আপনি:', 'Nobody matches': 'কাউকে পাওয়া যায়নি', 'Photo': 'ছবি',
     'When someone writes from the website or the app, it shows here': 'ওয়েবসাইট বা অ্যাপ থেকে কেউ লিখলে এখানে দেখাবে',
     'New bookings, orders and payments show here': 'নতুন বুকিং, অর্ডার ও পেমেন্টের খবর এখানে আসবে', 'No messages yet': 'এখনো কোনো মেসেজ নেই',

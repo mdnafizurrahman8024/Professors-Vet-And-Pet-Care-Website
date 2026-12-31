@@ -28,29 +28,30 @@ Render-এর ফ্রি প্ল্যানে Gmail দিয়ে ইম
 
 SMS-এ কোড পাঠাতে টাকা লাগে, তাই ইমেইল কোড রাখা হয়েছে। সাধারণ Gmail থেকে দিনে প্রায় ৫০০টি ইমেইল পাঠানো যায়।
 
-## ২. Google সাইন-ইন
+## ২. Google সাইন-ইন (একটাই প্রজেক্ট, একটাই ID)
 
-ফোনের নোটিফিকেশনও চালু করতে চাইলে আগে `docs/HOSTING_AND_FIREBASE_BN.md` অনুযায়ী Firebase প্রজেক্ট বানান। তখন নিচের ১ নম্বর ধাপে নতুন প্রজেক্ট না বানিয়ে সেটিই বেছে নিন।
+একটি Firebase প্রজেক্ট বানালেই ওয়েবসাইট, অ্যাপ ও এডমিন তিনটির Google সাইন-ইন হয়ে যায়। আলাদা করে client বানাতে হয় না, Firebase নিজেই বানায়। আপনি **শুধু একটি ID** কপি করবেন।
 
-1. https://console.cloud.google.com খুলে একটি প্রজেক্ট বানান।
-2. **Google Auth Platform** থেকে অ্যাপের নাম ও ইমেইল দিন, Audience **External** রাখুন, পরে **Publish** করুন।
-3. **Clients > Create client > Web application**
-   - Authorized JavaScript origins: আপনার ওয়েবসাইটের ঠিকানা, আর পরীক্ষার জন্য `http://localhost` ও `http://localhost:8010`
-   - যে **Client ID** পাবেন (শেষে `.apps.googleusercontent.com`) সেটি `.env`-এ লিখুন:
+1. https://console.firebase.google.com > **Create a project**। Google Analytics লাগবে না।
+2. **Add app > Android**
+   - Package name: `com.professorsvetcare.professors_vet_pet_care`
+   - SHA-1: এই কম্পিউটারে বানানো অ্যাপেরটি দেখতে:
+     `keytool -list -v -keystore "%USERPROFILE%\.android\debug.keystore" -alias androiddebugkey -storepass android`
+     (Play Store-এ দিলে Play Console-এর **App signing** পাতার SHA-1-টিও একই জায়গায় যোগ করবেন।)
+   - `google-services.json` নামিয়ে অ্যাপের ফোল্ডারে `android/app/`-এর ভেতরে রাখুন।
+3. **Authentication > Sign-in method > Google > Enable > Save**
+4. একই জায়গায় **Web SDK configuration** খুলে **Web client ID** কপি করে `.env`-এ লিখুন (শেষে `.apps.googleusercontent.com`):
 
    ```
    GOOGLE_CLIENT_ID=xxxxx.apps.googleusercontent.com
    ```
 
-4. অ্যাপের জন্য **Create client > Android**
-   - Package name: `com.professorsvetcare.professors_vet_pet_care`
-   - SHA-1: যে key দিয়ে অ্যাপ সই করা হয় তার SHA-1। এই কম্পিউটারে বানানো অ্যাপের SHA-1 দেখতে:
-     `keytool -list -v -keystore "%USERPROFILE%\.android\debug.keystore" -alias androiddebugkey -storepass android`
-     Play Store-এ দেওয়ার পর Play Console-এর **App signing** পাতার SHA-1 দিয়ে আরেকটি Android client বানাতে হবে।
-   - Android client-এর ID কোথাও লিখতে হয় না, শুধু বানানো থাকলেই হয়।
-5. সার্ভার আবার চালু করুন। বাটনটি নিজে থেকেই আসবে, অ্যাপ নতুন করে বানাতে হবে না।
+5. ওয়েবসাইটের ঠিকানা জানিয়ে দিন: https://console.cloud.google.com/auth/clients > একই প্রজেক্ট > **Web client (auto created by Google Service)** > **Authorized JavaScript origins**
+   - `https://আপনার-সাইট.onrender.com`
+   - পরীক্ষার জন্য `http://localhost` ও `http://localhost:8010`
+6. সার্ভার আবার চালু করুন। বাটনটি ওয়েবসাইট, অ্যাপ ও এডমিনে নিজে থেকেই আসবে।
 
-Client **secret** এখানে লাগে না।
+তালিকায় একটি Android client-ও দেখবেন। Google সেটি দিয়ে অ্যাপটি আসল কি না মিলিয়ে নেয়। কোথাও লিখতে হয় না। Client **secret**-ও লাগে না।
 
 ## ৩. হোস্ট করার আগে নতুন SECRET_KEY
 

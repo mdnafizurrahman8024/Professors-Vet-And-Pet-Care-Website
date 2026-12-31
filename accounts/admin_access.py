@@ -1,6 +1,5 @@
 """Only the clinic's own email can open the admin, whatever flags an account has."""
 from django.conf import settings
-from django.contrib.auth.models import AnonymousUser
 from rest_framework.permissions import BasePermission
 
 
@@ -15,7 +14,3 @@ def is_clinic_admin(user):
 class IsClinicAdmin(BasePermission):
     def has_permission(self, request, view):
         return is_clinic_admin(request.user)
-
-
-def template_context(request):
-    return {'is_clinic_admin': is_clinic_admin(getattr(request, 'user', AnonymousUser()))}

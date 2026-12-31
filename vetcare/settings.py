@@ -121,7 +121,6 @@ TEMPLATES = [
                 'django.template.context_processors.static',
                 'core.context_processors.global_context',
                 'shop.context_processors.cart_context',
-                'accounts.admin_access.template_context',
                 'inbox.context.unread',
             ],
         },
@@ -166,7 +165,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # One backend only, so its limit on wrong passwords covers every login form.
 AUTHENTICATION_BACKENDS = ['accounts.backends.EmailOrPhoneBackend']
 
-# Only these emails can open /manage/, /admin/ and the admin section of the app.
+# Only these emails can open /admin/, /admin/ and the admin section of the app.
 ADMIN_EMAILS = [e.strip().lower() for e in os.environ.get('ADMIN_EMAILS', '').split(',') if e.strip()] or [
     'professorsvetandpetcare@gmail.com']
 
@@ -231,7 +230,7 @@ STORAGES = {
     # Prescriptions and payment screenshots: never public, staff only.
     "private": _supabase_bucket('private', public=False) if USE_SUPABASE_STORAGE else {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
-        "OPTIONS": {"location": BASE_DIR / 'private_media', "base_url": '/manage/files/'},
+        "OPTIONS": {"location": BASE_DIR / 'private_media', "base_url": '/admin/files/'},
     },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
@@ -241,7 +240,7 @@ STORAGES = {
 if 'test' in sys.argv:  # tests keep their files in memory, never in the clinic's storage or on this disk
     USE_SUPABASE_STORAGE = False
     STORAGES['default'] = {'BACKEND': 'django.core.files.storage.InMemoryStorage'}
-    STORAGES['private'] = {'BACKEND': 'django.core.files.storage.InMemoryStorage', 'OPTIONS': {'base_url': '/manage/files/'}}
+    STORAGES['private'] = {'BACKEND': 'django.core.files.storage.InMemoryStorage', 'OPTIONS': {'base_url': '/admin/files/'}}
 
 # Media files (User avatars, surgery pictures, prescription uploads)
 MEDIA_URL = '/media/'

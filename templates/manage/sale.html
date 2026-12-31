@@ -4,7 +4,7 @@
 {% block content %}
 <h1 class="text-xl font-semibold">Sale at the clinic</h1>
 <p class="mt-1 mb-6 text-slate-500">The stock goes down at once on the website, the app and here</p>
-<form method="post" id="sale" class="grid lg:grid-cols-[1fr_20rem] gap-6 items-start">{% csrf_token %}
+<form method="post" id="sale" class="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_20rem] gap-6 items-start">{% csrf_token %}
     <section class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
         <div class="p-4"><input type="search" id="find" placeholder="Find a product" aria-label="Find a product" class="{{ INPUT }}"></div>
         <ul class="divide-y divide-slate-100 dark:divide-slate-800">{% for p in products %}<li data-name="{{ p.name|lower }} {{ p.sku|lower }}" class="flex items-center gap-4 px-4 py-3"><span class="flex-1 min-w-0"><span class="block truncate font-medium">{{ p.name }}</span><span class="{% if p.stock_quantity %}text-slate-500{% else %}text-rose-700 dark:text-rose-300{% endif %}">{{ p.current_price|taka }}, {% if p.stock_quantity %}{{ p.stock_quantity }} in stock{% else %}out of stock{% endif %}</span></span>

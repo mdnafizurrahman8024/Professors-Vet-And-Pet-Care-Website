@@ -25,23 +25,23 @@
         </dl>
     </div>
 
-    <a href="{% url 'inbox' %}" class="mb-6 flex items-center gap-4 p-4 sm:p-5 rounded-2xl bg-brand-700 hover:bg-brand-800 text-white transition-colors">{% icon 'message' 'w-6 h-6 shrink-0' %}<span class="flex-1 min-w-0"><span class="block font-semibold">{% t 'Messages and updates' 'মেসেজ ও নোটিফিকেশন' %}</span><span class="block text-sm text-brand-100">{% t 'Bookings, orders, payments and talks with the clinic' 'বুকিং, অর্ডার, পেমেন্ট ও ক্লিনিকের সাথে কথা' %}</span></span>{% if unread and not is_clinic_admin %}<span class="min-w-7 h-7 px-2 rounded-full bg-white text-brand-800 font-semibold flex items-center justify-center">{{ unread }}</span>{% endif %}</a>
+    <a href="{% url 'inbox' %}" class="mb-6 flex items-center gap-4 p-4 sm:p-5 rounded-2xl bg-brand-700 hover:bg-brand-800 text-white transition-colors">{% icon 'message' 'w-6 h-6 shrink-0' %}<span class="flex-1 min-w-0"><span class="block font-semibold">{% t 'Messages and updates' 'মেসেজ ও নোটিফিকেশন' %}</span><span class="block text-sm text-brand-100">{% t 'Bookings, orders, payments and talks with the clinic' 'বুকিং, অর্ডার, পেমেন্ট ও ক্লিনিকের সাথে কথা' %}</span></span>{% if unread %}<span class="min-w-7 h-7 px-2 rounded-full bg-white text-brand-800 font-semibold flex items-center justify-center">{{ unread }}</span>{% endif %}</a>
 
     <!-- Dashboard Tabs Navigation -->
-    <div class="flex border-b border-slate-200 dark:border-slate-800 overflow-x-auto space-x-2 pb-px mb-8 scrollbar-none text-sm font-semibold">
-        <a href="?tab=profile" class="px-4 py-3 rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap {% if active_tab == 'profile' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
+    <div class="choices lg:!grid-cols-5 mb-8">
+        <a href="?tab=profile" {% if active_tab == 'profile' %}aria-current="page"{% endif %}>
             <i class="fa-solid fa-user-gear"></i> {% t 'Profile' 'প্রোফাইল' %}
         </a>
-        <a href="?tab=pets" class="px-4 py-3 rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap {% if active_tab == 'pets' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
+        <a href="?tab=pets" {% if active_tab == 'pets' %}aria-current="page"{% endif %}>
             <i class="fa-solid fa-paw"></i> {% t 'My pets' 'আমার প্রাণী' %} ({{ pets.count }})
         </a>
-        <a href="?tab=appointments" class="px-4 py-3 rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap {% if active_tab == 'appointments' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
+        <a href="?tab=appointments" {% if active_tab == 'appointments' %}aria-current="page"{% endif %}>
             <i class="fa-regular fa-calendar-check"></i> {% t 'Visits and surgeries' 'ভিজিট ও সার্জারি' %} ({{ appointments.count }})
         </a>
-        <a href="?tab=orders" class="px-4 py-3 rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap {% if active_tab == 'orders' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
+        <a href="?tab=orders" {% if active_tab == 'orders' %}aria-current="page"{% endif %}>
             <i class="fa-solid fa-box"></i> {% t 'Shop history' 'কেনাকাটা' %} ({{ orders.count }})
         </a>
-        <a href="?tab=security" class="px-4 py-3 rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap {% if active_tab == 'security' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
+        <a href="?tab=security" {% if active_tab == 'security' %}aria-current="page"{% endif %}>
             <i class="fa-solid fa-shield-halved"></i> {% t 'Password' 'পাসওয়ার্ড' %}
         </a>
     </div>
@@ -268,9 +268,9 @@
                 <form method="post" action="{% url 'appointment_change' apt.booking_id 'decline' %}">{% csrf_token %}<button class="press h-11 px-5 rounded-xl border border-slate-400 dark:border-slate-600">{% t 'It does not suit me' 'এই সময় সুবিধা হবে না' %}</button></form>
                 <a href="{% url 'inbox' %}" class="h-11 px-5 rounded-xl flex items-center underline">{% t 'Write to the clinic' 'ক্লিনিককে লিখুন' %}</a></div></div>{% endif %}{% endfor %}
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead>
+        <div>
+            <table class="block md:table w-full text-left text-sm">
+                <thead class="hidden md:table-header-group">
                     <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold text-xs">
                         <th class="py-3 px-3">{% t 'Reference' 'রেফারেন্স' %}</th>
                         <th class="py-3 px-3">{% t 'Pet' 'প্রাণী' %}</th>
@@ -280,17 +280,17 @@
                         <th class="py-3 px-3">{% t "Doctor's advice" 'ডাক্তারের পরামর্শ' %}</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody class="block md:table-row-group divide-y divide-slate-100 dark:divide-slate-800">
                     {% for apt in appointments %}
-                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                        <td class="py-3.5 px-3 font-mono font-semibold text-slate-800 dark:text-slate-200">{{ apt.booking_id }}</td>
-                        <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white">{{ apt.pet_name }} <span class="text-xs text-slate-400 font-normal">({{ apt.pet_species|say }})</span></td>
-                        <td class="py-3.5 px-3 text-slate-600 dark:text-slate-300">{{ apt.service_type|service }}{% if apt.diagnosis %}<span class="block text-slate-500">{{ apt.diagnosis }}</span>{% endif %}</td>
-                        <td class="py-3.5 px-3 font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                    <tr class="block md:table-row py-3 md:py-0 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                        <td class="block md:table-cell py-1 px-2 md:py-3.5 md:px-3 font-mono font-semibold text-slate-800 dark:text-slate-200">{{ apt.booking_id }}</td>
+                        <td class="block md:table-cell py-1 px-2 md:py-3.5 md:px-3 font-semibold text-slate-900 dark:text-white">{{ apt.pet_name }} <span class="text-xs text-slate-400 font-normal">({{ apt.pet_species|say }})</span></td>
+                        <td class="block md:table-cell py-1 px-2 md:py-3.5 md:px-3 text-slate-600 dark:text-slate-300">{{ apt.service_type|service }}{% if apt.diagnosis %}<span class="block text-slate-500">{{ apt.diagnosis }}</span>{% endif %}</td>
+                        <td class="block md:table-cell py-1 px-2 md:py-3.5 md:px-3 font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
                             {{ apt.appointment_date|date:"D, d M Y" }} <br>
                             <span class="text-xs text-brand-600 dark:text-brand-400 font-semibold">{{ apt.appointment_time|time:"h:i A" }}</span>
                         </td>
-                        <td class="py-3.5 px-3 whitespace-nowrap">
+                        <td class="block md:table-cell py-1 px-2 md:py-3.5 md:px-3 whitespace-nowrap">
                             {% if apt.status == 'CONFIRMED' %}
                                 <span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-semibold text-xs">{% t 'Confirmed' 'নিশ্চিত' %}</span>
                             {% elif apt.status == 'COMPLETED' %}
@@ -301,7 +301,7 @@
                                 <span class="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-semibold text-xs">{% t 'Waiting for the clinic' 'ক্লিনিকের অপেক্ষায়' %}</span>
                             {% endif %}
                         </td>
-                        <td class="py-3.5 px-3 text-slate-500 dark:text-slate-400 max-w-xs">
+                        <td class="block md:table-cell py-1 px-2 md:py-3.5 md:px-3 text-slate-500 dark:text-slate-400 md:max-w-xs">
                             {{ apt.doctor_advice|default:"" }}
                             {% if apt.follow_up_date %}<span class="block font-medium text-slate-700 dark:text-slate-200">{% t 'Come again on' 'আবার আসবেন' %} {{ apt.follow_up_date|date:"j F Y" }}</span>{% endif %}
                             {% if apt|slip_url %}<a href="{{ apt|slip_url }}" target="_blank" rel="noopener" class="block underline text-brand-700 dark:text-brand-400">{% t 'Payment slip' 'পেমেন্ট স্লিপ' %}</a>{% endif %}

@@ -1,29 +1,22 @@
 {% extends 'manage/base.html' %}
+{% load clinic %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<div class="flex flex-wrap items-center gap-3 mb-6">
+{% if in_settings %}<a href="{% url 'manage_settings' %}" class="text-slate-500 underline">{% t 'Settings' 'সেটিংস' %}</a>{% elif types_of %}<a href="{% url 'manage_list' types_of %}" class="text-slate-500 underline">{% t 'Back' 'ফিরে যান' %}</a>{% endif %}
+<div class="flex flex-wrap items-center gap-3 mb-4">
     <h1 class="text-xl font-semibold flex-1">{{ title }}</h1>
-    {% if searchable %}<form><input name="q" value="{{ query }}" aria-label="Search" placeholder="Search" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></form>{% endif %}
-    {% if editable %}<a href="{% url 'manage_new' section %}" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Add {{ singular }}</a>{% endif %}
+    {% if editable %}<a href="{% url 'manage_new' section %}" class="sm:order-last h-11 px-5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium flex items-center gap-2">{% icon 'plus' %}{% t 'Add' 'যোগ করুন' %}</a>{% endif %}
+    {% if searchable %}<form class="w-full sm:w-64"><input type="search" name="q" value="{{ query }}" aria-label="Search" placeholder="Search" class="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></form>{% endif %}
 </div>
-<div class="overflow-x-auto rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-    <table class="w-full text-left">
-        <thead class="text-slate-500 border-b border-slate-200 dark:border-slate-800"><tr>
-            {% for h in headings %}<th class="px-4 py-3 font-medium whitespace-nowrap">{{ h }}</th>{% endfor %}<th></th></tr></thead>
-        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-        {% for row in rows %}
-            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800">
-                {% for cell in row.cells %}
-                <td class="px-4 py-3 {% if not forloop.first %}whitespace-nowrap{% endif %}">
-                    {% if forloop.first %}<a href="{% url 'manage_edit' section row.pk %}" class="flex items-center gap-3 font-medium min-w-48">
-                        {% if row.image %}<img src="{{ row.image.url }}" alt="" class="w-10 h-10 rounded-lg object-cover">{% endif %}<span>{{ cell }}</span></a>
-                    {% else %}{{ cell }}{% endif %}</td>
-                {% endfor %}
-                <td class="px-4 py-3 text-right"><a href="{% url 'manage_edit' section row.pk %}" class="underline">Edit</a></td>
-            </tr>
-        {% empty %}<tr><td colspan="9" class="px-4 py-10 text-center text-slate-500">{% if query %}Nothing matches "{{ query }}"{% else %}Nothing here yet{% endif %}</td></tr>{% endfor %}
-        </tbody>
-    </table>
-</div>
+<ul class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+{% for row in rows %}
+    <li><a href="{% url 'manage_edit' section row.pk %}" class="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800">
+        {% if row.image %}<img src="{{ row.image.url }}" alt="" loading="lazy" class="w-12 h-12 rounded-lg object-cover shrink-0">{% endif %}
+        <span class="flex-1 min-w-0"><span class="block font-medium">{{ row.name }}</span>
+            <span class="flex flex-wrap gap-x-4 text-slate-500 dark:text-slate-400">{% for heading, cell in row.facts %}<span>{{ heading|say }}: <span class="text-slate-800 dark:text-slate-100">{{ cell }}</span></span>{% endfor %}</span></span>
+        <span class="text-brand-700 dark:text-brand-400 font-medium">{% t 'Edit' 'বদলান' %}</span></a></li>
+{% empty %}<li class="px-4 py-10 text-center text-slate-500">{% if query %}Nothing matches "{{ query }}"{% else %}Nothing here yet{% endif %}</li>{% endfor %}
+</ul>
 {% include 'manage/_pages.html' %}
+{% if types %}<p class="mt-5"><a class="underline" href="{% url 'manage_list' types %}">{% if section == 'products' %}{% t 'Rename or delete product types' 'পণ্যের ধরনের নাম বদলান বা মুছুন' %}{% else %}{% t 'Rename or delete gallery groups' 'গ্যালারির গ্রুপের নাম বদলান বা মুছুন' %}{% endif %}</a></p>{% endif %}
 {% endblock %}

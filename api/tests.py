@@ -148,7 +148,7 @@ class OrderTests(Base):
         good = self.api.post('/api/v1/orders/', {**base, 'prescription': photo()})
         self.assertEqual(good.status_code, 201, good.data)
         order = Order.objects.get()
-        url = f'/manage/orders/{order.pk}/prescription/'
+        url = f'/admin/orders/{order.pk}/prescription/'
         self.assertEqual(self.client.get(url).status_code, 302)
         self.assertEqual(self.client.get(f'/media/{order.prescription_file.name}').status_code, 404)
         self.client.force_login(self.user)
@@ -217,8 +217,8 @@ class StaffTests(Base):
                 self.client.force_login(user)
             for path in ('summary/', 'products/', 'orders/', 'appointments/', 'clinic/'):
                 self.assertIn(self.api.get(f'/api/v1/staff/{path}').status_code, (401, 403), path)
-            self.assertIn(self.client.get('/manage/').status_code, (302, 403))
-            self.assertIn(self.client.get('/manage/products/new/').status_code, (302, 403))
+            self.assertIn(self.client.get('/admin/').status_code, (302, 403))
+            self.assertIn(self.client.get('/admin/products/new/').status_code, (302, 403))
 
     def test_product_added_in_app_shows_on_website_and_app(self):
         self.sign_in(self.staff)
@@ -236,14 +236,14 @@ class StaffTests(Base):
     def test_offer_and_news_added_on_website_show_in_app(self):
         self.client.force_login(self.staff)
         now = timezone.localtime()
-        made = self.client.post('/manage/offers/new/', {
+        made = self.client.post('/admin/offers/new/', {
             'title': 'Toy week', 'content': 'All week', 'badge_type': 'OFFER', 'badge_text': 'Sale',
             'offer_price': '600', 'products': [self.toy.id], 'min_order_amount': 0, 'priority': 1,
             'is_active': 'on', 'is_banner': 'on',
             'start_date': (now - timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M'),
             'end_date': (now + timedelta(days=7)).strftime('%Y-%m-%dT%H:%M')})
-        self.assertRedirects(made, '/manage/offers/')
-        self.client.post('/manage/news/new/', {
+        self.assertRedirects(made, '/admin/offers/')
+        self.client.post('/admin/news/new/', {
             'title': 'Vaccine day', 'kind': 'VIDEO', 'summary': 'Watch', 'is_published': 'on',
             'video_url': 'https://youtu.be/dQw4w9WgXcQ', 'published_at': (now - timedelta(minutes=5)).strftime('%Y-%m-%dT%H:%M')})
         data = APIClient().get('/api/v1/bootstrap/').data
@@ -286,7 +286,7 @@ class StaffTests(Base):
                  f'schedule/{DoctorSchedule.objects.first().pk}/', f'products/{self.toy.pk}/', *[f'{s}/' for s in sections],
                  *[f'{s}/new/' for s in sections if s != 'schedule']]
         for page in pages:
-            self.assertEqual(self.client.get(f'/manage/{page}').status_code, 200, page)
+            self.assertEqual(self.client.get(f'/admin/{page}').status_code, 200, page)
 
 
 class AccountTests(Base):
@@ -318,15 +318,68 @@ class AdminAccessTests(Base):
         other.save()
         self.client.force_login(other)
         self.sign_in(other)
-        self.assertEqual(self.client.get('/manage/').status_code, 403)
-        self.assertEqual(self.client.get('/manage/payments/').status_code, 403)
-        self.assertEqual(self.client.get('/admin/').status_code, 302)
+        self.assertEqual(self.client.get('/admin/').status_code, 403)
+        self.assertEqual(self.client.get('/admin/payments/').status_code, 403)
         self.assertEqual(self.api.get('/api/v1/staff/payments/').status_code, 403)
         self.assertFalse(self.api.get('/api/v1/me/').data['is_staff'])
-        self.assertNotContains(self.client.get('/'), 'Admin Panel')
         self.client.force_login(self.staff)
-        self.assertEqual(self.client.get('/manage/').status_code, 200)
         self.assertEqual(self.client.get('/admin/').status_code, 200)
+        self.assertRedirects(self.client.get('/manage/orders/?status=PENDING'), '/admin/orders/?status=PENDING')
+
+    def test_the_public_pages_never_mention_the_admin(self):
+        for user in (None, self.staff):
+            if user:
+                self.client.force_login(user)
+            for path in ('/', '/shop/', '/gallery/', '/messages/', '/accounts/dashboard/', '/accounts/login/'):
+                page = self.client.get(path)
+                if page.status_code == 200:
+                    self.assertNotContains(page, '/admin/', msg_prefix=path)
+                    self.assertNotContains(page, '/manage/', msg_prefix=path)
+
+    def test_the_admin_has_its_own_log_in(self):
+        self.assertRedirects(self.client.get('/admin/orders/'), '/admin/login/?next=%2Fadmin%2Forders%2F')
+        self.staff.set_password('clinic-Pass-9')
+        self.staff.save()
+        self.user.set_password('owner-Pass-9')
+        self.user.save()
+        url = '/admin/login/?next=/admin/orders/'
+        wrong = self.client.post(url, {'email': self.staff.email, 'password': 'nope'})
+        customer = self.client.post(url, {'email': self.user.email, 'password': 'owner-Pass-9'})
+        for answer in (wrong, customer):
+            self.assertContains(answer, 'Wrong email or password')
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertRedirects(self.client.post(url, {'email': self.staff.email, 'password': 'clinic-Pass-9'}), '/admin/orders/')
+        self.assertRedirects(self.client.post('/admin/logout/'), '/admin/login/')
+        away = self.client.post('/admin/login/?next=//evil.example/admin/', {'email': self.staff.email, 'password': 'clinic-Pass-9'})
+        self.assertRedirects(away, '/admin/')
+
+    def test_the_admin_can_be_installed(self):
+        app = self.client.get('/admin/app.webmanifest').json()
+        self.assertEqual((app['start_url'], app['scope'], app['display']), ('/admin/', '/admin/', 'standalone'))
+        self.assertEqual({icon['sizes'] for icon in app['icons']}, {'192x192', '512x512'})
+        worker = self.client.get('/admin/sw.js')
+        self.assertIn('javascript', worker['Content-Type'])
+        self.assertNotIn(b'OFFLINE', worker.content)
+
+    def test_customers_are_listed_but_never_the_clinics_own_account(self):
+        self.client.force_login(self.staff)
+        page = self.client.get('/admin/customers/')
+        self.assertContains(page, f'/admin/customers/{self.user.pk}/')
+        self.assertNotContains(page, f'/admin/customers/{self.staff.pk}/')
+        self.assertEqual(self.client.get(f'/admin/customers/{self.staff.pk}/').status_code, 404)
+        self.assertEqual(self.client.post(f'/admin/customers/{self.user.pk}/delete/').status_code, 404)
+        self.assertEqual(self.client.get('/admin/customers/new/').status_code, 404)
+
+    def test_a_new_type_is_made_while_adding_a_product(self):
+        self.client.force_login(self.staff)
+        values = {'name': 'Bird cage', 'price': '900', 'stock_quantity': '2', 'short_description': 'Steel', 'is_active': 'on',
+                  'target_pet': Product._meta.get_field('target_pet').default}
+        self.assertContains(self.client.post('/admin/products/new/', values), 'Choose a type')
+        for name, new in (('Bird cage', 'Cages'), ('Cat cage', ' cages ')):
+            saved = self.client.post('/admin/products/new/', {**values, 'name': name, 'new_type': new})
+            self.assertEqual(saved.status_code, 302, getattr(saved, 'context', None) and saved.context['form'].errors)
+        self.assertEqual(Category.objects.filter(name__iexact='cages').count(), 1)
+        self.assertEqual(Category.objects.get(name='Cages').products.count(), 2)
 
     def test_nobody_can_take_the_admin_email(self):
         self.staff.delete()
@@ -430,16 +483,16 @@ class PaymentTests(PaymentBase):
             consultation_fee=300, payment_method='NAGAD', payment_status='SUBMITTED', transaction_id='NAG1234567')
         cash = self.order(payment_method='COD', payment_status='UNPAID', transaction_id=None)
         self.client.force_login(self.staff)
-        self.assertContains(self.client.get('/manage/payments/'), 'NAG1234567')
-        self.assertContains(self.client.get('/manage/payments/?status=collect'), 'Cash received')
-        self.client.post(f'/manage/payments/visit/{visit.pk}/', {'action': 'approve'})
-        self.client.post(f'/manage/payments/order/{cash.pk}/', {'action': 'approve'})
+        self.assertContains(self.client.get('/admin/payments/'), 'NAG1234567')
+        self.assertContains(self.client.get('/admin/payments/?status=collect'), 'Cash received')
+        self.client.post(f'/admin/payments/visit/{visit.pk}/', {'action': 'approve'})
+        self.client.post(f'/admin/payments/order/{cash.pk}/', {'action': 'approve'})
         visit.refresh_from_db()
         self.assertEqual((visit.payment_status, visit.is_paid, visit.status), ('PAID', True, 'CONFIRMED'))
-        self.assertContains(self.client.get(f'/manage/visits/{visit.pk}/'), 'Payment history')
-        self.assertContains(self.client.get('/manage/payments/?status=paid'), cash.order_number)
+        self.assertContains(self.client.get(f'/admin/visits/{visit.pk}/'), 'Payment history')
+        self.assertContains(self.client.get('/admin/payments/?status=paid'), cash.order_number)
         self.client.force_login(self.user)
-        self.assertEqual(self.client.post(f'/manage/payments/order/{cash.pk}/', {'action': 'refund'}).status_code, 403)
+        self.assertEqual(self.client.post(f'/admin/payments/order/{cash.pk}/', {'action': 'refund'}).status_code, 403)
 
 
 class SlipTests(PaymentBase):

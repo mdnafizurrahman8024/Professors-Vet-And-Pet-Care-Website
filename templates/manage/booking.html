@@ -2,7 +2,8 @@
 {% load clinic %}
 {% block title %}Booking settings{% endblock %}
 {% block content %}
-<h1 class="text-xl font-semibold mb-6">Booking settings</h1>
+<a href="{% url 'manage_settings' %}" class="text-slate-500 underline">{% t 'Settings' 'সেটিংস' %}</a>
+<h1 class="text-xl font-semibold mt-1 mb-5">{% t 'Booking days and hours' 'বুকিংয়ের দিন ও সময়' %}</h1>
 <div class="grid lg:grid-cols-2 gap-6 items-start">
     <form method="post" class="space-y-5 p-5 sm:p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">{% csrf_token %}
         {% include 'manage/_fields.html' %}

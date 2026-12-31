@@ -232,10 +232,10 @@ class ClinicWorkTests(Base):
         saved = self.api.patch(url, {'stock_quantity': 12, 'stock_seen': 2}, format='json')
         self.assertEqual(saved.data['stock_quantity'], 12)
         self.client.force_login(self.staff)
-        form = self.client.get(f'/manage/products/{self.toy.id}/').context['form']
+        form = self.client.get(f'/admin/products/{self.toy.id}/').context['form']
         data = {k: v for k, v in form.initial.items() if v is not None and k != 'image'}
         self.order([{'product_id': self.toy.id, 'quantity': 3}])
-        self.client.post(f'/manage/products/{self.toy.id}/', {**data, 'stock_seen': 12, 'stock_quantity': 12})
+        self.client.post(f'/admin/products/{self.toy.id}/', {**data, 'stock_seen': 12, 'stock_quantity': 12})
         self.toy.refresh_from_db()
         self.assertEqual(self.toy.stock_quantity, 9)
 
@@ -253,26 +253,26 @@ class ClinicWorkTests(Base):
 
     def test_panel_pages_and_walk_in_form(self):
         self.client.force_login(self.staff)
-        saved = self.client.post('/manage/visits/new/', {
+        saved = self.client.post('/admin/visits/new/', {
             'service_type': 'Other surgery', 'date': local_now().date().isoformat(), 'time': '11:00', 'pet_name': '',
             'pet_species': 'Bird', 'diagnosis': 'Wound', 'fee': '900', 'status': 'COMPLETED', 'payment_status': 'PAID'})
         visit = Appointment.objects.get()
-        self.assertRedirects(saved, f'/manage/visits/{visit.pk}/')
+        self.assertRedirects(saved, f'/admin/visits/{visit.pk}/')
         self.assertEqual((visit.kind, visit.source, visit.payment_status), ('SURGERY', 'CLINIC', 'PAID'))
         Review.objects.create(user=self.user, status='PENDING', **CommunityTests.DATA)
         for page in ('results/', 'booking/', 'sale/', 'visits/new/', 'services/', 'services/new/', 'reviews/',
                      f'reviews/{Review.objects.get().pk}/', 'case-categories/new/', 'visits/?scope=surgery',
                      'visits/?scope=nodisease', '', f'services/{Service.objects.first().pk}/'):
-            self.assertEqual(self.client.get(f'/manage/{page}').status_code, 200, page)
-        self.assertEqual(self.client.get('/manage/reviews/new/').status_code, 404)
-        done = self.client.post('/manage/sale/', {f'qty_{self.toy.id}': '1', 'discount': ''})
-        self.assertRedirects(done, f'/manage/orders/{Order.objects.get().pk}/')
-        self.client.post('/manage/booking/', {'booking_days_ahead': 30, 'consultation_fee': 700, 'surgery_booking_open': 'on'})
+            self.assertEqual(self.client.get(f'/admin/{page}').status_code, 200, page)
+        self.assertEqual(self.client.get('/admin/reviews/new/').status_code, 404)
+        done = self.client.post('/admin/sale/', {f'qty_{self.toy.id}': '1', 'discount': ''})
+        self.assertRedirects(done, f'/admin/orders/{Order.objects.get().pk}/')
+        self.client.post('/admin/booking/', {'booking_days_ahead': 30, 'consultation_fee': 700, 'surgery_booking_open': 'on'})
         clinic = ClinicInfo.current()
         self.assertEqual((clinic.booking_days_ahead, clinic.booking_open, clinic.surgery_booking_open), (30, False, True))
         self.client.force_login(self.user)
         for page in ('results/', 'booking/', 'sale/', 'visits/new/', 'reviews/'):
-            self.assertEqual(self.client.get(f'/manage/{page}').status_code, 403, page)
+            self.assertEqual(self.client.get(f'/admin/{page}').status_code, 403, page)
 
 
 class ProfileTests(Base):

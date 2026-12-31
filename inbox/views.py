@@ -11,9 +11,7 @@ from .services import photo_of, read_by_customer, write_to_clinic
 
 
 def unread_count(user):
-    if not user.is_authenticated:
-        return 0
-    return (Message.objects.unread_by_clinic() if is_clinic_admin(user) else Message.objects.unread_by(user)).count()
+    return Message.objects.unread_by(user).count() if user.is_authenticated else 0
 
 
 @login_required

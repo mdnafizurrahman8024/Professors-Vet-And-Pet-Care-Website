@@ -3,9 +3,9 @@
 {% block title %}Messages{% endblock %}
 {% block content %}
 <div class="flex flex-wrap items-center gap-3 mb-6"><h1 class="text-xl font-semibold flex-1">Messages</h1>
-    <form><input type="search" name="q" value="{{ query }}" aria-label="Search people" placeholder="Name or phone" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></form></div>
-{% if not can_email %}<p class="mb-6 px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700">Email is not set up, so alerts show only here and in the app. The steps are in docs/EMAIL_AND_GOOGLE_BN.md.</p>{% endif %}
-<div class="grid lg:grid-cols-2 gap-6 items-start">
+    <form class="w-full sm:w-64"><input type="search" name="q" value="{{ query }}" aria-label="Search people" placeholder="Name or phone" class="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></form></div>
+{% if not can_email %}<p class="mb-6 px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700">Email is not set up, so alerts show only here. The steps are in docs/EMAIL_AND_GOOGLE_BN.md.</p>{% endif %}
+<div class="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[repeat(2,minmax(0,1fr))] gap-6 items-start">
     <section><h2 class="font-semibold mb-3">People</h2>
         <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
         {% for t in talks %}<a href="{% url 'manage_talk' t.user.pk %}" class="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800">
@@ -16,7 +16,7 @@
     <section><div class="flex items-baseline justify-between mb-3"><h2 class="font-semibold">Alerts</h2><form method="post">{% csrf_token %}<button class="underline text-slate-500">Mark all as seen</button></form></div>
         <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
         {% for a in alerts %}<div class="flex gap-3 px-4 py-3"><span class="mt-1.5 w-2 h-2 rounded-full shrink-0 {% if a.read_at %}bg-transparent{% else %}bg-brand-600{% endif %}"></span>
-            <div class="flex-1 min-w-0"><p translate="no" class="whitespace-pre-line {% if not a.read_at %}font-medium{% endif %}">{{ a.shown }}</p><p class="mt-1 text-slate-500">{{ a.created_at|timesince }} ago</p></div>
+            <div class="flex-1 min-w-0"><p translate="no" class="whitespace-pre-line {% if not a.read_at %}font-medium{% endif %}">{{ a.shown }}</p><p class="mt-1 text-slate-500">{{ a.created_at|date:"j M, g:i A" }}</p></div>
             <div class="flex flex-col items-end gap-2">{% if a.visit_id %}<a class="underline" href="{% url 'manage_visit' a.visit_id %}">Open</a>{% elif a.order_id %}<a class="underline" href="{% url 'manage_order' a.order_id %}">Open</a>{% endif %}{% if not a.read_at %}<form method="post">{% csrf_token %}<button name="id" value="{{ a.pk }}" class="text-slate-500 underline">Seen</button></form>{% endif %}</div></div>
         {% empty %}<p class="px-4 py-8 text-slate-500">New bookings, orders and payments show here</p>{% endfor %}</div></section>
 </div>

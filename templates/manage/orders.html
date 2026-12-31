@@ -1,17 +1,17 @@
 {% extends 'manage/base.html' %}
+{% load panel %}
 {% block title %}Orders{% endblock %}
 {% block content %}
 <div class="flex flex-wrap items-center gap-3 mb-4"><h1 class="text-xl font-semibold flex-1">Orders</h1>
-    <form><input type="hidden" name="status" value="{{ status }}"><input name="q" value="{{ query }}" aria-label="Search" placeholder="Name, phone, TrxID" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></form></div>
-<div class="flex gap-2 overflow-x-auto mb-4 whitespace-nowrap">{% for code, label in filters %}<a href="?status={{ code }}" class="px-3 py-1.5 rounded-lg {% if code == status %}bg-brand-600 text-white{% else %}bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800{% endif %}">{{ label }}</a>{% endfor %}</div>
+    <form class="w-full sm:w-64"><input type="hidden" name="status" value="{{ status }}"><input name="q" value="{{ query }}" aria-label="Search" placeholder="Name, phone, TrxID" class="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></form></div>
+{% choices filters status 'status' %}
 <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
 {% for o in page %}
-    <a href="{% url 'manage_order' o.pk %}" class="grid sm:grid-cols-[9rem_1fr_6rem_auto_auto] gap-x-4 gap-y-1 items-center px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800">
+    <a href="{% url 'manage_order' o.pk %}" class="grid sm:grid-cols-[9rem_1fr_6rem_auto] gap-x-4 gap-y-1 items-center px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800">
         <span class="font-semibold">{{ o.order_number }}</span>
-        <span>{{ o.full_name }}<span class="block text-slate-500">{{ o.phone }}, {{ o.created_at|date:"j M, g:i A" }}</span></span>
+        <span>{{ o.full_name }}<span class="block text-slate-500">{% if o.phone %}{{ o.phone }}, {% endif %}{{ o.created_at|date:"j M, g:i A" }}</span></span>
         <span class="font-semibold">৳{{ o.total_amount|floatformat:"0g" }}</span>
-        {% include 'manage/_status.html' with code=o.payment_status label=o.get_payment_status_display %}
-        {% include 'manage/_status.html' with code=o.status label=o.get_status_display %}
+        <span class="flex flex-wrap gap-2">{% include 'manage/_status.html' with code=o.payment_status label=o.get_payment_status_display %}{% include 'manage/_status.html' with code=o.status label=o.get_status_display %}</span>
     </a>
 {% empty %}<p class="px-4 py-10 text-center text-slate-500">No orders here</p>{% endfor %}
 </div>

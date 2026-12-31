@@ -83,7 +83,12 @@
         .bottom-nav { bottom: calc(12px + env(safe-area-inset-bottom)); }
 
         /* The chamber's appointment slip: a torn-off paper token */
-        .overflow-x-auto { scrollbar-width: none; }
+        /* Choices such as kinds of products: equal buttons that wrap, never a row to drag sideways */
+        .choices { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); font-size: .875rem; line-height: 1.25rem; }
+        .choices > a { min-height: 44px; padding: 6px 8px; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; border-radius: 8px; border: 1px solid rgb(148 163 184 / .6); }
+        .choices > a:hover { border-color: #047857; }
+        .choices > a[aria-current] { background: #065f46; border-color: #065f46; color: #fff; font-weight: 600; }
+        @media (max-width: 639px) { .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); } .choices > a { overflow-wrap: anywhere; } }
         .slip-tear { position: relative; border-top: 2px dashed rgb(100 116 139 / .35); }
         .slip-tear::before, .slip-tear::after {
             content: ''; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 10px;
@@ -176,7 +181,7 @@
                 <a href="{% url 'location' %}" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">{% t 'Location' 'লোকেশন' %}</a>
             </nav>
             <a href="{% url 'gallery_list' %}" {% if nav_section == 'gallery' %}aria-current="page"{% endif %} class="lg:hidden w-9 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 aria-[current=page]:text-brand-700 dark:aria-[current=page]:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Surgery gallery' 'সার্জারি গ্যালারি' %}">{% icon 'gallery' %}</a>
-            <a href="{% if is_clinic_admin %}{% url 'manage_inbox' %}{% else %}{% url 'inbox' %}{% endif %}" class="relative w-9 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Messages and updates' 'মেসেজ ও নোটিফিকেশন' %}">
+            <a href="{% url 'inbox' %}" class="relative w-9 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Messages and updates' 'মেসেজ ও নোটিফিকেশন' %}">
                 {% icon 'message' %}
                 <span data-unread class="{% if not unread %}hidden {% endif %}absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-orange-600 text-white text-[11px] font-semibold flex items-center justify-center">{{ unread|default:"0" }}</span>
             </a>
@@ -212,7 +217,6 @@
                 <a href="{% url 'inbox' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Messages to the clinic' 'ক্লিনিককে মেসেজ' %}</a>
                 <a href="{% url 'user_dashboard' %}?tab=appointments" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'My visits' 'আমার ভিজিট' %}</a>
                 <a href="{% url 'user_dashboard' %}?tab=orders" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'My orders' 'আমার অর্ডার' %}</a>
-                {% if is_clinic_admin %}<a href="{% url 'manage_home' %}" class="block px-3 py-2.5 rounded-lg text-brand-700 dark:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Admin Panel' 'অ্যাডমিন প্যানেল' %}</a>{% endif %}
                 {% else %}
                 <a href="{% url 'register' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Create an account' 'নতুন অ্যাকাউন্ট খুলুন' %}</a>
                 {% endif %}
@@ -268,7 +272,6 @@
             <a href="{% url 'gallery_list' %}" class="hover:underline">{% t 'Gallery' 'গ্যালারি' %}</a>
             <a href="{% url 'location' %}" class="hover:underline">{% t 'Map' 'ম্যাপ' %}</a>
             <a href="{% url 'privacy' %}" class="hover:underline">{% t 'Privacy' 'গোপনীয়তা' %}</a>
-            <a href="{% url 'manage_home' %}" class="hover:underline">{% t 'Clinic login' 'ক্লিনিক লগইন' %}</a>
         </div>
     </footer>
     {% include '_bottom_nav.html' %}

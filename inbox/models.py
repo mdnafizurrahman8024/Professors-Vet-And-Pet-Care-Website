@@ -71,3 +71,13 @@ class Device(models.Model):
     token = models.CharField(max_length=512, unique=True)
     language = models.CharField(max_length=2, default='en')
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class Browser(models.Model):
+    """A phone or computer where the admin turned notifications on."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='browsers')
+    endpoint = models.TextField(unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    language = models.CharField(max_length=2, default='en')
+    updated_at = models.DateTimeField(auto_now=True)

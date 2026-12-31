@@ -1,0 +1,65 @@
+{% extends 'manage/base.html' %}
+{% load clinic %}
+{% block title %}{% t 'Install and notifications' 'অ্যাপ নামানো ও নোটিফিকেশন' %}{% endblock %}
+{% block content %}
+<a href="{% url 'manage_settings' %}" class="text-slate-500 underline">{% t 'Settings' 'সেটিংস' %}</a>
+<h1 class="text-xl font-semibold mt-1 mb-5">{% t 'Install and notifications' 'অ্যাপ নামানো ও নোটিফিকেশন' %}</h1>
+<div class="grid md:grid-cols-2 gap-4 items-start">
+    <section class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h2 class="font-semibold">{% t 'Keep the admin as an app' 'এডমিনকে অ্যাপ করে রাখুন' %}</h2>
+        <p id="installed" class="hidden mt-2">{% t 'It is installed on this device.' 'এই ডিভাইসে নামানো আছে।' %}</p>
+        <button type="button" data-install onclick="installAdmin()" class="hidden mt-4 w-full h-12 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold">{% t 'Install on this device' 'এই ডিভাইসে নামান' %}</button>
+        <dl class="mt-4 space-y-3">
+            <div><dt class="font-medium">{% t 'Android phone (Chrome)' 'অ্যান্ড্রয়েড ফোন (Chrome)' %}</dt><dd class="text-slate-600 dark:text-slate-300">{% t 'Three dots at the top, then Install app' 'ওপরে তিন ডট, তারপর Install app' %}</dd></div>
+            <div><dt class="font-medium">{% t 'Computer (Chrome or Edge)' 'কম্পিউটার (Chrome বা Edge)' %}</dt><dd class="text-slate-600 dark:text-slate-300">{% t 'The install icon at the right of the address bar' 'ঠিকানার ঘরের ডান পাশে নামানোর আইকন' %}</dd></div>
+            <div><dt class="font-medium">{% t 'iPhone (Safari)' 'আইফোন (Safari)' %}</dt><dd class="text-slate-600 dark:text-slate-300">{% t 'Share, then Add to Home Screen' 'Share, তারপর Add to Home Screen' %}</dd></div>
+        </dl>
+    </section>
+    <section class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h2 class="font-semibold">{% t 'News on this device' 'এই ডিভাইসে খবর' %}</h2>
+        <p class="mt-2 text-slate-600 dark:text-slate-300">{% t 'A notification for every new booking, order, payment and message, also when the admin is closed' 'নতুন বুকিং, অর্ডার, পেমেন্ট বা মেসেজ এলে জানাবে, এডমিন বন্ধ থাকলেও' %}</p>
+        <button type="button" id="notify" class="mt-4 w-full h-12 rounded-lg border border-brand-600 text-brand-700 dark:text-brand-400 font-semibold disabled:opacity-60"></button>
+        <p id="notify-help" role="status" class="mt-3 text-slate-600 dark:text-slate-300"></p>
+    </section>
+</div>
+{{ words|json_script:'words' }}
+<script>
+    const words = JSON.parse(document.getElementById('words').textContent), key = '{{ push_key }}';
+    const button = document.getElementById('notify'), help = document.getElementById('notify-help');
+    if (matchMedia('(display-mode: standalone)').matches) document.getElementById('installed').classList.remove('hidden');
+    const bytes = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    const tell = (url, subscription) => fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+        body: JSON.stringify(subscription)}).then((answer) => { if (!answer.ok) throw new Error(answer.status); });
+    let current = null;
+    function show() {
+        button.textContent = current ? words.off : words.on;
+        if (Notification.permission === 'denied') { button.disabled = true; help.textContent = words.blocked; }
+    }
+    async function start() {
+        button.textContent = words.on;
+        let worker;
+        try {
+            await navigator.serviceWorker.register('/admin/sw.js', {scope: '/admin/'});
+            worker = await navigator.serviceWorker.ready;
+            current = await worker.pushManager.getSubscription();
+        } catch (error) { button.disabled = true; help.textContent = words.missing; return; }
+        show();
+        button.addEventListener('click', async () => {
+            button.disabled = true; help.textContent = '';
+            try {
+                if (current) { await tell('{% url 'manage_notify_off' %}', current); await current.unsubscribe(); current = null; }
+                else {
+                    // Asked by itself first: a browser that hides the question answers "default".
+                    const answer = await Notification.requestPermission();
+                    if (answer !== 'granted') { help.textContent = answer === 'denied' ? words.blocked : words.ask; button.disabled = false; show(); return; }
+                    const made = await worker.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: bytes(key)});
+                    await tell('{% url 'manage_notify' %}', made);
+                    current = made; help.textContent = words.done;
+                }
+            } catch (error) { help.textContent = `${words.failed} (${error.name}: ${error.message})`; }
+            button.disabled = false; show();
+        });
+    }
+    start();
+</script>
+{% endblock %}

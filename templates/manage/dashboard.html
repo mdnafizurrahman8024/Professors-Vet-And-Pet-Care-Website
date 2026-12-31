@@ -1,27 +1,27 @@
 {% extends 'manage/base.html' %}
 {% load clinic %}
-{% block title %}Overview{% endblock %}
+{% block title %}{% t 'Today' 'আজ' %}{% endblock %}
 {% block content %}
-<h1 class="text-xl font-semibold mb-6">{% now "l, j F" %}</h1>
-<dl class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-    <a href="/manage/visits/?scope=today" class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Visits today</dt><dd class="text-2xl font-semibold mt-1">{{ numbers.visits_today }}</dd></a>
-    <a href="/manage/orders/?status=PENDING" class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">New orders</dt><dd class="text-2xl font-semibold mt-1">{{ numbers.orders_pending }}</dd></a>
-    <a href="/manage/payments/" class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Payments to check</dt><dd class="text-2xl font-semibold mt-1">{{ numbers.payments_to_check }}</dd></a>
-    <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Received this month</dt><dd class="text-2xl font-semibold mt-1">৳{{ numbers.paid_this_month|floatformat:"0g" }}</dd></div>
-</dl>
-{% if numbers.visits_pending %}<a href="/manage/visits/?scope=request" class="mb-6 flex items-center gap-3 px-4 py-3 rounded-xl border border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100"><span class="text-xl font-semibold">{{ numbers.visits_pending }}</span><span class="flex-1">booking request{{ numbers.visits_pending|pluralize }} waiting for your answer</span><span class="font-semibold">Answer</span></a>{% endif %}
-<div class="flex flex-wrap gap-2 mb-8">
-    <a href="/manage/products/new/" class="px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Add product</a>
-    <a href="/manage/offers/new/" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Add offer</a>
-    <a href="/manage/visits/new/" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Add a patient</a>
-    <a href="/manage/sale/" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Sale at the clinic</a>
-    <a href="/manage/cases/new/" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Add photo or video</a>
-    {% if numbers.reviews_pending %}<a href="/manage/reviews/" class="px-4 py-2.5 rounded-lg border border-amber-400 bg-white dark:bg-slate-900">{{ numbers.reviews_pending }} review{{ numbers.reviews_pending|pluralize }} to approve</a>{% endif %}
-    {% if numbers.surgeries_upcoming %}<a href="/manage/visits/?scope=surgery" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{{ numbers.surgeries_upcoming }} upcoming surger{{ numbers.surgeries_upcoming|pluralize:"y,ies" }}</a>{% endif %}
-</div>
-<div class="grid lg:grid-cols-3 gap-6">
-    <section class="lg:col-span-2">
-        <h2 class="font-semibold mb-3">Today at the chamber</h2>
+<h1 class="text-xl font-semibold mb-5">{% now "l, j F" %}</h1>
+
+<button type="button" data-install onclick="installAdmin()" class="hidden w-full mb-5 p-4 rounded-xl border border-brand-600 text-brand-700 dark:text-brand-400 font-medium flex items-center justify-center gap-2">{% icon 'download' %}{% t 'Install the admin on this device' 'এডমিন এই ডিভাইসে নামান' %}</button>
+
+<section class="mb-8" aria-label="{% t 'Needs you' 'আপনার করার আছে' %}">
+    <h2 class="font-semibold mb-3">{% t 'Needs you' 'আপনার করার আছে' %}</h2>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+    {% for x in todo %}<a href="{{ x.url }}" class="flex items-center gap-3 p-4 rounded-xl border border-amber-400 bg-amber-50 text-amber-950 dark:bg-amber-950 dark:text-amber-100"><span class="text-2xl font-semibold min-w-6 text-center">{{ x.count }}</span><span class="font-medium">{{ x.text }}</span></a>
+    {% empty %}<p class="sm:col-span-2 lg:col-span-3 p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">{% t 'Nothing is waiting for you' 'কিছু বাকি নেই' %}</p>{% endfor %}</div>
+</section>
+
+<section class="mb-8">
+    <h2 class="font-semibold mb-3">{% t 'Add' 'যোগ করুন' %}</h2>
+    <div class="grid grid-cols-3 lg:grid-cols-6 gap-2">
+    {% for x in add %}<a href="{{ x.url }}" class="h-20 rounded-xl flex flex-col items-center justify-center gap-1.5 font-medium text-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-brand-600">{% icon x.icon 'w-6 h-6 text-brand-700 dark:text-brand-400' %}{{ x.text }}</a>{% endfor %}</div>
+</section>
+
+<div class="grid lg:grid-cols-2 gap-6 items-start">
+    <section>
+        <h2 class="font-semibold mb-3">{% t 'Patients today' 'আজকের রোগী' %} ({{ visits|length }})</h2>
         <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
             {% for v in visits %}
             <a href="{% url 'manage_visit' v.pk %}" class="flex items-center gap-4 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800">
@@ -29,34 +29,18 @@
                 <span class="flex-1 min-w-0 truncate">{{ v.pet_name }} ({{ v.pet_species }}), {{ v.service_type }}</span>
                 {% include 'manage/_status.html' with code=v.status label=v.get_status_display %}
             </a>
-            {% empty %}<p class="px-4 py-6 text-slate-500">No visits booked for today</p>{% endfor %}
-        </div>
-        <h2 class="font-semibold mt-8 mb-3">New orders</h2>
-        <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
-            {% for o in orders %}
-            <a href="{% url 'manage_order' o.pk %}" class="flex items-center gap-4 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800">
-                <span class="flex-1 min-w-0 truncate">{{ o.full_name }}, {{ o.city }}</span>
-                <span class="font-semibold">৳{{ o.total_amount|floatformat:"0g" }}</span>
-                {% include 'manage/_status.html' with code=o.payment_status label=o.get_payment_status_display %}
-            </a>
-            {% empty %}<p class="px-4 py-6 text-slate-500">No new orders</p>{% endfor %}
+            {% empty %}<p class="px-4 py-6 text-slate-500">{% t 'No visits booked for today' 'আজ কোনো ভিজিট নেই' %}</p>{% endfor %}
         </div>
     </section>
-    <section>
-        <h2 class="font-semibold mb-3">Low stock</h2>
-        <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
-            {% for p in low_stock %}
-            <a href="/manage/products/{{ p.pk }}/" class="flex justify-between gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800"><span class="truncate">{{ p.name }}</span><span class="font-semibold whitespace-nowrap {% if not p.stock_quantity %}text-rose-700 dark:text-rose-300{% endif %}">{{ p.stock_quantity|default:"Out of stock" }}</span></a>
-            {% empty %}<p class="px-4 py-6 text-slate-500">Everything is stocked</p>{% endfor %}
-        </div>
-        <h2 class="font-semibold mt-8 mb-1">Vaccines and next visits</h2>
-        <p class="mb-3 text-slate-500">Due in the next two weeks. Call the people who have no account.</p>
-        <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+    <section class="space-y-3">
+        <h2 class="font-semibold">{% t 'Good to know' 'জেনে রাখুন' %}</h2>
+        <p class="flex justify-between gap-4 px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><span>{% t 'Received this month' 'এ মাসে পাওয়া' %}</span><span class="font-semibold">৳{{ numbers.paid_this_month|floatformat:"0g" }}</span></p>
+        <details class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><summary class="flex justify-between gap-4 px-4 py-3 cursor-pointer list-none"><span>{% t 'Vaccines and next visits due' 'টিকা ও পরের ভিজিটের তারিখ কাছে' %}</span><span class="font-semibold">{{ due|length }}</span></summary>
             {% for d in due %}
-            <div class="px-4 py-3 flex justify-between gap-3"><div class="min-w-0"><p class="font-medium">{% if d.visit %}<a class="hover:underline" href="{% url 'manage_visit' d.visit %}">{{ d.pet_name }}</a>{% else %}{{ d.pet_name }}{% endif %}, {{ d.what|say }}</p><p class="text-slate-500">{{ d.name }}{% if d.phone %} <a class="underline" href="tel:{{ d.phone }}">{{ d.phone }}</a>{% endif %}</p></div>
-                <p class="text-right whitespace-nowrap">{{ d.day|date:"j M" }}{% if d.told %}<br><span class="text-slate-500">Reminded</span>{% endif %}</p></div>
-            {% empty %}<p class="px-4 py-6 text-slate-500">Nothing is due</p>{% endfor %}
-        </div>
+            <div class="px-4 py-3 border-t border-slate-100 dark:border-slate-800 flex justify-between gap-3"><div class="min-w-0"><p class="font-medium">{% if d.visit %}<a class="hover:underline" href="{% url 'manage_visit' d.visit %}">{{ d.pet_name }}</a>{% else %}{{ d.pet_name }}{% endif %}, {{ d.what|say }}</p><p class="text-slate-500">{{ d.name }}{% if d.phone %} <a class="underline" href="tel:{{ d.phone }}">{{ d.phone }}</a>{% endif %}</p></div>
+                <p class="text-right whitespace-nowrap">{{ d.day|date:"j M" }}{% if d.told %}<br><span class="text-slate-500">{% t 'Reminded' 'জানানো হয়েছে' %}</span>{% endif %}</p></div>{% endfor %}</details>
+        <details class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><summary class="flex justify-between gap-4 px-4 py-3 cursor-pointer list-none"><span>{% t 'Products running out' 'যে পণ্য শেষ হয়ে আসছে' %}</span><span class="font-semibold">{{ low_stock|length }}</span></summary>
+            {% for p in low_stock %}<a href="/admin/products/{{ p.pk }}/" class="flex justify-between gap-3 px-4 py-3 border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"><span class="truncate">{{ p.name }}</span><span class="font-semibold whitespace-nowrap {% if not p.stock_quantity %}text-rose-700 dark:text-rose-300{% endif %}">{{ p.stock_quantity|default:"Out of stock" }}</span></a>{% endfor %}</details>
     </section>
 </div>
 {% endblock %}

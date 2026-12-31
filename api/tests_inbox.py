@@ -117,11 +117,11 @@ class RequestTests(RequestBase):
     def test_the_web_pages_do_the_same(self):
         visit = self.request()
         self.client.force_login(self.staff)
-        self.assertContains(self.client.get(f'/manage/visits/{visit.pk}/'), 'Accept this time')
-        self.assertContains(self.client.get('/manage/visits/?scope=request'), 'Mini')
-        self.client.post(f'/manage/visits/{visit.pk}/answer/', {
+        self.assertContains(self.client.get(f'/admin/visits/{visit.pk}/'), 'Accept this time')
+        self.assertContains(self.client.get('/admin/visits/?scope=request'), 'Mini')
+        self.client.post(f'/admin/visits/{visit.pk}/answer/', {
             'action': 'offer', 'date': self.day.isoformat(), 'time': '15:00', 'note': 'Bring the old report'})
-        self.assertContains(self.client.get(f'/manage/visits/{visit.pk}/'), 'Waiting for the owner')
+        self.assertContains(self.client.get(f'/admin/visits/{visit.pk}/'), 'Waiting for the owner')
         self.client.force_login(self.user)
         self.assertContains(self.client.get('/accounts/dashboard/?tab=appointments'), 'Bring the old report')
         self.assertContains(self.client.get('/messages/'), 'Accept this time')
@@ -168,7 +168,7 @@ class MessageTests(RequestBase):
             self.assertEqual(self.api.get(url).status_code, 403)
         self.client.force_login(other)
         self.assertNotContains(self.client.get('/messages/'), 'secret words')
-        for url in ('/manage/messages/', f'/manage/messages/{self.user.pk}/', '/manage/results/research.csv'):
+        for url in ('/admin/messages/', f'/admin/messages/{self.user.pk}/', '/admin/results/research.csv'):
             self.assertEqual(self.client.get(url).status_code, 403)
         self.client.logout()
         self.api.credentials()
@@ -190,10 +190,10 @@ class MessageTests(RequestBase):
         self.client.post('/messages/', {'text': '<script>alert(1)</script>'})
         self.assertNotContains(self.client.get('/messages/'), '<script>alert(1)')
         self.client.force_login(self.staff)
-        self.assertContains(self.client.get('/manage/messages/'), 'data-unread')
-        page = self.client.get(f'/manage/messages/{self.user.pk}/')
+        self.assertContains(self.client.get('/admin/messages/'), 'data-unread')
+        page = self.client.get(f'/admin/messages/{self.user.pk}/')
         self.assertContains(page, '&lt;script&gt;alert(1)')
-        self.client.post(f'/manage/messages/{self.user.pk}/', {'text': 'Hello from the clinic'})
+        self.client.post(f'/admin/messages/{self.user.pk}/', {'text': 'Hello from the clinic'})
         self.assertEqual(self.texts()[0], 'Hello from the clinic')
 
     def test_too_many_messages_wait(self):
@@ -383,7 +383,7 @@ class PrivacyTests(Base):
             temperature_c='39.4', outcome='RECOVERED', tests='=2+2',
             symptoms='Rima says Mini vomits. Call 01711-000 001 or rima@example.com')
         self.client.force_login(self.staff)
-        text = self.client.get('/manage/results/research.csv').content.decode('utf-8-sig')
+        text = self.client.get('/admin/results/research.csv').content.decode('utf-8-sig')
         for private in ('Rima', 'Mini', '01711', 'rima@', 'Kazihata', 'APT-'):
             self.assertNotIn(private, text)
         row = next(csv.DictReader(io.StringIO(text)))

@@ -1,5 +1,5 @@
 """
-Phone notifications through Firebase (free). Nothing is sent until FIREBASE_SERVICE_ACCOUNT is set.
+Notifications of the customers' app through Firebase (free). The clinic's own go through web_push. Nothing is sent until FIREBASE_SERVICE_ACCOUNT is set.
 The text also stays in Messages, so a lost notification loses nothing.
 """
 import json
@@ -50,11 +50,11 @@ def _deliver(notes):
         log.warning('Notifications could not be sent: %s', type(error).__name__)
 
 
-def push(users, title, text, text_bn='', page='messages'):
+def push(users, title, text, text_bn=''):
     """`users` is a filter for the owners of the phones, such as {'user': person}."""
     if not can_push():
         return
-    notes = [(d.token, title, ((text_bn if d.language == 'bn' else '') or text)[:240], {'page': page})
+    notes = [(d.token, title, ((text_bn if d.language == 'bn' else '') or text)[:240], {'page': 'messages'})
              for d in Device.objects.filter(user__is_active=True, **users)]
     if not notes:
         return

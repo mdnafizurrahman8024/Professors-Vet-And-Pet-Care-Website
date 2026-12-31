@@ -1,15 +1,16 @@
 {% extends 'manage/base.html' %}
+{% load panel %}
 {% block title %}Payments{% endblock %}
 {% block content %}
 <div class="flex flex-wrap items-center gap-3 mb-6"><h1 class="text-xl font-semibold flex-1">Payments</h1>
-    <form><input type="hidden" name="status" value="{{ tab }}"><input name="q" value="{{ query }}" aria-label="Search" placeholder="Name, phone, TrxID" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></form></div>
+    <form class="w-full sm:w-64"><input type="hidden" name="status" value="{{ tab }}"><input name="q" value="{{ query }}" aria-label="Search" placeholder="Name, phone, TrxID" class="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></form></div>
 <dl class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
     <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Received today</dt><dd class="text-2xl font-semibold mt-1">৳{{ totals.today|floatformat:"0g" }}</dd></div>
     <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Received this month</dt><dd class="text-2xl font-semibold mt-1">৳{{ totals.month|floatformat:"0g" }}</dd></div>
     <a href="?status=check" class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">To check ({{ totals.to_check_count }})</dt><dd class="text-2xl font-semibold mt-1">৳{{ totals.to_check|floatformat:"0g" }}</dd></a>
     <a href="?status=refund" class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Refund due ({{ totals.refund_due_count }})</dt><dd class="text-2xl font-semibold mt-1">৳{{ totals.refund_due|floatformat:"0g" }}</dd></a>
 </dl>
-<div class="flex gap-2 overflow-x-auto mb-4 whitespace-nowrap">{% for code, label in tabs %}<a href="?status={{ code }}" class="px-3 py-1.5 rounded-lg {% if code == tab %}bg-brand-600 text-white{% else %}bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800{% endif %}">{{ label }}</a>{% endfor %}</div>
+{% choices tabs tab 'status' %}
 {% if tab == 'check' %}<p class="mb-4 text-slate-500">Find each TrxID and amount in your own bKash, Nagad or bank messages first. Approve only when the money is there.</p>{% endif %}
 <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
 {% for p in rows %}

@@ -4,7 +4,7 @@ from .templatetags.clinic import bangla
 
 def global_context(request):
     # The staff panel and the API do not show the public header.
-    if request.path.startswith(('/manage/', '/api/', '/admin/')):
+    if request.path.startswith(('/api/', '/admin/')):
         return {}
     first = request.path.strip('/').split('/')[0]
     live = list(NoticeOffer.objects.live())

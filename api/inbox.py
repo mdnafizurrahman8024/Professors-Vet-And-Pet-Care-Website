@@ -9,7 +9,7 @@ from accounts.models import CustomUser
 from core.bangla import to_bangla
 from inbox import services
 from inbox.models import Message
-from inbox.views import photo_file, unread_count
+from inbox.views import photo_file
 
 from .public import many, throttle
 
@@ -47,7 +47,7 @@ def count(request):
     """Asked every minute by an open app, so it stays small."""
     data = {'unread': Message.objects.unread_by(request.user).count()}
     if is_clinic_admin(request.user):
-        data['clinic_unread'] = unread_count(request.user)
+        data['clinic_unread'] = Message.objects.unread_by_clinic().count()
     return Response(data)
 
 

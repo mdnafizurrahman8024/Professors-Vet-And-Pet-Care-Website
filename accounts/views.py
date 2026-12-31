@@ -317,8 +317,10 @@ def google_login_view(request):
         user = google_user(request.POST.get('credential'))
     except PricingError as error:
         messages.error(request, str(error))
-        return redirect('login')
+        return redirect('manage_login' if safe_next(request, '').startswith('/admin/') else 'login')
     _sign_in(request, user)
+    if safe_next(request, '').startswith('/admin/'):
+        return redirect(safe_next(request, 'manage_home'))
     if not user.has_usable_password() and not user.phone:
         messages.info(request, t('Add your phone number, so the clinic can call you.',
                                  'আপনার ফোন নম্বর যোগ করুন, যাতে ক্লিনিক কল করতে পারে।'))

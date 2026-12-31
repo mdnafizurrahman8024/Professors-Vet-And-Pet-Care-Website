@@ -111,6 +111,7 @@ TEMPLATES = [
                 'django.template.context_processors.static',
                 'core.context_processors.global_context',
                 'shop.context_processors.cart_context',
+                'accounts.admin_access.template_context',
             ],
         },
     },
@@ -151,10 +152,12 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-AUTHENTICATION_BACKENDS = [
-    'accounts.backends.EmailOrPhoneBackend',
-    'django.contrib.auth.backends.ModelBackend',
-]
+# One backend only, so its limit on wrong passwords covers every login form.
+AUTHENTICATION_BACKENDS = ['accounts.backends.EmailOrPhoneBackend']
+
+# Only these emails can open /manage/, /admin/ and the admin section of the app.
+ADMIN_EMAILS = [e.strip().lower() for e in os.environ.get('ADMIN_EMAILS', '').split(',') if e.strip()] or [
+    'professorsvetandpetcare@gmail.com']
 
 LANGUAGE_CODE = 'en-us'
 LANGUAGES = [

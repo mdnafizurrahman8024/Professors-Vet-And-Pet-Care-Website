@@ -5,8 +5,8 @@
 <dl class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
     <a href="/manage/visits/?scope=today" class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Visits today</dt><dd class="text-2xl font-semibold mt-1">{{ numbers.visits_today }}</dd></a>
     <a href="/manage/orders/?status=PENDING" class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">New orders</dt><dd class="text-2xl font-semibold mt-1">{{ numbers.orders_pending }}</dd></a>
-    <a href="/manage/orders/?status=PAYMENT" class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Payments to check</dt><dd class="text-2xl font-semibold mt-1">{{ numbers.payments_to_check }}</dd></a>
-    <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Paid orders this month</dt><dd class="text-2xl font-semibold mt-1">৳{{ numbers.paid_this_month|floatformat:"0g" }}</dd></div>
+    <a href="/manage/payments/" class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Payments to check</dt><dd class="text-2xl font-semibold mt-1">{{ numbers.payments_to_check }}</dd></a>
+    <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Received this month</dt><dd class="text-2xl font-semibold mt-1">৳{{ numbers.paid_this_month|floatformat:"0g" }}</dd></div>
 </dl>
 <div class="flex flex-wrap gap-2 mb-8">
     <a href="/manage/products/new/" class="px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Add product</a>

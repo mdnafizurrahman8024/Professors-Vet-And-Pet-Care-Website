@@ -314,7 +314,7 @@
                                 <a href="{% url 'user_dashboard' %}?tab=pets" class="flex items-center gap-2 px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">
                                     <i class="fa-solid fa-paw text-rose-500 w-4"></i> My Pets
                                 </a>
-                                {% if user.is_staff %}
+                                {% if is_clinic_admin %}
                                     <a href="{% url 'manage_home' %}" class="flex items-center gap-2 px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-emerald-600 dark:text-emerald-400 font-bold border-t border-slate-100 dark:border-slate-800">
                                         <i class="fa-solid fa-user-shield w-4"></i> Admin Panel
                                     </a>
@@ -357,7 +357,7 @@
                 <a href="{% url 'user_dashboard' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Dashboard</a>
                 <a href="{% url 'user_dashboard' %}?tab=appointments" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">My Appointments</a>
                 <a href="{% url 'user_dashboard' %}?tab=orders" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">My Orders</a>
-                {% if user.is_staff %}<a href="{% url 'manage_home' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-brand-700 dark:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800">Admin Panel</a>{% endif %}
+                {% if is_clinic_admin %}<a href="{% url 'manage_home' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-brand-700 dark:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800">Admin Panel</a>{% endif %}
                 <a href="{% url 'logout' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">Log Out</a>
             {% endif %}
             <form action="{% url 'set_language' %}" method="post" class="border-t border-slate-200 dark:border-slate-800 mt-2 pt-3 px-3">

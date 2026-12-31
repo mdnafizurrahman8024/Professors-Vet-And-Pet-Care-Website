@@ -8,57 +8,50 @@
 1. https://supabase.com এ গিয়ে **New project** দিন। Region: **Southeast Asia (Singapore)**।
 2. Database password একটা শক্ত পাসওয়ার্ড দিন এবং লিখে রাখুন।
 
-## ২. ডাটাবেসের লিংক নিন
+## ২. তিনটা জিনিস হাতের কাছে রাখুন
 
-1. উপরে **Connect** চাপুন, তারপর **Session pooler** বেছে নিন (port 5432)।
-2. লিংকটা কপি করে `[YOUR-PASSWORD]` এর জায়গায় পাসওয়ার্ড বসান।
-   পাসওয়ার্ডে `@` থাকলে `%40`, `#` থাকলে `%23` লিখতে হবে।
+1. **Database link:** উপরে **Connect** চাপুন, **Session pooler** বেছে নিয়ে লিংকটা কপি করুন। পাসওয়ার্ড বসাতে হবে না।
+2. **Database password:** প্রজেক্ট খোলার সময় যেটা দিয়েছিলেন। ভুলে গেলে Database > Settings থেকে নতুন করে দিন।
+3. **S3 access key:** **Storage > S3** এ S3 চালু করে **New access key** দিন। Secret key একবারই দেখায়।
 
-## ৩. ছবির জন্য Storage
+Bucket নিজে বানাতে হবে না, পরের ধাপ বানিয়ে দেবে।
 
-1. **Storage > New bucket**: নাম `media`, **Public bucket চালু**।
-2. আরেকটা bucket: নাম `private`, **Public bucket বন্ধ**। এখানে প্রেসক্রিপশন আর পেমেন্টের স্ক্রিনশট থাকে, এটা কখনো public করবেন না।
-3. **Storage > Settings > S3 Connection** এ S3 চালু করে **New access key** দিন। Access key আর Secret key কপি করুন। Secret একবারই দেখায়।
+## ৩. একটা কমান্ড চালান
 
-## ৪. `.env` ফাইলে বসান
-
-ওয়েবসাইট ফোল্ডারের `.env` ফাইলে (হোস্টিং হলে সেখানকার Environment Variables-এ):
+ওয়েবসাইট ফোল্ডারে:
 
 ```
-DATABASE_URL=postgresql://postgres.xxxx:PASSWORD@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require
-SUPABASE_URL=https://xxxx.supabase.co
-SUPABASE_S3_REGION=ap-southeast-1
-SUPABASE_S3_ACCESS_KEY=...
-SUPABASE_S3_SECRET_KEY=...
-ADMIN_PASSWORD=আপনার-নতুন-শক্ত-পাসওয়ার্ড
+python setup_supabase.py
 ```
 
-`.env` কখনো GitHub-এ দেবেন না।
+এটা লিংক, পাসওয়ার্ড আর key চাইবে (লেখার সময় দেখা যাবে না), তারপর নিজে থেকেই:
 
-## ৫. টেবিল তৈরি করুন
+- ডাটাবেস আর ছবির storage কাজ করছে কিনা পরীক্ষা করবে,
+- `media` (সবাই দেখতে পারে) আর `private` (প্রেসক্রিপশন, পেমেন্টের স্ক্রিনশট; শুধু অ্যাডমিন) bucket বানাবে,
+- সব `.env` ফাইলে সেভ করবে, টেবিল বানাবে, আর অ্যাডমিনের পাসওয়ার্ড সেট করতে বলবে।
 
-```
-python -m pip install -r requirements.txt
-python manage.py migrate
-python manage.py seed_data
-```
+`.env` কখনো GitHub-এ দেবেন না, আর পাসওয়ার্ড বা key কাউকে মেসেজে পাঠাবেন না।
 
-সব টেবিল নিজে থেকেই তৈরি হবে। Supabase-এর SQL editor-এ কিছু লিখতে হবে না।
-`seed_data` ডাক্তারের তথ্য, সময়সূচি, পেমেন্ট মাধ্যম আর নমুনা পণ্য একবার যোগ করে। পরে আবার চালালে আপনার করা পরিবর্তন মুছে যায় না।
+হোস্টিং-এ (যেমন Render) `.env`-এর `DATABASE_URL` আর `SUPABASE_...` লাইনগুলো Environment Variables-এ বসান।
+
+## ৪. নিরাপত্তা
 
 Row Level Security (RLS) সব টেবিলে নিজে থেকে চালু হয়, তাই Supabase-এর public API দিয়ে কেউ তথ্য পড়তে পারে না।
 Supabase যদি "RLS enabled, no policy" দেখায়, সেটা ঠিক আছে। কোনো policy যোগ করবেন না।
 
-## ৬. অ্যাডমিন প্যানেল
+## ৫. অ্যাডমিন প্যানেল
 
 - ওয়েবসাইট: `https://আপনার-সাইট/manage/`
-- অ্যাপ: স্টাফ অ্যাকাউন্ট দিয়ে লগইন করলে Account পাতায় **Manage clinic** দেখাবে।
+- অ্যাপ: লগইন করলে Account পাতায় **Manage clinic** দেখাবে।
 
-ইমেইল `bhuyan@ru.ac.bd`, পাসওয়ার্ড হলো `ADMIN_PASSWORD` এ যা দিয়েছেন।
+শুধু `professorsvetandpetcare@gmail.com` দিয়ে ঢোকা যায়। অন্য কোনো অ্যাকাউন্ট পারবে না।
+পাসওয়ার্ড বদলাতে: `python manage.py set_admin`
+
+**Payments** পাতায় সব পেমেন্ট এক জায়গায়: টাকা পেলে **Approve**, না পেলে **Not found**।
 
 প্রথমেই **Payment methods** এ গিয়ে bKash আর Nagad নম্বর ঠিক আছে কিনা দেখে নিন। শুরুতে সেখানে ক্লিনিকের ফোন নম্বর দেওয়া থাকে।
 
-## ৭. অ্যাপকে সাইটের ঠিকানা জানান
+## ৬. অ্যাপকে সাইটের ঠিকানা জানান
 
 ওয়েবসাইট হোস্ট করার পর (যেমন Render) অ্যাপ build করুন এভাবে:
 

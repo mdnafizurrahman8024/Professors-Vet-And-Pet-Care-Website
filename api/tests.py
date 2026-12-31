@@ -6,12 +6,13 @@ from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import connection
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 from PIL import Image
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
+import setup_supabase
 from accounts.models import CustomUser
 from appointments.models import Appointment, ClosedDate, DoctorSchedule
 from appointments.services import get_slots, local_now
@@ -31,7 +32,7 @@ class Base(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command('seed_data', stdout=io.StringIO())
-        cls.staff = CustomUser.objects.get(email='bhuyan@ru.ac.bd')
+        cls.staff = CustomUser.objects.get(email='professorsvetandpetcare@gmail.com')
         cls.user = CustomUser.objects.create_user(email='rima@example.com', phone='01711000001', password='pass-Rima-77')
         cls.food = Product.objects.get(sku='RC-MAXI-4K')      # 4200, on sale for 3850, stock 18
         cls.toy = Product.objects.get(sku='TOY-LSR-AUTO')     # 890, on sale for 780, stock 4
@@ -306,7 +307,7 @@ class AccountTests(Base):
         self.assertEqual(self.api.get('/api/v1/me/').status_code, 401)
 
     def test_password_cannot_be_reset_without_the_emailed_link(self):
-        self.client.post('/accounts/password-reset/', {'request_reset': 1, 'credential': 'bhuyan@ru.ac.bd'})
+        self.client.post('/accounts/password-reset/', {'request_reset': 1, 'credential': 'professorsvetandpetcare@gmail.com'})
         self.client.post('/accounts/password-reset/', {
             'confirm_reset': 1, 'new_password': 'hacked1', 'confirm_password': 'hacked1'})
         self.staff.refresh_from_db()
@@ -321,6 +322,156 @@ class AccountTests(Base):
         self.client.post(page.redirect_chain[0][0], {'new_password1': 'brand-New-88', 'new_password2': 'brand-New-88'})
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password('brand-New-88'))
+
+
+class AdminAccessTests(Base):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+
+    def test_staff_flags_alone_do_not_open_the_admin(self):
+        other = CustomUser.objects.create_user(email='bhuyan@ru.ac.bd', password='Doctor-Pass-9')
+        other.is_staff = other.is_superuser = True
+        other.save()
+        self.client.force_login(other)
+        self.sign_in(other)
+        self.assertEqual(self.client.get('/manage/').status_code, 403)
+        self.assertEqual(self.client.get('/manage/payments/').status_code, 403)
+        self.assertEqual(self.client.get('/admin/').status_code, 302)
+        self.assertEqual(self.api.get('/api/v1/staff/payments/').status_code, 403)
+        self.assertFalse(self.api.get('/api/v1/me/').data['is_staff'])
+        self.assertNotContains(self.client.get('/'), 'Admin Panel')
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get('/manage/').status_code, 200)
+        self.assertEqual(self.client.get('/admin/').status_code, 200)
+
+    def test_nobody_can_take_the_admin_email(self):
+        self.staff.delete()
+        mail = 'ProfessorsVetAndPetCare@gmail.com'
+        made = self.api.post('/api/v1/auth/register/', {
+            'full_name': 'X', 'email': mail, 'phone': '01911000009', 'password': 'long-Pass-99'}, format='json')
+        self.assertEqual(made.status_code, 400)
+        self.sign_in(self.user)
+        self.assertEqual(self.api.patch('/api/v1/me/', {'email': mail}, format='json').status_code, 400)
+        self.client.force_login(self.user)
+        self.client.post('/accounts/dashboard/', {
+            'update_profile': 1, 'first_name': 'R', 'last_name': 'A', 'email': mail, 'phone': '01711000001', 'city': 'R'})
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, 'rima@example.com')
+
+    def test_the_admin_cannot_lock_themselves_out_by_changing_email(self):
+        self.sign_in(self.staff)
+        self.assertEqual(self.api.patch('/api/v1/me/', {'email': 'new@example.com'}, format='json').status_code, 400)
+        self.assertEqual(self.api.patch('/api/v1/me/', {'full_name': 'Clinic', 'email': self.staff.email},
+                                        format='json').status_code, 200)
+
+    def test_guessing_passwords_is_stopped_on_every_login_form(self):
+        wrong = {'login_credential': 'rima@example.com', 'password': 'nope'}
+        for _ in range(8):
+            self.client.post('/accounts/login/', wrong)
+        self.client.post('/accounts/login/', {**wrong, 'password': 'pass-Rima-77'})
+        self.assertNotIn('_auth_user_id', self.client.session)
+        blocked = self.api.post('/api/v1/auth/login/', {'credential': '01711000001', 'password': 'pass-Rima-77'},
+                                format='json')
+        self.assertEqual(blocked.status_code, 400)
+        cache.clear()
+        self.client.post('/accounts/login/', {**wrong, 'password': 'pass-Rima-77'})
+        self.assertIn('_auth_user_id', self.client.session)
+
+    def test_seed_makes_one_admin_and_keeps_a_changed_password(self):
+        self.staff.set_password('Changed-Pass-1')
+        self.staff.save()
+        call_command('seed_data', stdout=io.StringIO())
+        self.staff.refresh_from_db()
+        self.assertTrue(self.staff.check_password('Changed-Pass-1'))
+        self.assertEqual(CustomUser.objects.filter(is_staff=True).count(), 1)
+
+
+class PaymentTests(Base):
+    def order(self, **extra):
+        return Order.objects.create(**{
+            'full_name': 'Rima', 'email': 'r@example.com', 'phone': '01711000001', 'shipping_address': 'R',
+            'total_amount': 500, 'payment_method': 'BKASH', 'payment_status': 'SUBMITTED',
+            'transaction_id': 'TRX1234567', **extra})
+
+    def act(self, order, action, **data):
+        return self.api.post(f'/api/v1/staff/payments/order/{order.pk}/', {'action': action, **data}, format='json')
+
+    def setUp(self):
+        super().setUp()
+        self.sign_in(self.staff)
+
+    def test_approving_marks_paid_confirms_and_records_who(self):
+        order = self.order()
+        before = self.api.get('/api/v1/staff/payments/').data
+        self.assertEqual([r['transaction_id'] for r in before['results']], ['TRX1234567'])
+        self.assertEqual(self.act(order, 'approve').data, {'payment_status': 'PAID', 'status': 'CONFIRMED'})
+        self.act(order, 'approve')  # a double tap
+        event = order.payment_events.get()
+        self.assertEqual((event.staff, event.amount, event.status), (self.staff, 500, 'PAID'))
+        totals = self.api.get('/api/v1/staff/payments/').data['totals']
+        self.assertEqual((totals['today'], totals['month'], totals['to_check_count']), (500, 500, 0))
+
+    def test_reject_then_customer_resends_then_refund(self):
+        order = self.order()
+        self.act(order, 'reject', note='TrxID not in our messages')
+        order.refresh_from_db()
+        self.assertEqual((order.payment_status, order.staff_note, order.status),
+                         ('REJECTED', 'TrxID not in our messages', 'PENDING'))
+        self.assertEqual(self.act(order, 'refund').status_code, 400)
+        self.act(order, 'approve')
+        self.act(order, 'refund')
+        order.refresh_from_db()
+        self.assertEqual(order.payment_status, 'REFUNDED')
+        self.assertEqual(self.api.get('/api/v1/staff/payments/').data['totals']['month'], 0)
+        self.assertEqual(self.act(order, 'approve').status_code, 400)
+
+    def test_money_for_a_cancelled_order_is_not_forgotten(self):
+        order = self.order(status='CANCELLED')
+        self.assertEqual(self.api.get('/api/v1/staff/payments/').data['totals']['to_check_count'], 1)
+        self.act(order, 'approve')
+        order.refresh_from_db()
+        self.assertEqual(order.status, 'CANCELLED')
+        self.assertEqual(self.api.get('/api/v1/staff/payments/').data['totals']['refund_due'], 500)
+
+    def test_a_prescription_order_still_waits_for_a_person(self):
+        order = self.order(prescription_file='x.pdf')
+        self.assertEqual(self.act(order, 'approve').data['status'], 'PENDING')
+
+    def test_the_web_page_approves_visits_and_cash(self):
+        visit = Appointment.objects.create(
+            owner_name='Rima', owner_phone='01711000001', pet_name='Mini', pet_species='Cat', service_type='Checkup',
+            appointment_date=timezone.localdate() + timedelta(days=3), appointment_time=time(17), symptoms='x',
+            consultation_fee=300, payment_method='NAGAD', payment_status='SUBMITTED', transaction_id='NAG1234567')
+        cash = self.order(payment_method='COD', payment_status='UNPAID', transaction_id=None)
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get('/manage/payments/'), 'NAG1234567')
+        self.assertContains(self.client.get('/manage/payments/?status=collect'), 'Cash received')
+        self.client.post(f'/manage/payments/visit/{visit.pk}/', {'action': 'approve'})
+        self.client.post(f'/manage/payments/order/{cash.pk}/', {'action': 'approve'})
+        visit.refresh_from_db()
+        self.assertEqual((visit.payment_status, visit.is_paid, visit.status), ('PAID', True, 'CONFIRMED'))
+        self.assertContains(self.client.get(f'/manage/visits/{visit.pk}/'), 'Payment history')
+        self.assertContains(self.client.get('/manage/payments/?status=paid'), cash.order_number)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.post(f'/manage/payments/order/{cash.pk}/', {'action': 'refund'}).status_code, 403)
+
+
+class SetupScriptTests(SimpleTestCase):
+    LINK = 'postgresql://postgres.abcdefghijklmnopqrst:[YOUR-PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres'
+
+    def test_link_and_password_become_settings(self):
+        values = setup_supabase.read_link(self.LINK, 'p@ss#1/x')
+        self.assertIn(':p%40ss%231%2Fx@aws-0-ap-southeast-1.pooler', values['DATABASE_URL'])
+        self.assertEqual(values['SUPABASE_URL'], 'https://abcdefghijklmnopqrst.supabase.co')
+        self.assertEqual(values['SUPABASE_S3_REGION'], 'ap-southeast-1')
+        for bad in ('', 'https://supabase.com', self.LINK.replace('aws-0-ap-southeast-1.pooler.supabase.com', 'evil.com')):
+            with self.assertRaises(ValueError):
+                setup_supabase.read_link(bad, 'x')
+
+    def test_other_settings_stay(self):
+        text = setup_supabase.update_env('SECRET_KEY=a\nDATABASE_URL=sqlite:///x\n# note\n', {'DATABASE_URL': 'new'})
+        self.assertEqual(text, 'SECRET_KEY=a\n# note\nDATABASE_URL=new\n')
 
 
 class WebsiteTests(Base):

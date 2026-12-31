@@ -1,5 +1,6 @@
 """Staff panel at /manage/. It edits the same tables the app's admin section edits."""
 from functools import wraps
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
@@ -8,9 +9,11 @@ from django.core.paginator import Paginator
 from django.db.models import ProtectedError, Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from api.staff import dashboard_numbers, update_payment
+from accounts.admin_access import is_clinic_admin
+from api.staff import dashboard_numbers
 from appointments.models import Appointment, ClosedDate, DoctorSchedule
 from appointments.services import local_now
 from core.models import ClinicInfo, NoticeOffer
@@ -18,6 +21,8 @@ from gallery.models import SurgeryCase
 from news.models import NewsPost
 from shop.models import Category, Order, PaymentMethod, Product
 from shop.pricing import PricingError
+from shop import payments
+from shop.payments import set_payment
 from shop.services import set_order_status
 
 from . import forms
@@ -28,7 +33,7 @@ def staff_only(view):
     def wrapper(request, *args, **kwargs):
         if not request.user.is_authenticated:
             return redirect_to_login(request.get_full_path())
-        if not request.user.is_staff:
+        if not is_clinic_admin(request.user):
             raise PermissionDenied
         return view(request, *args, **kwargs)
     return wrapper
@@ -186,7 +191,7 @@ def order_detail(request, pk):
     if request.method == 'POST':
         try:
             order = set_order_status(order, request.POST.get('status', order.status))
-            update_payment(order, request.POST.get('payment_status', order.payment_status))
+            set_payment(order, request.POST.get('payment_status', order.payment_status), request.user)
             order.staff_note = request.POST.get('staff_note', '')[:255]
             order.save(update_fields=['payment_status', 'staff_note', 'updated_at'])
             messages.success(request, 'Order updated.')
@@ -194,8 +199,31 @@ def order_detail(request, pk):
             messages.error(request, str(error))
         return redirect('manage_order', pk=pk)
     return render(request, 'manage/order.html', {
-        'active': 'orders', 'order': order, 'statuses': Order.STATUS_CHOICES,
+        'active': 'orders', 'order': order, 'events': order.payment_events.select_related('staff'), 'statuses': Order.STATUS_CHOICES,
         'payment_statuses': Order.PAYMENT_STATUS_CHOICES})
+
+
+@staff_only
+def payment_list(request):
+    tab = request.GET.get('status') or 'check'
+    query = request.GET.get('q', '')
+    return render(request, 'manage/payments.html', {
+        'active': 'payments', 'tab': tab, 'tabs': payments.TABS, 'query': query,
+        'totals': payments.totals(), 'rows': payments.listing(tab, query)})
+
+
+@staff_only
+@require_POST
+def payment_decide(request, kind, pk):
+    done = {'approve': 'Payment approved.', 'reject': 'Marked as not found. The customer can send the TrxID again.',
+            'refund': 'Refund recorded.'}
+    action = request.POST.get('action', '')
+    try:
+        payments.decide(kind, pk, action, request.user)
+        messages.success(request, done[action])
+    except PricingError as error:
+        messages.error(request, str(error))
+    return redirect(f"{reverse('manage_payments')}?{urlencode({'status': request.GET.get('status', 'check')})}")
 
 
 @staff_only
@@ -227,7 +255,7 @@ def visit_detail(request, pk):
         try:
             if request.POST.get('status') in dict(Appointment.STATUS_CHOICES):
                 visit.status = request.POST['status']
-            update_payment(visit, request.POST.get('payment_status', visit.payment_status))
+            set_payment(visit, request.POST.get('payment_status', visit.payment_status), request.user)
             visit.doctor_advice = request.POST.get('doctor_advice', '')
             visit.prescribed_medicines = request.POST.get('prescribed_medicines', '')
             visit.save()
@@ -236,7 +264,7 @@ def visit_detail(request, pk):
             messages.error(request, str(error))
         return redirect('manage_visit', pk=pk)
     return render(request, 'manage/visit.html', {
-        'active': 'visits', 'visit': visit, 'statuses': Appointment.STATUS_CHOICES,
+        'active': 'visits', 'visit': visit, 'events': visit.payment_events.select_related('staff'), 'statuses': Appointment.STATUS_CHOICES,
         'payment_statuses': Appointment.PAYMENT_STATUS_CHOICES})
 
 

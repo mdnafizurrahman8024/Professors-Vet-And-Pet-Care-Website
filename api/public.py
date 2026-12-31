@@ -15,6 +15,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
+from accounts.admin_access import is_admin_email, is_clinic_admin
 from accounts.backends import EmailOrPhoneBackend, phone_variants
 from accounts.forms import UserRegistrationForm
 from accounts.models import CustomUser, Pet
@@ -49,7 +50,7 @@ def profile(user, request):
     return {
         'id': user.id, 'first_name': user.first_name, 'last_name': user.last_name,
         'full_name': user.get_full_name() or user.username, 'email': user.email or '', 'phone': user.phone or '',
-        'address': user.address or '', 'city': user.city, 'is_staff': user.is_staff,
+        'address': user.address or '', 'city': user.city, 'is_staff': is_clinic_admin(user),
         'avatar': request.build_absolute_uri(user.avatar.url) if user.avatar else None,
     }
 
@@ -106,7 +107,7 @@ def login(request):
     user = EmailOrPhoneBackend().authenticate(
         request, username=str(request.data.get('credential', '')), password=str(request.data.get('password', '')))
     if not user:
-        return Response({'message': 'Wrong email/phone or password.'}, status=400)
+        return Response({'message': 'Wrong email/phone or password. After several wrong tries, wait 15 minutes.'}, status=400)
     token, _ = Token.objects.get_or_create(user=user)
     return Response({'token': token.key, 'user': profile(user, request)})
 
@@ -164,6 +165,8 @@ def me(request):
                 raise ValidationError({'detail': 'Enter a valid email address.'})
             if CustomUser.objects.filter(email__iexact=email).exclude(pk=user.pk).exists():
                 raise ValidationError({'detail': 'Another account uses this email.'})
+            if email != (user.email or '').lower() and (is_admin_email(email) or is_admin_email(user.email)):
+                raise ValidationError({'detail': 'This email cannot be used or changed here.'})
             user.email = email
         if 'phone' in data:
             phone = str(data['phone']).strip()

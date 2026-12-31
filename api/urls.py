@@ -33,5 +33,7 @@ urlpatterns = [
     path('track/', public.track),
     path('staff/summary/', staff.summary),
     path('staff/clinic/', staff.clinic),
+    path('staff/payments/', staff.payment_list),
+    path('staff/payments/<str:kind>/<int:pk>/', staff.payment_decide),
     path('staff/', include(router.urls)),
 ]

@@ -95,7 +95,7 @@ def login_view(request):
                 messages.success(request, f"Welcome back, {user.first_name or user.username}!")
                 return redirect(next_url if next_url else 'home')
             else:
-                messages.error(request, "Invalid email/phone or password. Please verify and try again.")
+                messages.error(request, "Wrong email/phone or password. After several wrong tries, wait 15 minutes.")
     else:
         form = UserLoginForm()
 

@@ -24,6 +24,8 @@ services:
         sync: false
       - key: SUPABASE_S3_SECRET_KEY
         sync: false
+      - key: ADMIN_EMAILS
+        value: professorsvetandpetcare@gmail.com
       - key: ADMIN_PASSWORD
         sync: false
       - key: EMAIL_HOST

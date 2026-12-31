@@ -18,6 +18,7 @@
         <label class="block"><span class="font-medium">Fee</span><select name="payment_status" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{% for c, l in payment_statuses %}<option value="{{ c }}" {% if c == visit.payment_status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
         <label class="block"><span class="font-medium">Doctor's advice</span><textarea name="doctor_advice" rows="4" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{{ visit.doctor_advice|default:"" }}</textarea></label>
         <label class="block"><span class="font-medium">Prescribed medicines</span><textarea name="prescribed_medicines" rows="3" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{{ visit.prescribed_medicines|default:"" }}</textarea></label>
+        {% include 'manage/_payment_history.html' %}
         <button class="px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Save</button>
     </form>
 </div>

@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth import authenticate
 from django.core.exceptions import ValidationError
 from django.contrib.auth.password_validation import validate_password
+from .admin_access import is_admin_email
 from .backends import phone_variants
 from .models import CustomUser, Pet
 
@@ -49,6 +50,8 @@ class UserRegistrationForm(forms.ModelForm):
         email = self.cleaned_data.get('email').strip().lower()
         if CustomUser.objects.filter(email__iexact=email).exists():
             raise ValidationError("An account with this email already exists.")
+        if is_admin_email(email):
+            raise ValidationError("This email belongs to the clinic. Please use your own.")
         return email
 
     def clean_phone(self):
@@ -108,6 +111,16 @@ class UserProfileForm(forms.ModelForm):
             'city': forms.TextInput(attrs={'class': 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm'}),
             'avatar': forms.FileInput(attrs={'class': 'w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100'}),
         }
+
+
+    def clean_email(self):
+        email = (self.cleaned_data.get('email') or '').strip().lower() or None
+        if email != (self.initial.get('email') or '').lower():
+            if is_admin_email(email):
+                raise ValidationError("This email belongs to the clinic. Please use your own.")
+            if is_admin_email(self.initial.get('email')):
+                raise ValidationError("The admin email cannot be changed here, or the admin panel would lock you out.")
+        return email
 
 
 class PetForm(forms.ModelForm):

@@ -1,6 +1,5 @@
 import datetime
-import os
-import secrets
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
 from core.models import ClinicInfo, NoticeOffer
@@ -8,6 +7,7 @@ from appointments.models import DoctorSchedule, Appointment
 from gallery.models import SurgeryCategory, SurgeryCase
 from shop.models import Category, Product
 from accounts.models import Pet
+from .set_admin import ensure_admin
 
 User = get_user_model()
 
@@ -20,28 +20,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write(self.style.NOTICE("Starting database seeding..."))
 
-        # 1. Admin Superuser
-        admin_email = "bhuyan@ru.ac.bd"
-        admin_phone = "+8801316254500"
-        admin_user = User.objects.filter(email=admin_email).first()
-        if not admin_user:
-            admin_password = os.environ.get('ADMIN_PASSWORD', '').strip()
-            generated = not admin_password
-            admin_password = admin_password or secrets.token_urlsafe(12)
-            admin_user = User.objects.create_superuser(
-                username="admin",
-                email=admin_email,
-                phone=admin_phone,
-                password=admin_password,
-                first_name="Abdulla Al Mamun",
-                last_name="Bhuyan"
-            )
-            self.stdout.write(self.style.SUCCESS(f"Superuser created: {admin_email}"))
-            if generated:
-                self.stdout.write(self.style.WARNING(
-                    f"Generated admin password (shown only once): {admin_password}"))
-        else:
-            self.stdout.write("Superuser already exists.")
+        # 1. The one admin account
+        ensure_admin(self.stdout, self.style)
+        admin_user = User.objects.filter(email__iexact=settings.ADMIN_EMAILS[0]).first()
 
         # This command runs on every deploy, so stop here once the clinic has real content.
         if ClinicInfo.objects.exists():

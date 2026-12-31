@@ -265,3 +265,23 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.product_name} x {self.quantity}"
+
+
+class PaymentEvent(models.Model):
+    """Who approved, rejected or refunded a payment, and when. Only ever added to."""
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, null=True, blank=True, related_name='payment_events')
+    visit = models.ForeignKey('appointments.Appointment', on_delete=models.CASCADE, null=True, blank=True,
+                              related_name='payment_events')
+    status = models.CharField(max_length=20, choices=Order.PAYMENT_STATUS_CHOICES)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    method = models.CharField(max_length=20)
+    transaction_id = models.CharField(max_length=100, blank=True, default='')
+    staff = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.get_status_display()} {self.amount}'

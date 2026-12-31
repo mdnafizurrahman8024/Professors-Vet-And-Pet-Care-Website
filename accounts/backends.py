@@ -1,4 +1,5 @@
 from django.contrib.auth.backends import ModelBackend
+from django.core.cache import cache
 from django.db.models import Q
 from .models import CustomUser
 
@@ -10,6 +11,14 @@ def phone_variants(text):
     if len(digits) == 11 and digits.startswith('01'):
         return [digits, f'88{digits}', f'+88{digits}']
     return [(text or '').strip()]
+
+
+MAX_WRONG = 8
+LOCK_SECONDS = 15 * 60
+
+
+def _wrong_key(user):
+    return f'wrong-passwords-{user.pk}'
 
 
 class EmailOrPhoneBackend(ModelBackend):
@@ -34,8 +43,13 @@ class EmailOrPhoneBackend(ModelBackend):
                 Q(username__iexact=login_credential)
             ).first()
 
-            if user and user.check_password(password) and self.user_can_authenticate(user):
+            if not user or cache.get(_wrong_key(user), 0) >= MAX_WRONG:
+                return None  # after too many wrong tries even the right password waits
+            if user.check_password(password) and self.user_can_authenticate(user):
+                cache.delete(_wrong_key(user))
                 return user
+            cache.add(_wrong_key(user), 0, LOCK_SECONDS)
+            cache.incr(_wrong_key(user))
         except Exception:
             return None
 

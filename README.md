@@ -266,8 +266,10 @@ Visit **http://127.0.0.1:8000/** in your browser.
 
 ## 🔑 First admin account
 
-`python manage.py seed_data` creates the doctor's staff account (`bhuyan@ru.ac.bd`) once. Its password is
-whatever you set in the `ADMIN_PASSWORD` environment variable; if that is empty, a random one is printed.
+Only `professorsvetandpetcare@gmail.com` can open `/manage/`, `/admin/` and the admin section of the app
+(change this with `ADMIN_EMAILS`). Other accounts are refused even if they are marked as staff.
+Set the password with `python manage.py set_admin`; it is typed hidden. On a host without a terminal,
+`seed_data` uses the `ADMIN_PASSWORD` environment variable once.
 Older versions of this project shipped with a public default password, so change it on any existing site.
 
 ## 🧰 Staff panel and mobile app
@@ -276,20 +278,11 @@ Older versions of this project shipped with a public default password, so change
   YouTube videos, surgery cases, orders, visits, payment methods, weekly schedule, closed days and fees.
 - **`/api/v1/`** is the JSON API used by the Flutter app. Both write to the same database, so anything added
   in one place shows in the other.
-- bKash, Nagad and bank payments are checked by staff: the customer enters the TrxID, the order shows
-  *Submitted*, and staff mark it *Paid*.
+- **Payments** lists every order and visit payment: approve, not found, cash received and refunds, with
+  totals and a record of who did it. Money is never marked as paid until staff approve it.
+- **`python setup_supabase.py`** connects the site to Supabase and checks that it works.
 - **[Supabase setup in Bangla](docs/SUPABASE_SETUP_BN.md)** covers the database and image storage.
 - Run the tests with `python manage.py test`.
-
---- | :--- |
-| **Admin URL** | `/admin/` |
-| **Username** | `admin` |
-| **Password** | `admin` |
-| **Email / Login** | `bhuyan@ru.ac.bd` |
-| **Phone** | `+8801316254500` |
-
-> ⚠️ **Change the default password before any public deployment.** Set a strong, unique
-> `SECRET_KEY` and rotate these credentials in production.
 
 ---
 

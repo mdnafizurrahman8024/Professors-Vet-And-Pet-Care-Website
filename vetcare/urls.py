@@ -3,8 +3,11 @@ from django.urls import path, include, re_path
 from django.conf import settings
 from django.views.static import serve
 
+from accounts.admin_access import is_clinic_admin
+
 # Customize Django Admin Header and Title for Professor's Vet Care
 admin.site.site_header = "Professor's Vet & Pet Care Admin Panel"
+admin.site.has_permission = lambda request: is_clinic_admin(request.user)
 admin.site.site_title = "Professor's Vet Care Admin"
 admin.site.index_title = "Clinic & E-Commerce Management"
 

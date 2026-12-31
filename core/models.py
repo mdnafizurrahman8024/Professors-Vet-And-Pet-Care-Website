@@ -139,7 +139,8 @@ class ClinicInfo(models.Model):
     booking_days_ahead = models.PositiveIntegerField(default=90, validators=[MinValueValidator(1), MaxValueValidator(365)])
     contact_required = models.BooleanField(default=False, help_text='Ask everyone for a phone number or email')
     booking_note = models.CharField(max_length=255, blank=True, default='')
-    show_results = models.BooleanField(default=True)
+    show_results = models.BooleanField(default=False)
+    facebook_url = models.URLField(blank=True, default='https://web.facebook.com/pvpc.rajshahi')
 
     @classmethod
     def current(cls):

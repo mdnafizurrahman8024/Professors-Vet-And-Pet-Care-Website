@@ -6,7 +6,7 @@ from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import connection
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 from PIL import Image
 from rest_framework.authtoken.models import Token
@@ -305,23 +305,6 @@ class AccountTests(Base):
             'current_password': 'karim-Pass-9', 'new_password': 'another-Pass-9'}, format='json')
         self.assertEqual(changed.status_code, 200)
         self.assertEqual(self.api.get('/api/v1/me/').status_code, 401)
-
-    def test_password_cannot_be_reset_without_the_emailed_link(self):
-        self.client.post('/accounts/password-reset/', {'request_reset': 1, 'credential': 'professorsvetandpetcare@gmail.com'})
-        self.client.post('/accounts/password-reset/', {
-            'confirm_reset': 1, 'new_password': 'hacked1', 'confirm_password': 'hacked1'})
-        self.staff.refresh_from_db()
-        self.assertFalse(self.staff.check_password('hacked1'))
-
-    @override_settings(EMAIL_HOST='smtp.test', EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
-    def test_emailed_link_works(self):
-        from django.core import mail
-        self.client.post('/accounts/password-reset/', {'credential': '+8801711000001'})
-        path = mail.outbox[0].body.split('testserver')[1].split()[0]
-        page = self.client.get(path, follow=True)
-        self.client.post(page.redirect_chain[0][0], {'new_password1': 'brand-New-88', 'new_password2': 'brand-New-88'})
-        self.user.refresh_from_db()
-        self.assertTrue(self.user.check_password('brand-New-88'))
 
 
 class AdminAccessTests(Base):

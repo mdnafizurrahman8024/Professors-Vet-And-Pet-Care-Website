@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from appointments.models import Appointment
+from inbox.services import tell_customer
 
 from .models import Order, PaymentEvent
 from .pricing import PricingError
@@ -22,6 +23,13 @@ ACTIONS = {
     'approve': ('PAID', ('SUBMITTED', 'UNPAID', 'REJECTED')),
     'reject': ('REJECTED', ('SUBMITTED',)),
     'refund': ('REFUNDED', ('PAID',)),
+}
+
+_NEWS = {
+    'PAID': ('We received the payment for {}. The slip is in your account.', '{}-এর পেমেন্ট পেয়েছি। স্লিপ আপনার অ্যাকাউন্টে আছে।'),
+    'REJECTED': ('We could not find the payment for {}. Please check the transaction ID and send it again.',
+                 '{}-এর পেমেন্ট খুঁজে পাইনি। TrxID দেখে আবার পাঠান।'),
+    'REFUNDED': ('The payment for {} was refunded.', '{}-এর টাকা ফেরত দেওয়া হয়েছে।'),
 }
 
 _FILTERS = {
@@ -118,6 +126,10 @@ def set_payment(target, status, staff=None):
         order=target if is_order else None, visit=None if is_order else target, status=status,
         amount=target.total_amount if is_order else target.consultation_fee,
         method=target.payment_method, transaction_id=target.transaction_id or '', staff=staff)
+    if status in _NEWS and target.source != 'CLINIC':
+        number = target.order_number if is_order else target.booking_id
+        english, bengali = _NEWS[status]
+        tell_customer('PAYMENT', english.format(number), bengali.format(number), **{'order' if is_order else 'visit': target})
 
 
 @transaction.atomic
@@ -136,8 +148,13 @@ def decide(kind, pk, action, staff, note=''):
         raise PricingError('This payment was already handled. Please refresh the list.')
     set_payment(item, status, staff)
     # The money is in, so the clinic accepts it. A prescription still needs a person to read it.
-    if action == 'approve' and item.status == 'PENDING' and not getattr(item, 'prescription_file', None):
+    # A visit with another time on offer still waits for the owner.
+    if action == 'approve' and item.status == 'PENDING' and not (
+            getattr(item, 'prescription_file', None) or getattr(item, 'offer', None)):
         item.status = 'CONFIRMED'
+        if kind == 'visit':
+            from appointments.services import tell_accepted
+            tell_accepted(item)
     if note.strip() and kind == 'order':
         item.staff_note = note.strip()[:255]
     item.save()

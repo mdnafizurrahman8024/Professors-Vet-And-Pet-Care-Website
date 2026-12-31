@@ -1,11 +1,12 @@
 import json
 from decimal import Decimal, InvalidOperation
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.views.decorators.http import require_POST
+from accounts.admin_access import is_clinic_admin
 from .models import Category, PaymentMethod, Product, Order
 from .cart import Cart
 from .pricing import PricingError, find_coupon
@@ -185,7 +186,7 @@ def checkout_view(request):
             quote, _ = cart.quote()
         else:
             cart.clear()
-            messages.success(request, f"Order {order.order_number} received")
+            request.session['orders'] = [*request.session.get('orders', []), order.order_number][-20:]
             return redirect('order_confirmation', order_number=order.order_number)
 
     return render(request, 'shop/checkout.html', {
@@ -196,6 +197,10 @@ def checkout_view(request):
 
 def order_confirmation_view(request, order_number):
     order = get_object_or_404(Order, order_number=order_number)
+    # The page shows an address and phone number, so only the person who ordered can open it.
+    if order.order_number not in request.session.get('orders', []) and not (
+            request.user.is_authenticated and (order.user_id == request.user.pk or is_clinic_admin(request.user))):
+        raise Http404
     return render(request, 'shop/confirmation.html', {
         'order': order, 'slip_url': slip_url(order),
         'payment_methods': [m for m in PaymentMethod.objects.filter(is_active=True) if m.needs_transaction],

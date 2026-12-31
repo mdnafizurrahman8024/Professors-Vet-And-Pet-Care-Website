@@ -1,0 +1,32 @@
+{% load clinic %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
+<style>.leaflet-container { font: inherit; } .leaflet-popup-content { font-size: 14px; } .dark .leaflet-tile-pane { filter: brightness(.8); }</style>
+<div class="inline-grid grid-cols-2 gap-1 p-1 mb-3 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-sm" role="group" aria-label="{% t 'Kind of map' 'ম্যাপের ধরন' %}">
+    <button type="button" data-map="streets" aria-pressed="true" class="h-10 px-5 rounded-lg aria-pressed:bg-white dark:aria-pressed:bg-slate-950 aria-pressed:shadow-sm aria-pressed:font-semibold">{% t 'Streets' 'রাস্তা' %}</button>
+    <button type="button" data-map="google" aria-pressed="false" class="h-10 px-5 rounded-lg aria-pressed:bg-white dark:aria-pressed:bg-slate-950 aria-pressed:shadow-sm aria-pressed:font-semibold">{% t 'Google satellite' 'গুগল স্যাটেলাইট' %}</button></div>
+<div class="isolate h-[60vh] min-h-[320px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+    <div id="streets" class="w-full h-full" role="application" aria-label="{% t 'Map of the clinic' 'ক্লিনিকের ম্যাপ' %}"></div>
+    <iframe id="google" title="{% t 'Google map of the clinic' 'ক্লিনিকের গুগল ম্যাপ' %}" data-src="{{ clinic.map_satellite_embed_url }}" class="hidden w-full h-full border-0" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+<p id="google-hint" class="hidden mt-2 text-sm text-slate-500 dark:text-slate-400">{% t 'On a phone, Google moves this map with two fingers' 'ফোনে এই গুগল ম্যাপ দুই আঙুলে সরাতে হয়' %}</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
+<script>
+    (() => {
+        const google = document.getElementById('google'), streets = document.getElementById('streets');
+        function show(kind) {
+            document.querySelectorAll('[data-map]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.map === kind)));
+            if (kind === 'google' && !google.src) google.src = google.dataset.src;
+            google.classList.toggle('hidden', kind !== 'google');
+            streets.classList.toggle('hidden', kind === 'google');
+            document.getElementById('google-hint').classList.toggle('hidden', kind !== 'google');
+        }
+        document.querySelectorAll('[data-map]').forEach((b) => b.addEventListener('click', () => show(b.dataset.map)));
+        if (!window.L) return show('google');
+        const place = [{{ clinic.map_latitude|stringformat:'.7f' }}, {{ clinic.map_longitude|stringformat:'.7f' }}];
+        const map = L.map(streets, {scrollWheelZoom: false}).setView(place, 16);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+        const pin = L.divIcon({className: '', iconSize: [40, 48], iconAnchor: [20, 48], popupAnchor: [0, -44],
+            html: '<svg viewBox="0 0 40 48" width="40" height="48"><path d="M20 0a20 20 0 0 0-20 20c0 14 20 28 20 28s20-14 20-28A20 20 0 0 0 20 0Z" fill="#047857"/><g fill="#fff"><ellipse cx="12" cy="18" rx="3" ry="4"/><ellipse cx="17" cy="11.500" rx="3" ry="4"/><ellipse cx="23" cy="11.500" rx="3" ry="4"/><ellipse cx="28" cy="18" rx="3" ry="4"/><path d="M20 17.500c-4 0-7.500 4.500-7.500 7.700 0 2.500 2 3.300 3.800 3.300 1.500 0 2.300-.7 3.700-.7s2.200.7 3.700.7c1.800 0 3.800-.8 3.800-3.300 0-3.200-3.500-7.700-7.500-7.700Z"/></g></svg>'});
+        L.marker(place, {icon: pin, alt: "Professor's Vet & Pet Care"}).addTo(map).bindPopup("<strong>Professor's Vet &amp; Pet Care</strong>").openPopup();
+        map.on('focus', () => map.scrollWheelZoom.enable()).on('blur', () => map.scrollWheelZoom.disable());
+    })();
+</script>

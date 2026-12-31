@@ -20,7 +20,7 @@
                 {% t 'Reference' 'রেফারেন্স' %} <span class="text-brand-600 dark:text-brand-400 font-mono">{{ appointment.booking_id }}</span>
             </h1>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                {% t 'The clinic will confirm this time. Please keep the reference number.' 'ক্লিনিক সময়টি নিশ্চিত করবে। রেফারেন্স নম্বরটি রেখে দিন।' %}
+                {% if appointment.user_id %}{% t 'The clinic will accept it or offer another time. The answer comes in Messages.' 'ক্লিনিক গ্রহণ করবে বা অন্য সময় জানাবে। উত্তর মেসেজে আসবে।' %}{% else %}{% t 'The clinic will confirm this time. Please keep the reference number.' 'ক্লিনিক সময়টি নিশ্চিত করবে। রেফারেন্স নম্বরটি রেখে দিন।' %}{% endif %}
             </p>
         </div>
 
@@ -29,8 +29,8 @@
             <div class="space-y-4 text-sm">
                 <div>
                     <span class="text-slate-400 font-semibold text-xs block">{% t 'Doctor' 'ডাক্তার' %}</span>
-                    <p class="font-semibold text-slate-900 dark:text-white text-sm">Dr. Abdulla Al Mamun Bhuyan</p>
-                    <p class="text-xs text-emerald-600 font-medium">DVM, MS (BAU), Dr.sc.hum (Germany)</p>
+                    <p class="font-semibold text-slate-900 dark:text-white text-sm">{{ clinic.doctor_name }}</p>
+                    <p class="text-xs text-emerald-600 font-medium">{{ clinic.doctor_degrees }}</p>
                 </div>
                 <div>
                     <span class="text-slate-400 font-semibold text-xs block">{% t 'Pet' 'প্রাণী' %}</span>
@@ -58,7 +58,7 @@
                 </div>
                 <div>
                     <span class="text-slate-400 font-semibold text-xs block">{% t 'Clinic' 'ক্লিনিক' %}</span>
-                    <p class="font-semibold text-slate-800 dark:text-slate-200">138 Debishing Para, Madrashar More, Rajshahi</p>
+                    <p class="font-semibold text-slate-800 dark:text-slate-200">{{ clinic.clinic_physical_address }}</p>
                     <p class="text-xs text-slate-500">{% t 'Phone' 'ফোন' %} {{ clinic.cell_number }}</p>
                 </div>
             </div>

@@ -198,7 +198,7 @@ class ClinicSerializer(serializers.ModelSerializer):
                   'doctor_institution', 'cell_number', 'email', 'chamber_address', 'clinic_physical_address',
                   'map_latitude', 'map_longitude', 'operating_hours', 'emergency_contact',
                   'delivery_fee', 'consultation_fee', 'booking_open', 'surgery_booking_open',
-                  'booking_days_ahead', 'contact_required', 'booking_note', 'show_results']
+                  'booking_days_ahead', 'contact_required', 'booking_note', 'show_results', 'facebook_url']
 
 
 class PetSerializer(serializers.ModelSerializer):
@@ -214,16 +214,41 @@ class AppointmentSerializer(serializers.ModelSerializer):
     appointment_time = serializers.TimeField(format='%H:%M', read_only=True)
     time_display = serializers.TimeField(source='appointment_time', format='%I:%M %p', read_only=True)
 
+    offered_time = serializers.SerializerMethodField()
+    offered_display = serializers.SerializerMethodField()
+    has_offer = serializers.SerializerMethodField()
+
     class Meta:
         model = Appointment
         fields = [
             'id', 'booking_id', 'owner_name', 'owner_phone', 'owner_email', 'owner_address', 'pet_name',
             'pet_species', 'pet_breed', 'pet_age', 'kind', 'service_type', 'duration_minutes', 'appointment_date', 'appointment_time',
             'time_display', 'symptoms', 'status', 'source', 'diagnosis', 'doctor_advice', 'prescribed_medicines', 'consultation_fee',
-            'payment_method', 'payment_status', 'transaction_id', 'cancel_reason', 'can_change', 'created_at', 'slip_url']
+            'payment_method', 'payment_status', 'transaction_id', 'cancel_reason', 'can_change', 'created_at', 'slip_url',
+            'has_offer', 'offered_date', 'offered_time', 'offered_display', 'offered_note', 'pet_gender', 'weight_kg',
+            'temperature_c', 'vaccinated', 'tests', 'outcome', 'follow_up_date']
 
     def get_slip_url(self, obj):
         return slip_url(obj)
+
+    def get_has_offer(self, obj):
+        return bool(obj.offer)
+
+    def get_offered_time(self, obj):
+        return f'{obj.offered_time:%H:%M}' if obj.offered_time else ''
+
+    def get_offered_display(self, obj):
+        return f'{obj.offered_time:%I:%M %p}' if obj.offered_time else ''
+
+
+class StaffAppointmentSerializer(AppointmentSerializer):
+    has_account = serializers.SerializerMethodField()
+
+    class Meta(AppointmentSerializer.Meta):
+        fields = AppointmentSerializer.Meta.fields + ['user', 'has_account']
+
+    def get_has_account(self, obj):
+        return obj.user_id is not None
 
 
 class OrderItemSerializer(serializers.ModelSerializer):

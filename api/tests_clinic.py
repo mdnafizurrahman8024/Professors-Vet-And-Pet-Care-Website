@@ -188,7 +188,9 @@ class ClinicWorkTests(Base):
         self.assertEqual(len(data['months']), 12)
         self.assertEqual(self.api.get('/api/v1/staff/results/?month=1999-01').data['month'], '')
 
-    def test_public_results_have_no_money_or_names_and_can_be_hidden(self):
+    def test_results_are_private_until_staff_share_them_and_then_have_no_names(self):
+        self.assertEqual((self.api.get('/api/v1/results/').status_code, self.client.get('/results/').status_code), (404, 404))
+        ClinicInfo.objects.update(show_results=True)
         self.patient(owner_name='Secret Person', owner_phone='01799999999')
         self.api.credentials()
         shown = self.api.get('/api/v1/results/').data
@@ -219,7 +221,7 @@ class ClinicWorkTests(Base):
         self.assertEqual(self.api.get('/api/v1/staff/summary/').data['out_of_stock'], sold_out.count())
         for items in ([{'product_id': self.toy.id, 'quantity': 1}], [], [{'product_id': self.food.id, 'quantity': -1}]):
             self.assertEqual(self.api.post('/api/v1/staff/orders/counter/', {'items': items}, format='json').status_code, 400)
-        best = self.api.get('/api/v1/results/').data['products'][0]
+        best = self.api.get('/api/v1/staff/results/').data['products'][0]
         self.assertEqual((best['name'], best['count']), (self.toy.name, 21))
 
     def test_editing_a_product_does_not_undo_a_sale(self):
@@ -295,5 +297,5 @@ class ProfileTests(Base):
 
     def test_pages_in_bangla(self):
         self.client.cookies['django_language'] = 'bn'
-        for page, word in (('/', 'কমিউনিটি'), ('/appointments/book/', 'সার্জারি'), ('/results/', 'ফলাফল'), ('/news/', 'অফার')):
+        for page, word in (('/', 'কমিউনিটি'), ('/appointments/book/', 'সার্জারি'), ('/accounts/login/', 'মনে রাখুন'), ('/news/', 'অফার')):
             self.assertContains(self.client.get(page), word)

@@ -1,7 +1,7 @@
 from django.urls import include, path, re_path
 from rest_framework.routers import SimpleRouter
 
-from . import public, staff
+from . import inbox, public, staff
 
 router = SimpleRouter()
 for name, view in {
@@ -18,15 +18,22 @@ urlpatterns = [
     path('slots/', public.slots),
     path('auth/login/', public.login),
     path('auth/register/', public.register),
+    path('auth/code/', public.ask_code),
+    path('auth/code/login/', public.login_with_code),
+    path('auth/code/reset/', public.reset_with_code),
+    path('auth/google/', public.login_with_google),
     path('auth/logout/', public.logout),
     path('auth/password/', public.change_password),
     path('me/', public.me),
+    path('me/verify/', public.verify_email),
     path('me/pets/', public.pets),
+    path('inbox/', inbox.mine),
+    path('inbox/count/', inbox.count),
     path('me/pets/<int:pk>/', public.pet_detail),
     path('me/appointments/', public.my_appointments),
     path('me/orders/', public.my_orders),
     path('me/orders/<str:order_number>/payment/', public.order_payment),
-    re_path(r'^me/appointments/(?P<booking_id>[^/]+)/(?P<action>cancel|reschedule|payment)/$',
+    re_path(r'^me/appointments/(?P<booking_id>[^/]+)/(?P<action>cancel|reschedule|payment|accept|decline)/$',
             public.appointment_action),
     path('appointments/', public.book),
     path('quote/', public.quote),
@@ -38,6 +45,8 @@ urlpatterns = [
     path('results/', public.results),
     path('staff/summary/', staff.summary),
     path('staff/results/', staff.results),
+    path('staff/inbox/', inbox.clinic),
+    path('staff/inbox/<int:user_id>/', inbox.talk),
     path('staff/diagnoses/', staff.diagnoses),
     path('staff/clinic/', staff.clinic),
     path('staff/payments/', staff.payment_list),

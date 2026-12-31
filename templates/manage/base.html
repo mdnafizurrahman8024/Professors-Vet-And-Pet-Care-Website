@@ -24,6 +24,7 @@
         </div>
         <nav class="flex lg:block gap-1 overflow-x-auto px-2 pb-3 whitespace-nowrap" aria-label="Staff sections">
             {% include 'manage/_link.html' with key='dashboard' href='/manage/' label='Overview' %}
+            {% include 'manage/_link.html' with key='messages' href='/manage/messages/' label='Messages' badge=unread %}
             {% include 'manage/_link.html' with key='orders' href='/manage/orders/' label='Orders' %}
             {% include 'manage/_link.html' with key='payments' href='/manage/payments/' label='Payments' %}
             {% include 'manage/_link.html' with key='visits' href='/manage/visits/' label='Visits and surgeries' %}

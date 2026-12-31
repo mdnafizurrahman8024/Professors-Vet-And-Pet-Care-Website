@@ -6,6 +6,16 @@ from .admin_access import is_admin_email
 from .backends import phone_variants
 from .models import CustomUser, Pet
 
+def clean_photo(photo):
+    """Photos only, under a random name, so the original file name is never published."""
+    from shop.pricing import PricingError
+    from shop.services import check_upload
+    try:
+        return check_upload(photo)
+    except PricingError as error:
+        raise ValidationError(str(error))
+
+
 class UserRegistrationForm(forms.ModelForm):
     full_name = forms.CharField(
         max_length=150, 
@@ -42,9 +52,15 @@ class UserRegistrationForm(forms.ModelForm):
         })
     )
 
+    avatar = forms.ImageField(required=False, widget=forms.FileInput(attrs={
+        'accept': 'image/jpeg,image/png,image/webp', 'class': 'sr-only'}))
+
     class Meta:
         model = CustomUser
         fields = ['full_name', 'email', 'phone', 'password']
+
+    def clean_avatar(self):
+        return clean_photo(self.cleaned_data.get('avatar'))
 
     def clean_email(self):
         email = self.cleaned_data.get('email').strip().lower()
@@ -114,15 +130,8 @@ class UserProfileForm(forms.ModelForm):
 
 
     def clean_avatar(self):
-        from shop.pricing import PricingError
-        from shop.services import check_upload
         photo = self.cleaned_data.get('avatar')
-        if 'avatar' in self.changed_data and photo:
-            try:
-                return check_upload(photo)
-            except PricingError as error:
-                raise ValidationError(str(error))
-        return photo
+        return clean_photo(photo) if 'avatar' in self.changed_data and photo else photo
 
     def clean_email(self):
         email = (self.cleaned_data.get('email') or '').strip().lower() or None
@@ -131,10 +140,21 @@ class UserProfileForm(forms.ModelForm):
                 raise ValidationError("This email belongs to the clinic. Please use your own.")
             if is_admin_email(self.initial.get('email')):
                 raise ValidationError("The admin email cannot be changed here, or the admin panel would lock you out.")
+            self.instance.is_verified = False
         return email
+
+    def clean_phone(self):
+        phone = (self.cleaned_data.get('phone') or '').strip()
+        if phone and CustomUser.objects.filter(phone__in=phone_variants(phone)).exclude(pk=self.instance.pk).exists():
+            raise ValidationError("Another account uses this phone number.")
+        return phone or None
 
 
 class PetForm(forms.ModelForm):
+    def clean_photo(self):
+        photo = self.cleaned_data.get('photo')
+        return clean_photo(photo) if 'photo' in self.changed_data and photo else photo
+
     class Meta:
         model = Pet
         fields = ['name', 'species', 'breed', 'gender', 'age_years', 'age_months', 'weight_kg', 'medical_history', 'photo']

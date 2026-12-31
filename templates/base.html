@@ -107,8 +107,25 @@
             animation-play-state: paused;
         }
 
+        /* Pages fade into each other, and sections rise once as they come into view */
+        @view-transition { navigation: auto; }
+        ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+        .bottom-nav { view-transition-name: bottom-nav; }
+        .nav-bubble { view-transition-name: nav-bubble; }
+        ::view-transition-group(nav-bubble) { animation-duration: .28s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+        .rise { opacity: 0; transform: translateY(16px); transition: opacity .45s cubic-bezier(.2, .8, .2, 1), transform .45s cubic-bezier(.2, .8, .2, 1); }
+        .rise.shown { opacity: 1; transform: none; }
+        .press { transition: transform .15s cubic-bezier(.2, .8, .2, 1), background-color .15s, border-color .15s; }
+        .press:active { transform: scale(.97); }
+        .paw { opacity: 0; animation: paw-step .35s cubic-bezier(.2, .8, .2, 1) forwards; }
+        @keyframes paw-step { from { opacity: 0; transform: scale(.6) rotate(var(--turn, 0deg)); } to { opacity: 1; transform: scale(1) rotate(var(--turn, 0deg)); } }
+        @keyframes bump { 40% { transform: scale(1.35); } }
+        .bump { animation: bump .3s cubic-bezier(.2, .8, .2, 1); }
+
         @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { animation: none !important; }
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+            .rise, .paw { opacity: 1; transform: none; }
+            @view-transition { navigation: none; }
         }
 
         @media (max-width: 639px) {
@@ -147,21 +164,27 @@
 
     <!-- 2. HEADER: brand, extra pages, cart and the visitor's own account -->
     <header class="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 print:hidden">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-2 sm:gap-3">
-            <a href="{% url 'home' %}" class="flex items-center gap-3 min-w-0 mr-auto">
-                <img src="{% static 'images/logo.png' %}" alt="" class="w-10 h-10 object-contain shrink-0">
-                <span class="font-semibold text-[15px] sm:text-base leading-5 text-slate-900 dark:text-white">Professor's Vet <span class="whitespace-nowrap">&amp; Pet Care</span></span>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-0.5 sm:gap-3">
+            <a href="{% url 'home' %}" class="flex items-center gap-2 sm:gap-3 min-w-0 mr-auto">
+                <img src="{% static 'images/logo.png' %}" alt="" class="w-9 h-9 sm:w-10 sm:h-10 object-contain shrink-0">
+                <span class="font-semibold text-sm sm:text-base leading-[18px] sm:leading-5 text-slate-900 dark:text-white">Professor's Vet <span class="whitespace-nowrap">&amp; Pet Care</span></span>
             </a>
             <nav class="hidden lg:flex items-center text-sm font-medium text-slate-600 dark:text-slate-300" aria-label="{% t 'More pages' 'আরও পেজ' %}">
+                <a href="{% url 'gallery_list' %}" {% if nav_section == 'gallery' %}aria-current="page"{% endif %} class="px-3 py-2 rounded-lg aria-[current=page]:text-brand-700 dark:aria-[current=page]:text-brand-400 aria-[current=page]:font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">{% t 'Gallery' 'গ্যালারি' %}</a>
                 <a href="{% url 'home' %}#doctor-profile" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">{% t 'Doctor' 'ডাক্তার' %}</a>
                 {% if clinic.show_results %}<a href="{% url 'results' %}" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">{% t 'Results' 'ফলাফল' %}</a>{% endif %}
                 <a href="{% url 'location' %}" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">{% t 'Location' 'লোকেশন' %}</a>
             </nav>
-            <a href="{% url 'cart_detail' %}" class="relative w-10 h-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Cart' 'কার্ট' %}">
+            <a href="{% url 'gallery_list' %}" {% if nav_section == 'gallery' %}aria-current="page"{% endif %} class="lg:hidden w-9 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 aria-[current=page]:text-brand-700 dark:aria-[current=page]:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Surgery gallery' 'সার্জারি গ্যালারি' %}">{% icon 'gallery' %}</a>
+            <a href="{% if is_clinic_admin %}{% url 'manage_inbox' %}{% else %}{% url 'inbox' %}{% endif %}" class="relative w-9 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Messages and updates' 'মেসেজ ও নোটিফিকেশন' %}">
+                {% icon 'message' %}
+                <span data-unread class="{% if not unread %}hidden {% endif %}absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-orange-600 text-white text-[11px] font-semibold flex items-center justify-center">{{ unread|default:"0" }}</span>
+            </a>
+            <a href="{% url 'cart_detail' %}" class="relative w-9 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Cart' 'কার্ট' %}">
                 {% icon 'cart' %}
                 <span id="cart-badge-count" class="{% if not cart_count %}hidden {% endif %}absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-700 text-white text-[11px] font-semibold flex items-center justify-center">{{ cart_count|default:"0" }}</span>
             </a>
-            <button id="menu-btn" type="button" aria-controls="site-menu" aria-expanded="false" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Menu, language and theme' 'মেনু, ভাষা ও থিম' %}">{% icon 'menu' %}</button>
+            <button id="menu-btn" type="button" aria-controls="site-menu" aria-expanded="false" class="w-9 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Menu, language and theme' 'মেনু, ভাষা ও থিম' %}">{% icon 'menu' %}</button>
             {% if user.is_authenticated %}
             <a href="{% url 'user_dashboard' %}" class="shrink-0 flex items-center gap-2 rounded-full sm:pr-3 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'My account' 'আমার অ্যাকাউন্ট' %}">
                 {% if user.avatar %}<img src="{{ user.avatar.url }}" alt="" class="w-9 h-9 rounded-full object-cover">
@@ -169,7 +192,7 @@
                 <span class="hidden sm:block text-sm font-medium max-w-[110px] truncate">{{ user.first_name|default:user.username }}</span>
             </a>
             {% else %}
-            <a href="{% url 'login' %}" class="shrink-0 h-10 px-3 sm:px-4 rounded-full bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold flex items-center gap-2 transition-colors">{% icon 'user' 'w-[18px] h-[18px]' %}{% t 'Log in' 'লগ ইন' %}</a>
+            <a href="{% url 'login' %}" aria-label="{% t 'Log in' 'লগ ইন' %}" class="shrink-0 ml-1 h-10 w-10 sm:w-auto justify-center sm:px-4 rounded-full bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold flex items-center gap-2 transition-colors">{% icon 'user' 'w-[18px] h-[18px]' %}<span class="hidden sm:inline">{% t 'Log in' 'লগ ইন' %}</span></a>
             {% endif %}
         </div>
 
@@ -186,6 +209,7 @@
             <div class="mt-2 font-medium text-slate-700 dark:text-slate-200">
                 {% if user.is_authenticated %}
                 <a href="{% url 'user_dashboard' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Profile and photo' 'প্রোফাইল ও ছবি' %}</a>
+                <a href="{% url 'inbox' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Messages to the clinic' 'ক্লিনিককে মেসেজ' %}</a>
                 <a href="{% url 'user_dashboard' %}?tab=appointments" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'My visits' 'আমার ভিজিট' %}</a>
                 <a href="{% url 'user_dashboard' %}?tab=orders" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'My orders' 'আমার অর্ডার' %}</a>
                 {% if is_clinic_admin %}<a href="{% url 'manage_home' %}" class="block px-3 py-2.5 rounded-lg text-brand-700 dark:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Admin Panel' 'অ্যাডমিন প্যানেল' %}</a>{% endif %}
@@ -236,10 +260,12 @@
             <div>
                 <p class="font-semibold text-slate-900 dark:text-white">{% t 'Reach us' 'যোগাযোগ' %}</p>
                 <p class="mt-2 leading-6">{{ clinic.clinic_physical_address }}<br><a href="tel:{{ clinic.cell_number }}" class="font-semibold text-slate-900 dark:text-white">{{ clinic.cell_number }}</a>{% if clinic.email %}<br><a href="mailto:{{ clinic.email }}" class="hover:underline">{{ clinic.email }}</a>{% endif %}</p>
+                {% if clinic.facebook_url %}<a href="{{ clinic.facebook_url }}" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-[#1877f2] hover:bg-[#1465d1] text-white font-semibold transition-colors">{% icon 'facebook' 'w-[18px] h-[18px]' %}{% t 'Facebook page' 'ফেসবুক পেজ' %}</a>{% endif %}
             </div>
         </div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-x-6 gap-y-2 text-slate-500 dark:text-slate-400">
-            <p class="mr-auto">© {% now "Y" %} Professor's Vet &amp; Pet Care</p>
+            <p class="w-full sm:w-auto sm:mr-auto">© {% now "Y" %} Professor's Vet &amp; Pet Care. {% t 'All rights reserved.' 'সর্বস্বত্ব সংরক্ষিত।' %}</p>
+            <a href="{% url 'gallery_list' %}" class="hover:underline">{% t 'Gallery' 'গ্যালারি' %}</a>
             <a href="{% url 'location' %}" class="hover:underline">{% t 'Map' 'ম্যাপ' %}</a>
             <a href="{% url 'manage_home' %}" class="hover:underline">{% t 'Clinic login' 'ক্লিনিক লগইন' %}</a>
         </div>
@@ -272,6 +298,35 @@
         }));
         systemDark.addEventListener('change', applyTheme);
         applyTheme();
+    </script>
+
+    <script>
+        // Sections below the first screen rise as they come into view. Without this script they are simply there.
+        if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const seen = new IntersectionObserver((entries) => entries.forEach((entry) => {
+                if (entry.isIntersecting) { entry.target.classList.add('shown'); seen.unobserve(entry.target); }
+            }), {rootMargin: '0px 0px -8% 0px'});
+            document.querySelectorAll('main [data-rise]').forEach((part) => {
+                if (part.getBoundingClientRect().top < innerHeight) return;
+                part.classList.add('rise');
+                seen.observe(part);
+            });
+        }
+        {% if user.is_authenticated %}
+        // New messages show on the icon without reloading the page.
+        setInterval(async () => {
+            if (document.hidden) return;
+            try {
+                const {unread} = await (await fetch('{% url 'inbox_count' %}')).json();
+                document.querySelectorAll('[data-unread]').forEach((badge) => {
+                    if (Number(badge.textContent) === unread) return;
+                    badge.classList.toggle('hidden', !unread);
+                    badge.textContent = unread;
+                    badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump');
+                });
+            } catch (error) { /* offline: try again next time */ }
+        }, 45000);
+        {% endif %}
     </script>
 
     <!-- Global Cart Script -->

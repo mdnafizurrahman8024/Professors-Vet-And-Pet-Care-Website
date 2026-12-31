@@ -2,6 +2,7 @@
 import json
 from decimal import Decimal, InvalidOperation
 
+from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
@@ -18,6 +19,8 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from accounts.admin_access import is_admin_email, is_clinic_admin
 from accounts.backends import EmailOrPhoneBackend, phone_variants
+from accounts.codes import check_code, email_proven, find_user, new_password, send_code
+from accounts.google import google_user
 from accounts.forms import UserRegistrationForm
 from accounts.models import CustomUser, Pet
 from accounts.views import customer_history
@@ -26,6 +29,7 @@ from appointments.models import Appointment
 from community.models import Review
 from community.services import add_review, toggle_like
 from core.models import ClinicInfo, NoticeOffer
+from inbox.mail import can_email
 from gallery.models import SurgeryCase, SurgeryCategory
 from news.models import NewsPost
 from results.numbers import results as clinic_results
@@ -57,7 +61,7 @@ def profile(user, request):
         'full_name': user.get_full_name() or user.username, 'email': user.email or '', 'phone': user.phone or '',
         'address': user.address or '', 'city': user.city, 'is_staff': is_clinic_admin(user),
         'avatar': request.build_absolute_uri(user.avatar.url) if user.avatar else None,
-        'history': customer_history(user),
+        'history': customer_history(user), 'is_verified': user.is_verified, 'has_password': user.has_usable_password(),
     }
 
 
@@ -69,6 +73,7 @@ def bootstrap(request):
     return Response({
         'clinic': s.ClinicSerializer(ClinicInfo.current()).data,
         'is_open_now': booking.is_open_now(),
+        'sign_in': {'google_client_id': settings.GOOGLE_CLIENT_ID, 'email_code': can_email()},
         'next_slot': next_slot,
         'services': [{'code': x.name, 'label': x.label, 'kind': x.kind, 'minutes': x.minutes, 'fee': x.fee,
                       'note': x.note} for x in booking.active_services()],
@@ -116,8 +121,70 @@ def login(request):
         request, username=str(request.data.get('credential', '')), password=str(request.data.get('password', '')))
     if not user:
         return Response({'message': 'Wrong email/phone or password. After several wrong tries, wait 15 minutes.'}, status=400)
+    return _welcome(user, request)
+
+
+def _welcome(user, request, **extra):
     token, _ = Token.objects.get_or_create(user=user)
-    return Response({'token': token.key, 'user': profile(user, request)})
+    return Response({'token': token.key, 'user': profile(user, request), **extra})
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@throttle('code')
+def ask_code(request):
+    """Emails a one-time code. The answer is the same whether or not an account exists."""
+    purpose = 'RESET' if request.data.get('purpose') == 'RESET' else 'LOGIN'
+    send_code(find_user(str(request.data.get('credential', ''))), purpose)
+    return Response({'message': 'If an account matches, a code is on its way to its email.'})
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@throttle('login')
+def login_with_code(request):
+    user = check_code(find_user(str(request.data.get('credential', ''))), 'LOGIN', request.data.get('code'))
+    return _welcome(user, request, password_removed=email_proven(user))
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@throttle('login')
+def reset_with_code(request):
+    user = find_user(str(request.data.get('credential', '')))
+    new = _good_password(request.data.get('new_password'), None)  # checked first, so the code is not wasted
+    check_code(user, 'RESET', request.data.get('code'))
+    user.is_verified = True
+    user.save(update_fields=['is_verified'])
+    return _welcome(new_password(user, new), request)
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@throttle('login')
+def login_with_google(request):
+    return _welcome(google_user(request.data.get('id_token')), request)
+
+
+@api_view(['POST'])
+@throttle('code')
+def verify_email(request):
+    """Without a code it sends one. With a code it confirms the email."""
+    if request.data.get('code'):
+        check_code(request.user, 'VERIFY', request.data['code'])
+        CustomUser.objects.filter(pk=request.user.pk).update(is_verified=True)
+        request.user.is_verified = True
+    else:
+        send_code(request.user, 'VERIFY')
+    return Response(profile(request.user, request))
+
+
+def _good_password(text, user):
+    try:
+        validate_password(str(text or ''), user)
+    except DjangoValidationError as error:
+        raise ValidationError({'detail': error.messages[0]})
+    return str(text)
 
 
 @api_view(['POST'])
@@ -131,7 +198,8 @@ def register(request):
     first, _, last = form.cleaned_data['full_name'].strip().partition(' ')
     user = CustomUser.objects.create_user(
         email=form.cleaned_data['email'], phone=form.cleaned_data['phone'],
-        password=form.cleaned_data['password'], first_name=first, last_name=last)
+        password=form.cleaned_data['password'], first_name=first, last_name=last,
+        avatar=check_upload(request.FILES.get('avatar')))
     return Response({'token': Token.objects.create(user=user).key, 'user': profile(user, request)}, status=201)
 
 
@@ -145,16 +213,9 @@ def logout(request):
 @throttle('login')
 def change_password(request):
     user = request.user
-    if not user.check_password(str(request.data.get('current_password', ''))):
+    if user.has_usable_password() and not user.check_password(str(request.data.get('current_password', ''))):
         raise ValidationError({'detail': 'The current password is wrong.'})
-    new = str(request.data.get('new_password', ''))
-    try:
-        validate_password(new, user)
-    except DjangoValidationError as error:
-        raise ValidationError({'detail': error.messages[0]})
-    user.set_password(new)
-    user.save()
-    Token.objects.filter(user=user).delete()  # signs out every other device
+    new_password(user, _good_password(request.data.get('new_password'), user))
     return Response({'token': Token.objects.create(user=user).key})
 
 
@@ -175,6 +236,8 @@ def me(request):
                 raise ValidationError({'detail': 'Another account uses this email.'})
             if email != (user.email or '').lower() and (is_admin_email(email) or is_admin_email(user.email)):
                 raise ValidationError({'detail': 'This email cannot be used or changed here.'})
+            if email != (user.email or '').lower():
+                user.is_verified = False
             user.email = email
         if 'phone' in data:
             phone = str(data['phone']).strip()
@@ -253,6 +316,8 @@ def appointment_action(request, booking_id, action):
         booking.cancel(appointment, str(request.data.get('reason', '')))
     elif action == 'reschedule':
         booking.reschedule(appointment, _day(request.data.get('date')), str(request.data.get('time', '')))
+    elif action in ('accept', 'decline'):
+        appointment = booking.answer_offer(appointment, action == 'accept')
     else:
         resubmit_payment(appointment, request.data.get('payment_method'), str(request.data.get('transaction_id', '')))
     return Response(s.AppointmentSerializer(appointment).data)

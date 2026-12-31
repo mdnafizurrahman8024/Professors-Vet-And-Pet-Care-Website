@@ -1,0 +1,14 @@
+{% load clinic %}<label class="relative block w-24 h-24 mx-auto cursor-pointer rounded-full focus-within:ring-2 focus-within:ring-brand-600">
+    <span id="photo-empty" class="w-24 h-24 rounded-full bg-brand-50 dark:bg-brand-950 border-2 border-dashed border-brand-600/50 text-brand-700 dark:text-brand-400 flex items-center justify-center">{% icon 'camera' 'w-7 h-7' %}</span>
+    <img id="photo-view" alt="" class="hidden w-24 h-24 rounded-full object-cover">
+    {{ field }}</label>
+<p class="mt-2 text-center text-sm text-slate-500 dark:text-slate-400">{% t 'Your photo (optional)' 'আপনার ছবি (ঐচ্ছিক)' %}</p>
+{% for error in field.errors %}<p class="mt-1 text-center text-sm text-rose-600">{{ error }}</p>{% endfor %}
+<script>
+    document.getElementById('{{ field.id_for_label }}').addEventListener('change', (event) => {
+        const photo = event.target.files[0], view = document.getElementById('photo-view');
+        view.classList.toggle('hidden', !photo);
+        document.getElementById('photo-empty').classList.toggle('hidden', !!photo);
+        if (photo) view.src = URL.createObjectURL(photo);
+    });
+</script>

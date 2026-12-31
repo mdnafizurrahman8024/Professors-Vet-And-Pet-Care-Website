@@ -1,10 +1,10 @@
 {% load clinic %}
 <nav aria-label="{% t 'Main' 'প্রধান মেনু' %}" class="bottom-nav print:hidden fixed z-40 inset-x-3 mx-auto max-w-md h-[68px] grid grid-cols-5 rounded-[26px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-[0_8px_24px_rgba(15,23,42,0.14)]">
-    {% url 'home' as home_url %}{% url 'book_appointment' as book_url %}{% url 'shop_home' as shop_url %}{% url 'news_list' as gallery_url %}{% url 'community' as community_url %}
-    {% t 'Home' 'হোম' as l_home %}{% t 'Booking' 'বুকিং' as l_book %}{% t 'Shop' 'শপ' as l_shop %}{% t 'Offers' 'অফার ও গ্যালারি' as l_gallery %}{% t 'Community' 'কমিউনিটি' as l_community %}
+    {% url 'home' as home_url %}{% url 'book_appointment' as book_url %}{% url 'shop_home' as shop_url %}{% url 'news_list' as offers_url %}{% url 'community' as community_url %}
+    {% t 'Home' 'হোম' as l_home %}{% t 'Booking' 'বুকিং' as l_book %}{% t 'Shop' 'শপ' as l_shop %}{% t 'Offers' 'অফার' as l_offers %}{% t 'Community' 'কমিউনিটি' as l_community %}
     {% include '_bottom_nav_item.html' with key='home' href=home_url text=l_home %}
     {% include '_bottom_nav_item.html' with key='book' href=book_url text=l_book %}
     {% include '_bottom_nav_item.html' with key='shop' href=shop_url text=l_shop %}
-    {% include '_bottom_nav_item.html' with key='gallery' href=gallery_url text=l_gallery %}
+    {% include '_bottom_nav_item.html' with key='offers' href=offers_url text=l_offers %}
     {% include '_bottom_nav_item.html' with key='community' href=community_url text=l_community %}
 </nav>

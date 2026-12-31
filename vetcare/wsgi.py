@@ -9,8 +9,14 @@ https://docs.djangoproject.com/en/6.1/howto/deployment/wsgi/
 
 import os
 
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.core.wsgi import get_wsgi_application
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'vetcare.settings')
 
 application = get_wsgi_application()
+
+# The example key is public. With it, anyone could forge payment slips and password links.
+if not settings.DEBUG and settings.SECRET_KEY.startswith('django-insecure-'):
+    raise ImproperlyConfigured('Set SECRET_KEY to a long random text before opening the site to others.')

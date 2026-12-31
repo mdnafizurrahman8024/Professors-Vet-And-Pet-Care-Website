@@ -1,0 +1,22 @@
+{% extends 'manage/base.html' %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center gap-3 mb-6"><h1 class="text-xl font-semibold flex-1">Messages</h1>
+    <form><input type="search" name="q" value="{{ query }}" aria-label="Search people" placeholder="Name or phone" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></form></div>
+{% if not can_email %}<p class="mb-6 px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700">Email is not set up, so alerts show only here and in the app. The steps are in docs/EMAIL_AND_GOOGLE_BN.md.</p>{% endif %}
+<div class="grid lg:grid-cols-2 gap-6 items-start">
+    <section><h2 class="font-semibold mb-3">People</h2>
+        <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+        {% for t in talks %}<a href="{% url 'manage_talk' t.user.pk %}" class="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800">
+            {% if t.user.avatar %}<img src="{{ t.user.avatar.url }}" alt="" class="w-10 h-10 rounded-full object-cover">{% else %}<span class="w-10 h-10 rounded-full bg-brand-600 text-white font-semibold flex items-center justify-center shrink-0">{{ t.user|stringformat:"s"|slice:":1"|upper }}</span>{% endif %}
+            <span class="flex-1 min-w-0"><span class="block {% if t.unread %}font-semibold{% endif %}">{{ t.user }}</span><span class="block truncate text-slate-500">{% if not t.last.to_clinic %}You: {% endif %}{{ t.last.text }}</span></span>
+            <span class="text-right text-slate-500 whitespace-nowrap">{{ t.last.created_at|date:"j M" }}{% if t.unread %}<span class="mt-1 ml-auto min-w-5 w-fit h-5 px-1.5 rounded-full bg-brand-600 text-white text-xs font-semibold flex items-center justify-center">{{ t.unread }}</span>{% endif %}</span></a>
+        {% empty %}<p class="px-4 py-8 text-slate-500">{% if query %}Nobody matches{% else %}When someone writes from the website or the app, it shows here{% endif %}</p>{% endfor %}</div></section>
+    <section><div class="flex items-baseline justify-between mb-3"><h2 class="font-semibold">Alerts</h2><form method="post">{% csrf_token %}<button class="underline text-slate-500">Mark all as seen</button></form></div>
+        <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+        {% for a in alerts %}<div class="flex gap-3 px-4 py-3"><span class="mt-1.5 w-2 h-2 rounded-full shrink-0 {% if a.read_at %}bg-transparent{% else %}bg-brand-600{% endif %}"></span>
+            <div class="flex-1 min-w-0"><p class="whitespace-pre-line {% if not a.read_at %}font-medium{% endif %}">{{ a.text }}</p><p class="mt-1 text-slate-500">{{ a.created_at|timesince }} ago</p></div>
+            <div class="flex flex-col items-end gap-2">{% if a.visit_id %}<a class="underline" href="{% url 'manage_visit' a.visit_id %}">Open</a>{% elif a.order_id %}<a class="underline" href="{% url 'manage_order' a.order_id %}">Open</a>{% endif %}{% if not a.read_at %}<form method="post">{% csrf_token %}<button name="id" value="{{ a.pk }}" class="text-slate-500 underline">Seen</button></form>{% endif %}</div></div>
+        {% empty %}<p class="px-4 py-8 text-slate-500">New bookings, orders and payments show here</p>{% endfor %}</div></section>
+</div>
+{% endblock %}

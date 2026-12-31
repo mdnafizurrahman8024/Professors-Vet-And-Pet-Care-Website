@@ -23,6 +23,7 @@ urlpatterns = [
     path('shop/', include('shop.urls')),
     path('news/', include('news.urls')),
     path('community/', include('community.urls')),
+    path('messages/', include('inbox.urls')),
     path('results/', results_page, name='results'),
     path('slip/<str:token>/', payment_slip, name='payment_slip'),
     path('manage/', include('manage_panel.urls')),

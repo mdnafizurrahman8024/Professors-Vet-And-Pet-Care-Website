@@ -8,6 +8,7 @@
     <a href="/manage/payments/" class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Payments to check</dt><dd class="text-2xl font-semibold mt-1">{{ numbers.payments_to_check }}</dd></a>
     <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Received this month</dt><dd class="text-2xl font-semibold mt-1">৳{{ numbers.paid_this_month|floatformat:"0g" }}</dd></div>
 </dl>
+{% if numbers.visits_pending %}<a href="/manage/visits/?scope=request" class="mb-6 flex items-center gap-3 px-4 py-3 rounded-xl border border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100"><span class="text-xl font-semibold">{{ numbers.visits_pending }}</span><span class="flex-1">booking request{{ numbers.visits_pending|pluralize }} waiting for your answer</span><span class="font-semibold">Answer</span></a>{% endif %}
 <div class="flex flex-wrap gap-2 mb-8">
     <a href="/manage/products/new/" class="px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Add product</a>
     <a href="/manage/offers/new/" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Add offer</a>

@@ -89,6 +89,15 @@ class Appointment(models.Model):
         ('CANCELLED', 'Cancelled (বাতিল)'),
     ]
 
+    GENDER_CHOICES = [('Male', 'Male (পুরুষ)'), ('Female', 'Female (মহিলা)')]
+    VACCINATED_CHOICES = [('YES', 'Vaccinated (টিকা দেওয়া)'), ('PARTLY', 'Partly vaccinated (আংশিক)'),
+                          ('NO', 'Not vaccinated (টিকা দেওয়া নেই)')]
+    OUTCOME_CHOICES = [
+        ('RECOVERED', 'Recovered (সুস্থ)'), ('IMPROVING', 'Improving (উন্নতি হচ্ছে)'),
+        ('SAME', 'No change (একই আছে)'), ('REFERRED', 'Referred elsewhere (অন্যত্র পাঠানো)'),
+        ('DIED', 'Died (মারা গেছে)'),
+    ]
+
     SOURCE_CHOICES = [('WEB', 'Website'), ('APP', 'App'), ('CLINIC', 'At the clinic')]
 
     booking_id = models.CharField(max_length=20, unique=True, editable=False)
@@ -135,6 +144,20 @@ class Appointment(models.Model):
     payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='UNPAID')
     transaction_id = models.CharField(max_length=100, blank=True, default='')
     cancel_reason = models.CharField(max_length=255, blank=True, default='')
+
+    # Another time the clinic offers. It stays held for this owner until they answer.
+    offered_date = models.DateField(null=True, blank=True)
+    offered_time = models.TimeField(null=True, blank=True)
+    offered_note = models.CharField(max_length=500, blank=True, default='')
+
+    # What the doctor measured and what happened. Useful for the owner now and for research later.
+    pet_gender = models.CharField(max_length=20, choices=GENDER_CHOICES, blank=True, default='')
+    weight_kg = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    temperature_c = models.DecimalField(max_digits=4, decimal_places=1, null=True, blank=True)
+    vaccinated = models.CharField(max_length=10, choices=VACCINATED_CHOICES, blank=True, default='')
+    tests = models.TextField(blank=True, default='', help_text='Lab tests and what they showed')
+    outcome = models.CharField(max_length=20, choices=OUTCOME_CHOICES, blank=True, default='')
+    follow_up_date = models.DateField(null=True, blank=True)
     source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default='WEB', editable=False)
     
     created_at = models.DateTimeField(auto_now_add=True)
@@ -161,6 +184,15 @@ class Appointment(models.Model):
     @property
     def ends(self):
         return self.starts + datetime.timedelta(minutes=self.duration_minutes)
+
+    @property
+    def offer(self):
+        """The start the clinic offers instead, or None when there is nothing left to answer."""
+        from django.utils import timezone
+        if not (self.offered_date and self.offered_time) or self.status not in ('PENDING', 'CONFIRMED'):
+            return None
+        starts = datetime.datetime.combine(self.offered_date, self.offered_time)
+        return starts if starts > timezone.localtime().replace(tzinfo=None) else None
 
     @property
     def can_change(self):

@@ -2,18 +2,18 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.conf import settings
-from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
-from django.utils.encoding import force_bytes
-from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_encode
-from django.db.models import Q, Sum
-from django.urls import reverse
+from django.db.models import Sum
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+from rest_framework.authtoken.models import Token
 from .models import CustomUser, Pet
 from .forms import UserRegistrationForm, UserLoginForm, UserProfileForm, PetForm
-from .backends import EmailOrPhoneBackend, phone_variants
+from .backends import EmailOrPhoneBackend
+from .codes import check_code, email_proven, find_user, new_password, send_code
+from .google import google_user
+from core.templatetags.clinic import t
 from appointments.models import Appointment
 from shop.models import Order, OrderItem
 from shop.pricing import PricingError
@@ -32,7 +32,7 @@ def register_view(request):
         return redirect('user_dashboard')
 
     if request.method == 'POST':
-        form = UserRegistrationForm(request.POST)
+        form = UserRegistrationForm(request.POST, request.FILES)
         if form.is_valid():
             full_name = form.cleaned_data['full_name']
             email = form.cleaned_data['email']
@@ -49,7 +49,8 @@ def register_view(request):
                 phone=phone,
                 password=password,
                 first_name=first_name,
-                last_name=last_name
+                last_name=last_name,
+                avatar=form.cleaned_data['avatar'],
             )
 
             # Log the user in
@@ -58,7 +59,7 @@ def register_view(request):
             if authenticated_user:
                 login(request, authenticated_user, backend='accounts.backends.EmailOrPhoneBackend')
 
-            messages.success(request, f"Welcome to Professor's Vet & Pet Care, {first_name}! Your account has been registered.")
+            messages.success(request, t('Your account is ready.', 'আপনার অ্যাকাউন্ট তৈরি হয়েছে।'))
             
             # If user came from checkout or appointment, redirect back
             next_url = safe_next(request, 'user_dashboard')
@@ -66,7 +67,7 @@ def register_view(request):
     else:
         form = UserRegistrationForm()
 
-    return render(request, 'accounts/register.html', {'form': form})
+    return render(request, 'accounts/register.html', {'form': form, 'next': safe_next(request, '')})
 
 
 def login_view(request):
@@ -94,10 +95,10 @@ def login_view(request):
                 else:
                     request.session.set_expiry(0) # Closes when browser exits
 
-                messages.success(request, "You are logged in.")
                 return redirect(next_url if next_url else 'home')
             else:
-                messages.error(request, "Wrong email/phone or password. After several wrong tries, wait 15 minutes.")
+                messages.error(request, t('Wrong email, phone or password. After several wrong tries, wait 15 minutes.',
+                                          'ইমেইল, ফোন বা পাসওয়ার্ড ভুল। কয়েকবার ভুল হলে ১৫ মিনিট অপেক্ষা করুন।'))
     else:
         form = UserLoginForm()
 
@@ -106,7 +107,7 @@ def login_view(request):
 
 def logout_view(request):
     logout(request)
-    messages.info(request, "You have been logged out securely. See you soon!")
+    messages.info(request, t('You are logged out.', 'আপনি লগ আউট করেছেন।'))
     return redirect('home')
 
 
@@ -144,7 +145,7 @@ def dashboard_view(request):
         profile_form = UserProfileForm(request.POST, request.FILES, instance=user)
         if profile_form.is_valid():
             profile_form.save()
-            messages.success(request, "Your profile details have been updated successfully.")
+            messages.success(request, t('Your profile is saved.', 'আপনার প্রোফাইল সেভ হয়েছে।'))
             return redirect('/accounts/dashboard/?tab=profile')
     else:
         profile_form = UserProfileForm(instance=user)
@@ -155,17 +156,18 @@ def dashboard_view(request):
         new_p = request.POST.get('new_password')
         confirm_p = request.POST.get('confirm_password')
 
-        if not user.check_password(current_p):
-            messages.error(request, "Current password was incorrect.")
+        if user.has_usable_password() and not user.check_password(current_p or ''):
+            messages.error(request, t('The current password is wrong.', 'এখনকার পাসওয়ার্ড ভুল।'))
         elif new_p != confirm_p:
-            messages.error(request, "New passwords do not match.")
+            messages.error(request, t('The two new passwords are different.', 'দুইটি নতুন পাসওয়ার্ড মিলছে না।'))
         elif password_problem(new_p, user):
             messages.error(request, password_problem(new_p, user))
         else:
             user.set_password(new_p)
             user.save()
             update_session_auth_hash(request, user)
-            messages.success(request, "Your password has been changed successfully!")
+            Token.objects.filter(user=user).delete()  # signs out the app on every phone
+            messages.success(request, t('Your password is changed.', 'পাসওয়ার্ড বদলানো হয়েছে।'))
             return redirect('/accounts/dashboard/?tab=security')
 
     pet_form = PetForm()
@@ -177,7 +179,7 @@ def dashboard_view(request):
         'appointments': appointments,
         'orders': orders,
         'active_tab': active_tab,
-        'history': customer_history(user),
+        'history': customer_history(user), 'verifying': 'verify' in request.GET,
     })
 
 
@@ -212,23 +214,82 @@ def password_problem(password, user):
     return ''
 
 
+def _sign_in(request, user, remember=True):
+    login(request, user, backend='accounts.backends.EmailOrPhoneBackend')
+    request.session.set_expiry(60 * 60 * 24 * 30 if remember else 0)
+
+
+def _password_gone(request):
+    messages.info(request, t(
+        'You confirmed your email. For safety the old password was removed. You can set a new one in your profile.',
+        'আপনার ইমেইল নিশ্চিত হয়েছে। নিরাপত্তার জন্য আগের পাসওয়ার্ড মুছে গেছে। প্রোফাইলে নতুন পাসওয়ার্ড দিতে পারবেন।'))
+
+
+def _code_page(request, purpose):
+    """Two steps on one page: ask for a code, then type it. Everyone gets the same answers."""
+    next_url = safe_next(request, 'user_dashboard')
+    credential = request.POST.get('credential', '').strip()[:254]
+    step = 'ask'
+    if request.method == 'POST':
+        user = find_user(credential)
+        try:
+            if 'code' not in request.POST:
+                send_code(user, purpose)
+                step = 'enter'
+            else:
+                step = 'enter'
+                new = request.POST.get('new_password', '')
+                if purpose == 'RESET' and password_problem(new, None):
+                    raise PricingError(password_problem(new, None))
+                check_code(user, purpose, request.POST['code'])
+                if purpose == 'RESET':
+                    user.is_verified = True
+                    user.save(update_fields=['is_verified'])
+                    new_password(user, new)
+                    messages.success(request, t('Your new password is saved.', 'নতুন পাসওয়ার্ড সেভ হয়েছে।'))
+                elif email_proven(user):
+                    _password_gone(request)
+                _sign_in(request, user, request.POST.get('remember_me') == 'on')
+                return redirect(next_url)
+        except PricingError as error:
+            messages.error(request, str(error))
+    return render(request, 'accounts/code.html', {
+        'step': step, 'credential': credential, 'is_reset': purpose == 'RESET', 'next': safe_next(request, '')})
+
+
 def password_reset_view(request):
-    """Email a one-time link. The account only changes for someone who can read that inbox."""
-    can_email = bool(settings.EMAIL_HOST)
-    if request.method == 'POST' and can_email:
-        credential = request.POST.get('credential', '').strip()
-        user = CustomUser.objects.filter(
-            Q(email__iexact=credential) | Q(phone__in=phone_variants(credential)), is_active=True).first()
-        if user and user.email:
-            link = request.build_absolute_uri(reverse('password_reset_confirm', kwargs={
-                'uidb64': urlsafe_base64_encode(force_bytes(user.pk)),
-                'token': default_token_generator.make_token(user)}))
-            send_mail(
-                "Reset your password - Professor's Vet & Pet Care",
-                f'Open this link to choose a new password:\n\n{link}\n\n'
-                'If you did not ask for this, ignore this email.',
-                None, [user.email], fail_silently=True)
-        # Same answer either way, so nobody can find out who has an account.
-        messages.success(request, 'If an account matches, we have emailed a reset link.')
+    return _code_page(request, 'RESET')
+
+
+def code_login_view(request):
+    return redirect('user_dashboard') if request.user.is_authenticated else _code_page(request, 'LOGIN')
+
+
+@require_POST
+def google_login_view(request):
+    try:
+        user = google_user(request.POST.get('credential'))
+    except PricingError as error:
+        messages.error(request, str(error))
         return redirect('login')
-    return render(request, 'accounts/password_reset.html', {'can_email': can_email})
+    _sign_in(request, user)
+    if not user.has_usable_password() and not user.phone:
+        messages.info(request, t('Add your phone number, so the clinic can call you.',
+                                 'আপনার ফোন নম্বর যোগ করুন, যাতে ক্লিনিক কল করতে পারে।'))
+    return redirect(safe_next(request, 'user_dashboard'))
+
+
+@login_required
+@require_POST
+def verify_email_view(request):
+    try:
+        if request.POST.get('code'):
+            check_code(request.user, 'VERIFY', request.POST['code'])
+            CustomUser.objects.filter(pk=request.user.pk).update(is_verified=True)
+            messages.success(request, t('Your email is confirmed.', 'আপনার ইমেইল নিশ্চিত হয়েছে।'))
+            return redirect('user_dashboard')
+        send_code(request.user, 'VERIFY')
+        messages.info(request, t('We emailed you a code. Type it below.', 'ইমেইলে একটি কোড পাঠিয়েছি। নিচে লিখুন।'))
+    except PricingError as error:
+        messages.error(request, str(error))
+    return redirect('/accounts/dashboard/?tab=profile&verify=1')

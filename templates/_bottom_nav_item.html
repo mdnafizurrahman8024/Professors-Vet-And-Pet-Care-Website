@@ -1,5 +1,5 @@
 {% load clinic %}<a href="{{ href }}" {% if nav_section == key %}aria-current="page"{% endif %} class="relative flex flex-col items-center justify-end pb-2.5 text-[11px] leading-4 rounded-2xl {% if nav_section == key %}font-semibold text-brand-700 dark:text-brand-400{% else %}font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors{% endif %}">
-    {% if nav_section == key %}<span class="absolute -top-5 w-[54px] h-[54px] rounded-full bg-brand-700 text-white flex items-center justify-center ring-[5px] ring-slate-50 dark:ring-slate-950">{% icon key 'w-6 h-6' %}</span>
+    {% if nav_section == key %}<span class="nav-bubble absolute -top-5 w-[54px] h-[54px] rounded-full bg-brand-700 text-white flex items-center justify-center ring-[5px] ring-slate-50 dark:ring-slate-950">{% icon key 'w-6 h-6' %}</span>
     {% else %}<span class="mb-1">{% icon key 'w-[22px] h-[22px]' %}</span>{% endif %}
     <span class="whitespace-nowrap">{{ text }}</span>
 </a>

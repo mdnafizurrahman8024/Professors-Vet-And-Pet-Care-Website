@@ -179,4 +179,6 @@ class ClinicForm(PanelForm):
         model = ClinicInfo
         fields = ['clinic_name', 'tagline', 'doctor_name', 'doctor_degrees', 'doctor_designation',
                   'doctor_institution', 'cell_number', 'emergency_contact', 'email', 'clinic_physical_address',
-                  'chamber_address', 'operating_hours', 'delivery_fee', 'consultation_fee']
+                  'chamber_address', 'operating_hours', 'delivery_fee', 'consultation_fee',
+                  'facebook_url']
+        labels = {'facebook_url': 'Facebook page link'}

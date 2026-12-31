@@ -1,4 +1,4 @@
-const CACHE_NAME = 'professors-vet-care-v3';
+const CACHE_NAME = 'professors-vet-care-v4';
 const APP_SHELL = ['/', '/static/manifest.json', '/static/images/logo.png'];
 
 self.addEventListener('install', (event) => {
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(event.request.url);
     const isStatic = url.origin === self.location.origin && url.pathname.startsWith('/static/');
     const isPublicPage = event.request.mode === 'navigate'
-        && !/^\/(manage|admin|accounts|api|media|shop\/(cart|checkout|order)|appointments|community)\//.test(url.pathname);
+        && !/^\/(manage|admin|accounts|api|media|shop\/(cart|checkout|order)|appointments|community|messages|results|slip)\//.test(url.pathname);
     if (!isStatic && !isPublicPage) {
         return;
     }
@@ -40,8 +40,11 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(
             fetch(event.request)
                 .then((response) => {
-                    const responseCopy = response.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseCopy));
+                    // Pages of someone who is logged in say no-store, so their name never stays on the device.
+                    if (response.ok && !(response.headers.get('Cache-Control') || '').includes('no-store')) {
+                        const responseCopy = response.clone();
+                        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseCopy));
+                    }
                     return response;
                 })
                 .catch(() => caches.match(event.request).then((cachedResponse) => cachedResponse || caches.match('/')))

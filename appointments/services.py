@@ -1,4 +1,5 @@
 """Booking rules shared by the website and the app."""
+from collections import namedtuple
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
@@ -7,10 +8,12 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 from core.models import ClinicInfo
+from inbox.services import tell_clinic, tell_customer
 
 from .models import KIND_CHOICES, Appointment, ClosedDate, DoctorSchedule, Service
 
 SURGERY_MINUTES = 120
+Held = namedtuple('Held', 'kind starts ends')
 
 
 class BookingError(Exception):
@@ -50,10 +53,10 @@ def get_slots(day, ignore=None, kind='VISIT', minutes=None):
     schedule = DoctorSchedule.objects.filter(day_of_week=day.weekday(), kind=kind, is_available=True).first()
     if not schedule or ClosedDate.objects.filter(date=day).exists():
         return []
-    booked = Appointment.objects.filter(appointment_date=day, status__in=Appointment.ACTIVE_STATUSES)
+    active = Appointment.objects.filter(status__in=Appointment.ACTIVE_STATUSES)
     if ignore:
-        booked = booked.exclude(pk=ignore.pk)
-    booked = list(booked)
+        active = active.exclude(pk=ignore.pk)
+    booked = [*active.filter(appointment_date=day), *_held(active.filter(offered_date=day))]
     same, other = [b for b in booked if b.kind == kind], [b for b in booked if b.kind != kind]
 
     now = local_now()
@@ -72,6 +75,30 @@ def get_slots(day, ignore=None, kind='VISIT', minutes=None):
         })
         current += step
     return slots
+
+
+def _held(visits):
+    """Times the clinic offered and the owner has not answered yet. Nobody else can take them."""
+    return [Held(v.kind, v.offer, v.offer + timedelta(minutes=v.duration_minutes)) for v in visits if v.offer]
+
+
+def when(day, at):
+    return f'{day:%A}, {day.day} {day:%B} at {at:%I:%M %p}'
+
+
+_DAYS_BN = ['সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার', 'রবিবার']
+
+
+def when_bn(day, at):
+    return f'{_DAYS_BN[day.weekday()]}, {day:%d/%m/%Y}, {at:%I:%M %p}'
+
+
+def _name(visit):
+    return 'surgery' if visit.kind == 'SURGERY' else 'visit'
+
+
+def _name_bn(visit):
+    return 'সার্জারি' if visit.kind == 'SURGERY' else 'ভিজিট'
 
 
 def slots_for(day, service_name='', visit=None):
@@ -151,10 +178,19 @@ def book(*, day, time_text, details, user=None, pet=None, payment_method='COD', 
     method, trx, payment_status = check_payment(payment_method or 'COD', transaction_id) if fee else ('COD', '', 'UNPAID')
     at = _reserve(day, time_text, service.kind, service.minutes)
     minutes = service.minutes or (SURGERY_MINUTES if service.kind == 'SURGERY' else _visit_minutes(day))
-    return Appointment.objects.create(
+    visit = Appointment.objects.create(
         user=user, pet=pet, kind=service.kind, duration_minutes=minutes, appointment_date=day, appointment_time=at,
         payment_method=method, transaction_id=trx, payment_status=payment_status, source=source,
         consultation_fee=fee, **details)
+    contact = ', '.join(x for x in (visit.owner_name, visit.owner_phone, visit.owner_email) if x) or 'No contact given'
+    tell_clinic('BOOKING', f'New {_name(visit)} request: {visit.pet_name}, {when(day, at)}\n'
+                f'{visit.service_type}. {contact}. {visit.booking_id}', visit=visit)
+    if user:
+        tell_customer(
+            'BOOKING', f'We received your {_name(visit)} request for {visit.pet_name}, {when(day, at)}. The clinic will answer here.',
+            f'{visit.pet_name}-এর {_name_bn(visit)} অনুরোধ পেয়েছি: {when_bn(day, at)}। ক্লিনিক এখানেই উত্তর দেবে।',
+            visit=visit, email=False)
+    return visit
 
 
 @transaction.atomic
@@ -164,7 +200,10 @@ def reschedule(appointment, day, time_text):
     at = _reserve(day, time_text, appointment.kind, appointment.duration_minutes, ignore=appointment)
     appointment.appointment_date, appointment.appointment_time = day, at
     appointment.status = 'PENDING'
-    appointment.save(update_fields=['appointment_date', 'appointment_time', 'status', 'updated_at'])
+    _clear_offer(appointment)
+    appointment.save()
+    tell_clinic('BOOKING', f'{appointment.pet_name}: the owner asks for {when(day, at)} instead\n{appointment.booking_id}',
+                visit=appointment)
     return appointment
 
 
@@ -173,8 +212,94 @@ def cancel(appointment, reason=''):
         raise BookingError('This visit can no longer be cancelled here. Please call the clinic.')
     appointment.status = 'CANCELLED'
     appointment.cancel_reason = reason[:255]
-    appointment.save(update_fields=['status', 'cancel_reason', 'updated_at'])
+    _clear_offer(appointment)
+    appointment.save()
+    tell_clinic('BOOKING', f'{appointment.pet_name}: the owner cancelled the {_name(appointment)} on '
+                f'{when(appointment.appointment_date, appointment.appointment_time)}\n{reason[:255] or appointment.booking_id}',
+                visit=appointment)
     return appointment
+
+
+# --- The clinic's answer to a request ------------------------------------------
+
+def _clear_offer(visit):
+    visit.offered_date = visit.offered_time = None
+    visit.offered_note = ''
+
+
+def tell_accepted(visit):
+    day, at = visit.appointment_date, visit.appointment_time
+    tell_customer('BOOKING', f'Your {_name(visit)} for {visit.pet_name} is confirmed: {when(day, at)}.',
+                  f'{visit.pet_name}-এর {_name_bn(visit)} নিশ্চিত হয়েছে: {when_bn(day, at)}।', visit=visit)
+
+
+def _refused(visit):
+    why = visit.cancel_reason
+    tell_customer(
+        'BOOKING', f'The clinic could not take the {_name(visit)} for {visit.pet_name}.' + (f' Reason: {why}' if why else ''),
+        f'{visit.pet_name}-এর {_name_bn(visit)} ক্লিনিক নিতে পারছে না।' + (f' কারণ: {why}' if why else ''), visit=visit)
+
+
+@transaction.atomic
+def answer_request(pk, action, *, day=None, time_text='', note=''):
+    """Staff accept a request, offer another time, or say no. The owner is told at once."""
+    visit = Appointment.objects.select_for_update().filter(pk=pk).first()
+    if not visit or visit.status not in ('PENDING', 'CONFIRMED'):
+        raise BookingError('This booking was already finished or cancelled.')
+    note = str(note or '').strip()[:500]
+    if action == 'accept':
+        if visit.status == 'CONFIRMED':
+            raise BookingError('This booking is already confirmed.')
+        visit.status = 'CONFIRMED'
+        _clear_offer(visit)
+        visit.save()
+        tell_accepted(visit)
+    elif action == 'offer':
+        try:
+            at = datetime.strptime(str(time_text)[:5], '%H:%M').time()
+        except ValueError:
+            at = None
+        if not day or not at or datetime.combine(day, at) <= local_now():
+            raise BookingError('Choose a day and time that is still to come.')
+        if (day, at) == (visit.appointment_date, visit.appointment_time):
+            raise BookingError('This is the time the owner asked for. Accept it instead.')
+        visit.offered_date, visit.offered_time, visit.offered_note = day, at, note
+        visit.save()
+        tell_customer(
+            'BOOKING', f'The clinic offers another time for {visit.pet_name}: {when(day, at)}.' + (f' {note}' if note else '')
+            + ' Please accept it or choose another one.',
+            f'{visit.pet_name}-এর জন্য ক্লিনিক অন্য সময় দিয়েছে: {when_bn(day, at)}।' + (f' {note}' if note else '')
+            + ' সময়টি গ্রহণ করুন অথবা অন্য সময় বেছে নিন।', visit=visit)
+    elif action == 'refuse':
+        visit.status, visit.cancel_reason = 'CANCELLED', note[:255]
+        _clear_offer(visit)
+        visit.save()
+        _refused(visit)
+    else:
+        raise BookingError('Unknown answer.')
+    return visit
+
+
+@transaction.atomic
+def answer_offer(visit, accept):
+    """The owner says yes or no to the time the clinic offered."""
+    visit = Appointment.objects.select_for_update().get(pk=visit.pk)
+    offer = visit.offer
+    if not offer:
+        raise BookingError('This time is no longer on offer. Please choose another time.')
+    if accept:
+        visit.appointment_date, visit.appointment_time, visit.status = offer.date(), offer.time(), 'CONFIRMED'
+        _clear_offer(visit)
+        if overlapping(visit):
+            raise BookingError('Sorry, this time was just taken. Please choose another.')
+        visit.save()
+        tell_clinic('BOOKING', f'{visit.pet_name}: the owner accepted {when(offer.date(), offer.time())}\n{visit.booking_id}', visit=visit)
+        tell_accepted(visit)
+    else:
+        _clear_offer(visit)
+        visit.save()
+        tell_clinic('BOOKING', f'{visit.pet_name}: the owner cannot come at {when(offer.date(), offer.time())}\n{visit.booking_id}', visit=visit)
+    return visit
 
 
 # --- Staff -------------------------------------------------------------------
@@ -182,8 +307,23 @@ def cancel(appointment, reason=''):
 _STAFF_TEXT = {
     'owner_name': 150, 'owner_phone': 20, 'owner_email': 254, 'owner_address': 255, 'pet_name': 100,
     'pet_species': 50, 'pet_breed': 100, 'pet_age': 50, 'service_type': 150, 'symptoms': 3000,
-    'diagnosis': 120, 'doctor_advice': 5000, 'prescribed_medicines': 5000, 'cancel_reason': 255,
+    'diagnosis': 120, 'doctor_advice': 5000, 'prescribed_medicines': 5000, 'cancel_reason': 255, 'tests': 5000,
 }
+_STAFF_CHOICES = {'pet_gender': Appointment.GENDER_CHOICES, 'vaccinated': Appointment.VACCINATED_CHOICES,
+                  'outcome': Appointment.OUTCOME_CHOICES}
+
+
+def _measured(data, key, low, high):
+    text = str(data[key] or '').strip()
+    if not text:
+        return None
+    try:
+        value = Decimal(text)
+    except InvalidOperation:
+        value = Decimal(-1)
+    if not low <= value <= high:
+        raise BookingError('Please check the weight.' if key == 'weight_kg' else 'Please check the temperature. It is in °C.')
+    return value
 
 
 @transaction.atomic
@@ -194,11 +334,24 @@ def staff_save(data, staff, visit=None):
     """
     from shop.payments import set_payment
     isnew = visit is None
+    before = None if isnew else (visit.status, visit.appointment_date, visit.appointment_time)
     if isnew:
         visit = Appointment(source='CLINIC', status='COMPLETED', consultation_fee=0, pet_species='Dog')
     for key, limit in _STAFF_TEXT.items():
         if key in data:
             setattr(visit, key, str(data[key] or '').strip()[:limit])
+    for key, choices in _STAFF_CHOICES.items():
+        if key in data:
+            setattr(visit, key, data[key] if data[key] in dict(choices) else '')
+    if 'weight_kg' in data:
+        visit.weight_kg = _measured(data, 'weight_kg', Decimal('0.01'), 2000)
+    if 'temperature_c' in data:
+        visit.temperature_c = _measured(data, 'temperature_c', 25, 45)
+    if 'follow_up_date' in data:
+        try:
+            visit.follow_up_date = parse_date(str(data['follow_up_date'] or ''))
+        except ValueError:
+            raise BookingError('Please check the next visit date.')
     if visit.diagnosis:
         # "fever" and "Fever" are the same disease in the results.
         same = Appointment.objects.filter(diagnosis__iexact=visit.diagnosis).values_list('diagnosis', flat=True).first()
@@ -230,11 +383,42 @@ def staff_save(data, staff, visit=None):
         if data['status'] not in dict(Appointment.STATUS_CHOICES):
             raise BookingError('Unknown visit status.')
         visit.status = data['status']
+    if before and (visit.status not in ('PENDING', 'CONFIRMED') or before[1:] != (visit.appointment_date, visit.appointment_time)):
+        _clear_offer(visit)
     visit.save()
+    if before:
+        _tell_what_changed(visit, before)
     if data.get('payment_status') and data['payment_status'] != visit.payment_status:
         set_payment(visit, data['payment_status'], staff)
         visit.save()
     return visit
+
+
+def _tell_what_changed(visit, before):
+    status, day, at = before
+    moved = (day, at) != (visit.appointment_date, visit.appointment_time)
+    if visit.status == 'CANCELLED' and status != 'CANCELLED':
+        _refused(visit)
+    elif visit.status == 'CONFIRMED' and (status == 'PENDING' or moved):
+        tell_accepted(visit)
+    elif visit.status == 'PENDING' and moved:
+        day, at = visit.appointment_date, visit.appointment_time
+        tell_customer('BOOKING', f'The clinic moved the {_name(visit)} for {visit.pet_name} to {when(day, at)}.',
+                      f'{visit.pet_name}-এর {_name_bn(visit)} ক্লিনিক বদলে দিয়েছে: {when_bn(day, at)}।', visit=visit)
+    elif visit.status == 'COMPLETED' and status != 'COMPLETED':
+        tell_customer('BOOKING', f"The {_name(visit)} for {visit.pet_name} is complete. The doctor's advice is in your visits.",
+                      f'{visit.pet_name}-এর {_name_bn(visit)} সম্পন্ন হয়েছে। ডাক্তারের পরামর্শ আপনার ভিজিটের তালিকায় আছে।', visit=visit)
+
+
+def offer_warning(visit):
+    """Staff may offer any time. Tell them when it is already taken."""
+    if not visit.offer:
+        return ''
+    ends = visit.offer + timedelta(minutes=visit.duration_minutes)
+    clash = [o for o in Appointment.objects.filter(
+        appointment_date=visit.offered_date, status__in=Appointment.ACTIVE_STATUSES).exclude(pk=visit.pk)
+        if o.starts < ends and o.ends > visit.offer and 'SURGERY' in (o.kind, visit.kind)]
+    return f'Sent, but {clash[0].booking_id} is at that time.' if clash else ''
 
 
 def overlapping(visit):

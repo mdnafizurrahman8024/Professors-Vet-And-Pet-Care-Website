@@ -14,7 +14,7 @@ class ReviewQuerySet(models.QuerySet):
 
     def for_reader(self, user):
         """Adds how many people found each review helpful, and whether this reader is one of them."""
-        items = self.select_related('user').annotate(like_count=Count('likes'))
+        items = self.select_related('user').annotate(like_count=Count('likes')).order_by('-created_at', '-id')
         if user and user.is_authenticated:
             return items.annotate(liked=Exists(Review.likes.through.objects.filter(
                 review_id=OuterRef('pk'), customuser_id=user.pk)))

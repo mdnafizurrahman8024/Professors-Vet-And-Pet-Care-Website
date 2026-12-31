@@ -14,6 +14,7 @@ from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service
 from appointments.services import local_now
 from community.models import Review
 from core.models import ClinicInfo, NoticeOffer
+from inbox.models import Message
 from gallery.models import SurgeryCase, SurgeryCategory
 from news.models import NewsPost
 from results.numbers import results as clinic_results
@@ -23,7 +24,7 @@ from shop.payments import set_payment
 from shop.services import counter_sale, set_order_status
 
 from . import serializers as s
-from .public import _items
+from .public import _day, _items
 
 
 def dashboard_numbers():
@@ -38,6 +39,7 @@ def dashboard_numbers():
         'refund_due': money['refund_due_count'],
         'surgeries_upcoming': Appointment.objects.filter(
             kind='SURGERY', appointment_date__gte=today, status__in=Appointment.ACTIVE_STATUSES).count(),
+        'unread': Message.objects.unread_by_clinic().count(),
         'reviews_pending': Review.objects.filter(status='PENDING').count(),
         'out_of_stock': Product.objects.filter(is_active=True, stock_quantity=0).count(),
         'low_stock': Product.objects.filter(is_active=True, stock_quantity__lte=5).count(),
@@ -185,7 +187,7 @@ class OrderViewSet(viewsets.ReadOnlyModelViewSet):
 
 class AppointmentViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsClinicAdmin]
-    serializer_class = s.AppointmentSerializer
+    serializer_class = s.StaffAppointmentSerializer
 
     def get_queryset(self):
         visits = Appointment.objects.all()
@@ -201,17 +203,27 @@ class AppointmentViewSet(viewsets.ReadOnlyModelViewSet):
                                  status__in=Appointment.ACTIVE_STATUSES).order_by('appointment_date', 'appointment_time')
         if scope == 'payment':
             return visits.filter(payment_status='SUBMITTED').exclude(status='CANCELLED')
+        if scope == 'request':
+            return visits.filter(status='PENDING', appointment_date__gte=today).order_by('created_at')
         return visits[:200] if self.action == 'list' else visits
 
     def create(self, request):
         """Add a patient who came to the clinic."""
         visit = booking.staff_save(request.data, request.user)
-        return Response({**s.AppointmentSerializer(visit).data, 'warning': booking.overlap_warning(visit)}, status=201)
+        return Response({**s.StaffAppointmentSerializer(visit).data, 'warning': booking.overlap_warning(visit)}, status=201)
+
+    @action(detail=True, methods=['post'])
+    def answer(self, request, pk=None):
+        """Accept a request, offer another time, or refuse it."""
+        data = request.data
+        visit = booking.answer_request(pk, str(data.get('action', '')), day=_day(data['date']) if data.get('date') else None,
+                                       time_text=data.get('time', ''), note=data.get('note', ''))
+        return Response({**s.StaffAppointmentSerializer(visit).data, 'warning': booking.offer_warning(visit)})
 
     @action(detail=True, methods=['post'])
     def manage(self, request, pk=None):
         visit = booking.staff_save(request.data, request.user, get_object_or_404(Appointment, pk=pk))
-        return Response({**s.AppointmentSerializer(visit).data, 'warning': booking.overlap_warning(visit)})
+        return Response({**s.StaffAppointmentSerializer(visit).data, 'warning': booking.overlap_warning(visit)})
 
 
 @api_view(['GET'])

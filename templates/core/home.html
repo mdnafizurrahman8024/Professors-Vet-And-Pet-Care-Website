@@ -3,36 +3,40 @@
 {% block title %}Professor's Vet & Pet Care | {% t 'Vet clinic and pet shop in Rajshahi' 'রাজশাহীর পশু চিকিৎসা ও পেট শপ' %}{% endblock %}
 {% block content %}
 
-<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 lg:pt-14 grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-    <div class="lg:col-span-7">
-        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-semibold leading-tight lg:leading-tight text-slate-900 dark:text-white max-w-2xl">{% t 'Vet care, surgery and pet supplies in Rajshahi' 'রাজশাহীতে পোষা প্রাণীর চিকিৎসা, সার্জারি ও শপ' %}</h1>
-        <p class="mt-4 text-base lg:text-lg text-slate-600 dark:text-slate-300 max-w-xl leading-7">{% t 'Book a visit or a surgery at the chamber, order food and medicine, or call for an emergency.' 'চেম্বারে ভিজিট বা সার্জারি বুক করুন, খাবার ও ওষুধ অর্ডার করুন, অথবা জরুরি প্রয়োজনে কল করুন।' %}</p>
-        <div class="mt-8 grid sm:grid-cols-2 gap-3 max-w-xl">
-            {% if clinic.booking_open %}<a href="{% url 'book_appointment' %}" class="h-14 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold flex items-center justify-center gap-2 transition-colors">{% icon 'book' %}{% t 'Book a visit' 'ভিজিট বুক করুন' %}</a>{% endif %}
-            {% if clinic.surgery_booking_open %}<a href="{% url 'book_appointment' %}?kind=surgery" class="h-14 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-brand-700 dark:hover:border-brand-500 font-semibold flex items-center justify-center gap-2 transition-colors">{% t 'Book a surgery' 'সার্জারি বুক করুন' %}</a>{% endif %}
-        </div>
-    </div>
-    <div class="lg:col-span-5">
-        <div class="max-w-md mx-auto lg:mr-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div class="p-5 sm:p-6 flex items-center gap-4">
-                <img src="{% static 'images/doctor.png' %}" alt="" class="w-14 h-14 rounded-full object-cover object-top bg-slate-100">
-                <div class="min-w-0 flex-1"><p class="font-semibold text-slate-900 dark:text-white">{{ clinic.doctor_name|default:"Dr. Abdulla Al Mamun Bhuyan" }}</p>
-                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{{ clinic.doctor_degrees }}</p></div>
+<section class="bg-brand-50 dark:bg-brand-950/60 border-b border-brand-100 dark:border-slate-800 overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-[1fr_minmax(0,480px)] gap-x-12">
+        <div class="pt-8 lg:py-16 flex flex-col justify-center">
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-semibold leading-tight lg:leading-tight text-slate-900 dark:text-white max-w-xl">{% t 'Vet care, surgery and pet supplies in Rajshahi' 'রাজশাহীতে পোষা প্রাণীর চিকিৎসা, সার্জারি ও শপ' %}</h1>
+            <p class="mt-4 text-base lg:text-lg text-slate-700 dark:text-slate-300 max-w-lg leading-7">{% t 'Book a visit or a surgery at the chamber, order food and medicine, or call for an emergency.' 'চেম্বারে ভিজিট বা সার্জারি বুক করুন, খাবার ও ওষুধ অর্ডার করুন, অথবা জরুরি প্রয়োজনে কল করুন।' %}</p>
+            <div class="mt-7 flex flex-wrap gap-3">
+                {% if clinic.booking_open %}<a href="{% url 'book_appointment' %}" class="press h-14 px-7 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold flex items-center justify-center gap-2">{% icon 'book' %}{% t 'Book a visit' 'ভিজিট বুক করুন' %}</a>{% endif %}
+                <a href="tel:{{ clinic.cell_number }}" class="press h-14 px-6 rounded-xl border border-brand-700/40 dark:border-slate-600 bg-white dark:bg-slate-900 font-semibold flex items-center justify-center gap-2">{% icon 'phone' 'w-[18px] h-[18px]' %}{{ clinic.cell_number }}</a>
             </div>
-            <div class="slip-tear"></div>
-            <div class="p-5 sm:p-6">
-                <p class="flex justify-between text-sm text-slate-500 dark:text-slate-400"><span>{% t 'Next free time' 'পরের খালি সময়' %}</span>
-                    <span class="inline-flex items-center gap-2 font-medium {% if is_open_now %}text-brand-700 dark:text-brand-400{% endif %}"><span class="w-2 h-2 rounded-full {% if is_open_now %}bg-brand-600{% else %}bg-slate-400{% endif %}"></span>{% if is_open_now %}{% t 'Open now' 'এখন খোলা' %}{% else %}{% t 'Closed now' 'এখন বন্ধ' %}{% endif %}</span></p>
-                {% if next_slot %}<p class="text-4xl font-semibold text-slate-900 dark:text-white mt-2">{{ next_slot.display }}</p><p class="mt-1 text-slate-600 dark:text-slate-300">{{ next_slot.date|date:"l, j F" }}</p>
-                {% else %}<p class="text-2xl font-semibold text-slate-900 dark:text-white mt-2">{% t 'Please call the clinic' 'ক্লিনিকে কল করুন' %}</p>{% endif %}
-                <a href="tel:{{ clinic.cell_number }}" class="mt-5 h-12 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">{% icon 'phone' 'w-[18px] h-[18px]' %}{{ clinic.cell_number }}</a>
+            <div class="hidden lg:flex items-center gap-7 mt-10 text-brand-600/70 dark:text-brand-500/60" aria-hidden="true">{% paws 9 %}</div>
+        </div>
+        <div class="relative mt-8 lg:mt-0 lg:pt-10">
+            <img src="{% static 'images/doctor.jpg' %}" alt="{{ clinic.doctor_name }}" width="1000" height="1110" fetchpriority="high" class="w-full h-72 sm:h-96 lg:h-[480px] object-cover object-[50%_18%] rounded-t-3xl">
+            <div class="relative -mt-14 mx-4 sm:mx-8 mb-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-[0_8px_24px_rgba(15,23,42,0.12)]">
+                <div class="px-5 py-3.5"><p class="font-semibold text-slate-900 dark:text-white">{{ clinic.doctor_name|default:"Dr. Abdulla Al Mamun Bhuyan" }}</p><p class="text-sm text-slate-500 dark:text-slate-400">{{ clinic.doctor_degrees }}</p></div>
+                <div class="slip-tear"></div>
+                <div class="px-5 py-4"><p class="flex justify-between text-sm text-slate-500 dark:text-slate-400"><span>{% t 'Next free time' 'পরের খালি সময়' %}</span>
+                        <span class="inline-flex items-center gap-2 font-medium {% if is_open_now %}text-brand-700 dark:text-brand-400{% endif %}"><span class="w-2 h-2 rounded-full {% if is_open_now %}bg-brand-600{% else %}bg-slate-400{% endif %}"></span>{% if is_open_now %}{% t 'Open now' 'এখন খোলা' %}{% else %}{% t 'Closed now' 'এখন বন্ধ' %}{% endif %}</span></p>
+                    {% if next_slot %}<p class="mt-1 flex flex-wrap items-baseline gap-x-3"><span class="text-3xl font-semibold text-slate-900 dark:text-white">{{ next_slot.display }}</span><span class="text-slate-600 dark:text-slate-300">{{ next_slot.date|date:"l, j F" }}</span></p>
+                    {% else %}<p class="mt-1 text-xl font-semibold text-slate-900 dark:text-white">{% t 'Please call the clinic' 'ক্লিনিকে কল করুন' %}</p>{% endif %}</div>
             </div>
         </div>
     </div>
 </section>
 
+<nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 lg:mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="{% t 'What you can do here' 'এখানে যা করতে পারবেন' %}">
+    {% if clinic.booking_open %}<a href="{% url 'book_appointment' %}" class="press p-4 sm:p-5 rounded-2xl bg-brand-100 hover:bg-brand-200 dark:bg-brand-950 dark:hover:bg-brand-900 text-brand-900 dark:text-brand-100 flex flex-col gap-6 sm:gap-8">{% icon 'book' 'w-7 h-7' %}<span class="font-semibold sm:text-lg">{% t 'Visit' 'ভিজিট' %}<span class="block mt-0.5 text-sm font-normal">{% t 'Check-up, vaccine, illness' 'চেকআপ, টিকা, অসুখ' %}</span></span></a>{% endif %}
+    {% if clinic.surgery_booking_open %}<a href="{% url 'book_appointment' %}?kind=surgery" class="press p-4 sm:p-5 rounded-2xl bg-blue-100 hover:bg-blue-200 dark:bg-blue-950 dark:hover:bg-blue-900 text-blue-900 dark:text-blue-100 flex flex-col gap-6 sm:gap-8">{% icon 'surgery' 'w-7 h-7' %}<span class="font-semibold sm:text-lg">{% t 'Surgery' 'সার্জারি' %}<span class="block mt-0.5 text-sm font-normal">{% t 'Its own days and hours' 'আলাদা দিন ও সময়' %}</span></span></a>{% endif %}
+    <a href="{% url 'shop_home' %}" class="press p-4 sm:p-5 rounded-2xl bg-orange-100 hover:bg-orange-200 dark:bg-orange-950 dark:hover:bg-orange-900 text-orange-900 dark:text-orange-100 flex flex-col gap-6 sm:gap-8">{% icon 'shop' 'w-7 h-7' %}<span class="font-semibold sm:text-lg">{% t 'Shop' 'শপ' %}<span class="block mt-0.5 text-sm font-normal">{% t 'Food, medicine, toys' 'খাবার, ওষুধ, খেলনা' %}</span></span></a>
+    <a href="{% url 'gallery_list' %}" class="press p-4 sm:p-5 rounded-2xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-950 dark:hover:bg-amber-900 text-amber-900 dark:text-amber-100 flex flex-col gap-6 sm:gap-8">{% icon 'gallery' 'w-7 h-7' %}<span class="font-semibold sm:text-lg">{% t 'Gallery' 'গ্যালারি' %}<span class="block mt-0.5 text-sm font-normal">{% t 'Photos and videos of care' 'চিকিৎসার ছবি ও ভিডিও' %}</span></span></a>
+</nav>
+
 {% if banner_offers %}
-<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
+<section data-rise class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
     {% t 'Offers running now' 'চলমান অফার' as heading %}{% t 'All offers' 'সব অফার' as more %}{% url 'news_list' as link %}
     {% include '_section_head.html' %}
     <div class="flex snap-x overflow-x-auto gap-4 -mx-4 px-4 pb-2 [&>*]:w-[80%] [&>*]:shrink-0 [&>*]:snap-center sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:[&>*]:w-auto sm:grid-cols-3">{% for offer in banner_offers|slice:":3" %}{% include '_offer_card.html' %}{% endfor %}</div>
@@ -40,7 +44,7 @@
 {% endif %}
 
 {% if featured_products %}
-<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
+<section data-rise class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
     {% t 'From the shop' 'শপ থেকে' as heading %}{% t 'Whole shop' 'পুরো শপ' as more %}{% url 'shop_home' as link %}
     {% include '_section_head.html' %}
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">{% for product in featured_products %}{% include 'shop/_product_card.html' %}{% endfor %}</div>
@@ -48,7 +52,7 @@
 {% endif %}
 
 {% if featured_cases %}
-<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
+<section data-rise class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
     {% t 'Surgery and treatment gallery' 'সার্জারি ও চিকিৎসার গ্যালারি' as heading %}{% t 'Whole gallery' 'পুরো গ্যালারি' as more %}{% url 'gallery_list' as link %}
     {% include '_section_head.html' %}
     <div class="flex snap-x overflow-x-auto gap-4 -mx-4 px-4 pb-2 [&>*]:w-[80%] [&>*]:shrink-0 [&>*]:snap-center sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:[&>*]:w-auto sm:grid-cols-3">{% for case in featured_cases %}{% include 'gallery/_card.html' %}{% endfor %}</div>
@@ -56,16 +60,16 @@
 {% endif %}
 
 {% if reviews %}
-<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
+<section data-rise class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
     {% t 'What owners say' 'মালিকরা যা বলেন' as heading %}{% t 'Community' 'কমিউনিটি' as more %}{% url 'community' as link %}
     {% include '_section_head.html' %}
     <div class="flex snap-x overflow-x-auto gap-4 -mx-4 px-4 pb-2 [&>*]:w-[80%] [&>*]:shrink-0 [&>*]:snap-center sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:[&>*]:w-auto items-start sm:grid-cols-3">{% for review in reviews %}{% include 'community/_card.html' %}{% endfor %}</div>
 </section>
 {% endif %}
 
-<section id="doctor-profile" class="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
+<section data-rise id="doctor-profile" class="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
     <div class="grid md:grid-cols-[240px_1fr] rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-        <img src="{% static 'images/doctor.png' %}" alt="{{ clinic.doctor_name }}" class="w-full h-72 md:h-full object-cover object-top bg-slate-100 dark:bg-slate-800">
+        <img src="{% static 'images/doctor.jpg' %}" alt="{{ clinic.doctor_name }}" class="w-full h-72 md:h-full object-cover object-top bg-slate-100 dark:bg-slate-800">
         <div class="p-6 lg:p-10">
             <h2 class="text-2xl font-semibold text-slate-900 dark:text-white">{{ clinic.doctor_name|default:"Dr. Abdulla Al Mamun Bhuyan" }}</h2>
             <p class="mt-1 text-brand-700 dark:text-brand-400 font-medium">{{ clinic.doctor_degrees }}</p>

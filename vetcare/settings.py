@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     'shop',
     'news',
     'community',
+    'inbox',
     'results',
     'api',
     'manage_panel',
@@ -80,7 +81,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
     'EXCEPTION_HANDLER': 'api.errors.handler',
-    'DEFAULT_THROTTLE_RATES': {'login': '10/min', 'submit': '20/hour', 'lookup': '30/min', 'community': '60/min'},
+    'DEFAULT_THROTTLE_RATES': {'login': '10/min', 'submit': '20/hour', 'lookup': '30/min', 'community': '60/min', 'code': '8/hour', 'inbox': '120/min'},
 }
 
 AUTH_USER_MODEL = 'accounts.CustomUser'
@@ -98,6 +99,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'core.middleware.PrivatePages',
 ]
 
 ROOT_URLCONF = 'vetcare.urls'
@@ -118,6 +120,7 @@ TEMPLATES = [
                 'core.context_processors.global_context',
                 'shop.context_processors.cart_context',
                 'accounts.admin_access.template_context',
+                'inbox.context.unread',
             ],
         },
     },
@@ -250,6 +253,8 @@ if not DEBUG:
 
 # YouTube refuses to play embedded videos when the page hides where it came from.
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+# The Google sign-in window must be able to hand its answer back to the page.
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -257,7 +262,13 @@ LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'home'
 
-# Password reset links are sent by email. Without EMAIL_HOST they only print to the console.
+# "Continue with Google". The buttons stay hidden until this is set. It is not a secret.
+GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '').strip()
+
+# Alerts for the clinic, answers for customers and one-time codes go out by email.
+# Without EMAIL_HOST nothing is sent, and code log-in stays hidden.
+EMAIL_TIMEOUT = 15
+EMAIL_IN_BACKGROUND = 'test' not in sys.argv
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '').strip()
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')

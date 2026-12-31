@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 from accounts.admin_access import is_clinic_admin
 from accounts.models import Pet
 from core.models import ClinicInfo
+from core.templatetags.clinic import t
 from shop.models import PaymentMethod
 from shop.pricing import PricingError
 
@@ -103,10 +104,14 @@ def appointment_change_view(request, booking_id, action):
     try:
         if action == 'cancel':
             services.cancel(appointment, request.POST.get('reason', ''))
-            messages.success(request, 'The visit was cancelled.')
-        else:
+            messages.success(request, t('The booking was cancelled.', 'বুকিং বাতিল হয়েছে।'))
+        elif action == 'reschedule':
             services.reschedule(appointment, _day(request.POST.get('date')), request.POST.get('time', ''))
-            messages.success(request, 'The visit was moved. The clinic will confirm the new time.')
+            messages.success(request, t('The clinic will confirm the new time.', 'ক্লিনিক নতুন সময়টি নিশ্চিত করবে।'))
+        else:
+            services.answer_offer(appointment, action == 'accept')
+            messages.success(request, t('The new time is confirmed.', 'নতুন সময় নিশ্চিত হয়েছে।') if action == 'accept' else t(
+                'The clinic knows that time does not suit you.', 'সময়টি আপনার জন্য সুবিধার নয়, ক্লিনিককে জানানো হয়েছে।'))
     except services.BookingError as error:
         messages.error(request, str(error))
     return redirect('/accounts/dashboard/?tab=appointments')

@@ -3,8 +3,7 @@
 {% block title %}{% t 'Offers and news' 'অফার ও নোটিশ' %} | Professor's Vet & Pet Care{% endblock %}
 {% block content %}
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
-    {% include 'gallery/_tabs.html' with tab='offers' %}
-    <h1 class="mt-6 text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'Offers running now' 'চলমান অফার' %}</h1>
+    <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'Offers running now' 'চলমান অফার' %}</h1>
     <div class="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">{% for offer in offers %}{% include '_offer_card.html' %}{% empty %}<p class="text-slate-500 py-6">{% t 'No offer is running right now' 'এখন কোনো অফার চলছে না' %}</p>{% endfor %}</div>
     {% if posts %}
     <h2 class="mt-12 text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white">{% t 'News from the clinic' 'ক্লিনিকের খবর' %}</h2>

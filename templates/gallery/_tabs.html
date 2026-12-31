@@ -1,4 +1,0 @@
-{% load clinic %}<div class="inline-grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-sm w-full sm:w-auto">
-    <a href="{% url 'news_list' %}" class="h-10 px-5 rounded-lg flex items-center justify-center {% if tab == 'offers' %}bg-white dark:bg-slate-950 shadow-sm font-semibold{% else %}text-slate-600 dark:text-slate-300{% endif %}">{% t 'Offers and news' 'অফার ও নোটিশ' %}</a>
-    <a href="{% url 'gallery_list' %}" class="h-10 px-5 rounded-lg flex items-center justify-center {% if tab == 'gallery' %}bg-white dark:bg-slate-950 shadow-sm font-semibold{% else %}text-slate-600 dark:text-slate-300{% endif %}">{% t 'Surgery gallery' 'সার্জারি গ্যালারি' %}</a>
-</div>

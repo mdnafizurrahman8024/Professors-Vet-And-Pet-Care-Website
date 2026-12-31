@@ -7,22 +7,26 @@ from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import ProtectedError, Q
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from accounts.admin_access import is_clinic_admin
 from api.staff import dashboard_numbers
-from accounts.models import Pet
+from accounts.models import CustomUser, Pet
 from appointments import services as booking
 from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service
 from appointments.services import local_now
 from community.models import Review
 from core.models import ClinicInfo, NoticeOffer
 from gallery.models import SurgeryCase, SurgeryCategory
+from inbox.models import Message
+from inbox.services import conversations, mark_read, read_by_clinic, write_to_customer
 from news.models import NewsPost
 from results.numbers import results
+from results.research import write_csv
 from results.views import for_charts
 from shop.models import Category, Order, PaymentMethod, Product
 from shop.pricing import PricingError
@@ -250,7 +254,9 @@ def visits(request):
     scope = request.GET.get('scope', 'upcoming')
     today = local_now().date()
     items = Appointment.objects.all()
-    if scope == 'today':
+    if scope == 'request':
+        items = items.filter(status='PENDING', appointment_date__gte=today).order_by('created_at')
+    elif scope == 'today':
         items = items.filter(appointment_date=today).order_by('appointment_time')
     elif scope == 'upcoming':
         items = items.filter(appointment_date__gte=today, status__in=Appointment.ACTIVE_STATUSES).order_by(
@@ -268,7 +274,7 @@ def visits(request):
                              | Q(owner_phone__icontains=query) | Q(pet_name__icontains=query))
     return render(request, 'manage/visits.html', {
         'active': 'visits', 'page': Paginator(items, 30).get_page(request.GET.get('page')), 'query': query,
-        'scope': scope, 'filters': [('upcoming', 'Upcoming'), ('today', 'Today'), ('surgery', 'Surgeries'),
+        'scope': scope, 'filters': [('upcoming', 'Upcoming'), ('request', 'Waiting for an answer'), ('today', 'Today'), ('surgery', 'Surgeries'),
                                     ('payment', 'Payment to check'), ('nodisease', 'Disease not filled'),
                                     ('all', 'All')]})
 
@@ -287,9 +293,11 @@ def visit_form(request, pk=None):
             messages.error(request, str(error))
             visit = get_object_or_404(Appointment, pk=pk) if pk else None
     elif visit:
-        values = {key: getattr(visit, key) or '' for key in (*booking._STAFF_TEXT, 'status', 'payment_status', 'duration_minutes')}
+        values = {key: getattr(visit, key) or '' for key in (*booking._STAFF_TEXT, 'status', 'payment_status', 'duration_minutes',
+                                                          *booking._STAFF_CHOICES, 'weight_kg', 'temperature_c')}
         values |= {'date': visit.appointment_date.isoformat(), 'time': f'{visit.appointment_time:%H:%M}',
-                   'fee': f'{visit.consultation_fee:.0f}'}
+                   'fee': f'{visit.consultation_fee:.0f}',
+                   'follow_up_date': visit.follow_up_date.isoformat() if visit.follow_up_date else ''}
     else:
         now = local_now()
         values = {'date': now.date().isoformat(), 'time': f'{now:%H:%M}', 'status': 'COMPLETED', 'payment_status': 'PAID',
@@ -298,10 +306,70 @@ def visit_form(request, pk=None):
     return render(request, 'manage/visit.html', {
         'active': 'visits', 'visit': visit, 'v': values, 'INPUT': forms.INPUT, 'services': services,
         'service_names': [x.name for x in services], 'species': Pet.SPECIES_CHOICES,
-        'diagnoses': booking.diagnosis_choices(), 'clash': booking.overlapping(visit) if visit else [],
+        'genders': Appointment.GENDER_CHOICES, 'vaccinations': Appointment.VACCINATED_CHOICES,
+        'outcomes': Appointment.OUTCOME_CHOICES, 'diagnoses': booking.diagnosis_choices(), 'clash': booking.overlapping(visit) if visit else [],
         'slip_url': slip_url(visit) if visit else '',
         'events': visit.payment_events.select_related('staff') if visit else [],
         'statuses': Appointment.STATUS_CHOICES, 'payment_statuses': Appointment.PAYMENT_STATUS_CHOICES})
+
+
+@staff_only
+@require_POST
+def visit_answer(request, pk):
+    """Accept a request, offer another time, or refuse it. The owner is told at once."""
+    done = {'accept': 'Accepted. The owner was told.', 'offer': 'The other time was sent to the owner.',
+            'refuse': 'Refused. The owner was told.'}
+    action = request.POST.get('action', '')
+    try:
+        day = parse_date(request.POST.get('date', ''))
+    except ValueError:
+        day = None
+    try:
+        visit = booking.answer_request(pk, action, day=day, time_text=request.POST.get('time', ''),
+                                       note=request.POST.get('note', ''))
+        warning = booking.offer_warning(visit)
+        messages.success(request, warning or done[action])
+        if not visit.user_id and not visit.owner_email:
+            messages.error(request, 'This person has no account or email. Please call them.')
+    except booking.BookingError as error:
+        messages.error(request, str(error))
+    return redirect('manage_visit', pk=pk)
+
+
+@staff_only
+def inbox(request):
+    if request.method == 'POST':
+        pk = request.POST.get('id', '')
+        alerts = Message.objects.unread_by_clinic().filter(automatic=True)
+        mark_read(alerts.filter(pk=pk) if pk.isdigit() else alerts)
+        return redirect('manage_inbox')
+    query = request.GET.get('q', '')
+    return render(request, 'manage/inbox.html', {
+        'active': 'messages', 'talks': conversations(query), 'query': query,
+        'alerts': Message.objects.filter(to_clinic=True, automatic=True).select_related('visit', 'order', 'user')[:60]})
+
+
+@staff_only
+def talk(request, user_id):
+    person = get_object_or_404(CustomUser, pk=user_id)
+    if request.method == 'POST':
+        try:
+            write_to_customer(person, request.POST.get('text'), request.user)
+        except PricingError as error:
+            messages.error(request, str(error))
+        return redirect('manage_talk', user_id=user_id)
+    lines = list(Message.objects.for_customer(person).select_related('visit', 'order')[:200])[::-1]
+    page = render(request, 'manage/talk.html', {'active': 'messages', 'person': person, 'lines': lines, 'INPUT': forms.INPUT})
+    read_by_clinic(person)
+    return page
+
+
+@staff_only
+def research_file(request):
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="treatments-{local_now():%Y-%m-%d}.csv"'
+    write_csv(response)
+    return response
 
 
 @staff_only

@@ -1,95 +1,16 @@
-{% extends 'base.html' %}
-{% load i18n %}
-{% load static clinic %}
-
-{% block title %}Create Account | Professor's Vet & Pet Care{% endblock %}
-
-{% block content %}
-<div class="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-lg w-full space-y-8 bg-white dark:bg-slate-900 p-8 sm:p-10 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        
-        <!-- Header -->
-        <div class="text-center">
-            <div class="mx-auto w-14 h-14 rounded-2xl bg-brand-500/10 flex items-center justify-center text-brand-600 dark:text-brand-400 text-2xl mb-4">
-                <i class="fa-solid fa-user-plus"></i>
-            </div>
-            <h2 class="text-2xl font-semibold text-slate-900 dark:text-white">
-                {% t 'Open an account' 'একাউন্ট খুলুন' %}
-            </h2>
-            <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                {% t 'Keep your bookings, orders and pets in one place' 'বুকিং, অর্ডার ও প্রাণীর তথ্য এক জায়গায় রাখুন' %}
-            </p>
-        </div>
-
-        <!-- Form -->
-        <form class="mt-8 space-y-4" method="POST" action="{% url 'register' %}">
-            {% csrf_token %}
-
-            <div>
-                <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Full name' 'পুরো নাম' %}</label>
-                {{ form.full_name }}
-                {% if form.full_name.errors %}
-                    <p class="text-sm text-rose-500 mt-1">{{ form.full_name.errors.0 }}</p>
-                {% endif %}
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Email' 'ইমেইল' %}</label>
-                    {{ form.email }}
-                    {% if form.email.errors %}
-                        <p class="text-sm text-rose-500 mt-1">{{ form.email.errors.0 }}</p>
-                    {% endif %}
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Phone' 'ফোন' %}</label>
-                    {{ form.phone }}
-                    {% if form.phone.errors %}
-                        <p class="text-sm text-rose-500 mt-1">{{ form.phone.errors.0 }}</p>
-                    {% endif %}
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Password' 'পাসওয়ার্ড' %}</label>
-                    {{ form.password }}
-                    {% if form.password.errors %}
-                        <p class="text-sm text-rose-500 mt-1">{{ form.password.errors.0 }}</p>
-                    {% endif %}
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Password again' 'আবার পাসওয়ার্ড' %}</label>
-                    {{ form.confirm_password }}
-                    {% if form.confirm_password.errors %}
-                        <p class="text-sm text-rose-500 mt-1">{{ form.confirm_password.errors.0 }}</p>
-                    {% endif %}
-                </div>
-            </div>
-
-            <!-- Perks Checklist -->
-            <div class="p-4 rounded-2xl bg-brand-50/50 dark:bg-slate-800/60 border border-brand-100 dark:border-slate-800 space-y-1.5 text-sm text-slate-600 dark:text-slate-400">
-                <p class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> {% t 'Save the details of all your pets' 'আপনার সব প্রাণীর তথ্য রাখুন' %}</p>
-                <p class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> {% t 'See, move or cancel your bookings' 'বুকিং দেখুন, সময় বদলান বা বাতিল করুন' %}</p>
-                <p class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> {% t 'See where your orders are' 'অর্ডার কোথায় আছে দেখুন' %}</p>
-            </div>
-
-            <!-- Submit Button -->
-            <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md transition-colors">
-                {% t 'Open account' 'একাউন্ট খুলুন' %}
-            </button>
-        </form>
-
-        <!-- Login Link -->
-        <div class="text-center pt-4 border-t border-slate-100 dark:border-slate-800">
-            <p class="text-sm text-slate-500 dark:text-slate-400">
-                {% t 'Have an account?' 'একাউন্ট আছে?' %} 
-                <a href="{% url 'login' %}" class="font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 ml-1">
-                    {% t 'Log in' 'লগ ইন' %}
-                </a>
-            </p>
-        </div>
-
-    </div>
-</div>
+{% extends 'accounts/_frame.html' %}
+{% load clinic %}
+{% block title %}{% t 'Create an account' 'নতুন অ্যাকাউন্ট' %} | Professor's Vet & Pet Care{% endblock %}
+{% block panel %}
+<h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'Create an account' 'নতুন অ্যাকাউন্ট খুলুন' %}</h1>
+<form class="mt-6 space-y-4 text-sm" method="post" enctype="multipart/form-data" action="{% url 'register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% csrf_token %}
+    <div>{% include 'accounts/_photo.html' with field=form.avatar %}</div>
+    {% t 'Your name' 'আপনার নাম' as l_name %}{% t 'Email' 'ইমেইল' as l_email %}{% t 'Phone' 'ফোন' as l_phone %}{% t 'Password' 'পাসওয়ার্ড' as l_password %}{% t 'Password again' 'আবার পাসওয়ার্ড' as l_again %}
+    {% include 'accounts/_field.html' with field=form.full_name label_text=l_name type='text' auto='name' %}
+    <div class="grid sm:grid-cols-2 gap-4">{% include 'accounts/_field.html' with field=form.email label_text=l_email type='email' auto='email' %}{% include 'accounts/_field.html' with field=form.phone label_text=l_phone type='tel' auto='tel' %}
+    {% include 'accounts/_field.html' with field=form.password label_text=l_password type='password' auto='new-password' %}{% include 'accounts/_field.html' with field=form.confirm_password label_text=l_again type='password' auto='new-password' %}</div>
+    <button class="press w-full h-12 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-base font-semibold">{% t 'Create account' 'অ্যাকাউন্ট খুলুন' %}</button>
+</form>
+{% include 'accounts/_google.html' %}
+<p class="mt-6 pt-6 border-t border-slate-200 dark:border-slate-800">{% t 'Have an account?' 'অ্যাকাউন্ট আছে?' %} <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="font-semibold text-brand-700 dark:text-brand-400 hover:underline">{% t 'Log in' 'লগ ইন' %}</a></p>
 {% endblock %}

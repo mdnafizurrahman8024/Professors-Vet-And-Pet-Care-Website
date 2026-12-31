@@ -52,6 +52,18 @@ class CustomUser(AbstractUser):
         return self.get_full_name() or self.email or self.phone or self.username
 
 
+class EmailCode(models.Model):
+    """A one-time code sent by email. Only a digest is stored, never the code."""
+    PURPOSES = [('LOGIN', 'Log in'), ('RESET', 'New password'), ('VERIFY', 'Confirm email')]
+
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='email_codes')
+    purpose = models.CharField(max_length=10, choices=PURPOSES)
+    digest = models.CharField(max_length=64)
+    tries = models.PositiveSmallIntegerField(default=0)
+    used = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
 class Pet(models.Model):
     SPECIES_CHOICES = [
         ('Dog', 'Dog (কুকুর)'),

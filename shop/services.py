@@ -8,10 +8,17 @@ from django.db.models import F
 from PIL import Image
 
 from appointments.models import Appointment
+from inbox.services import tell_clinic, tell_customer
 
 from .models import Order, OrderItem, PaymentMethod, Product
 from .pricing import PricingError, build_quote
 
+_ORDER_NEWS = {
+    'CONFIRMED': ('is confirmed', 'নিশ্চিত হয়েছে'),
+    'SHIPPED': ('is on its way', 'পাঠানো হয়েছে'),
+    'DELIVERED': ('was delivered', 'পৌঁছে দেওয়া হয়েছে'),
+    'CANCELLED': ('was cancelled', 'বাতিল হয়েছে'),
+}
 _TRX = re.compile(r'^[A-Z0-9-]{6,40}$')
 
 
@@ -98,6 +105,12 @@ def place_order(*, items, customer, payment_method, transaction_id='', coupon_co
             order=order, product=line['product'], product_name=line['product'].name,
             price=line['price'], quantity=line['quantity'], total_price=line['total'])
         Product.objects.filter(pk=line['product'].pk).update(stock_quantity=F('stock_quantity') - line['quantity'])
+    waiting = f'\n{method} payment to check: {trx}' if payment_status == 'SUBMITTED' else ''
+    tell_clinic('ORDER', f'New order {order.order_number}: ৳{order.total_amount:.0f}\n'
+                f'{order.full_name}, {order.phone}, {order.city}{waiting}', order=order)
+    if user:
+        tell_customer('ORDER', f'We received your order {order.order_number}, ৳{order.total_amount:.0f}.',
+                      f'আপনার অর্ডার {order.order_number} পেয়েছি, ৳{order.total_amount:.0f}।', order=order, email=False)
     return order
 
 
@@ -154,6 +167,9 @@ def set_order_status(order, status):
             Product.objects.filter(pk=item.product_id).update(stock_quantity=F('stock_quantity') + item.quantity)
     order.status = status
     order.save(update_fields=['status', 'updated_at'])
+    if status in _ORDER_NEWS:
+        english, bengali = _ORDER_NEWS[status]
+        tell_customer('ORDER', f'Order {order.order_number} {english}.', f'অর্ডার {order.order_number} {bengali}।', order=order)
     return order
 
 
@@ -166,4 +182,8 @@ def resubmit_payment(target, method_code, transaction_id, proof=None):
     if isinstance(target, Order) and proof:
         target.payment_proof = check_upload(proof)
     target.save()
+    if status == 'SUBMITTED':
+        is_order = isinstance(target, Order)
+        tell_clinic('PAYMENT', f'{method} payment to check for {target.order_number if is_order else target.booking_id}\nTrxID {trx}',
+                    **{'order' if is_order else 'visit': target})
     return target

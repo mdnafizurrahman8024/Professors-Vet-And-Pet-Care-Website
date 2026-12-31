@@ -10,7 +10,7 @@ def global_context(request):
     live = list(NoticeOffer.objects.live())
     return {
         'LANGS': [('en', 'English'), ('bn', 'বাংলা')], 'is_bangla': bangla(),
-        'nav_section': {'': 'home', 'appointments': 'book', 'shop': 'shop', 'gallery': 'gallery', 'news': 'gallery',
+        'nav_section': {'': 'home', 'appointments': 'book', 'shop': 'shop', 'gallery': 'gallery', 'news': 'offers', 'messages': 'messages',
                         'community': 'community'}.get(first, ''),
         'clinic': ClinicInfo.current(),
         'marquee_notices': [n for n in live if n.is_marquee],

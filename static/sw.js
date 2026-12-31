@@ -1,4 +1,4 @@
-const CACHE_NAME = 'professors-vet-care-v2';
+const CACHE_NAME = 'professors-vet-care-v3';
 const APP_SHELL = ['/', '/static/manifest.json', '/static/images/logo.png'];
 
 self.addEventListener('install', (event) => {
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(event.request.url);
     const isStatic = url.origin === self.location.origin && url.pathname.startsWith('/static/');
     const isPublicPage = event.request.mode === 'navigate'
-        && !/^\/(manage|admin|accounts|api|media|shop\/(cart|checkout|order)|appointments)\//.test(url.pathname);
+        && !/^\/(manage|admin|accounts|api|media|shop\/(cart|checkout|order)|appointments|community)\//.test(url.pathname);
     if (!isStatic && !isPublicPage) {
         return;
     }

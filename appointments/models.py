@@ -1,7 +1,33 @@
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.conf import settings
 import uuid
 import datetime
+
+KIND_CHOICES = [('VISIT', 'Visit (সাধারণ ভিজিট)'), ('SURGERY', 'Surgery (সার্জারি)')]
+
+
+class Service(models.Model):
+    """Something people can book. Surgery has its own hours and takes much longer than a visit."""
+    name = models.CharField(max_length=100, unique=True)
+    name_bn = models.CharField(max_length=100, blank=True)
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, default='VISIT')
+    note = models.CharField(max_length=255, blank=True, help_text='Shown when someone picks it, such as "No food for 8 hours before"')
+    minutes = models.PositiveIntegerField(null=True, blank=True, validators=[MinValueValidator(5), MaxValueValidator(720)])
+    fee = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['-kind', 'sort_order', 'name']
+
+    @property
+    def label(self):
+        return f'{self.name} ({self.name_bn})' if self.name_bn else self.name
+
+    def __str__(self):
+        return self.name
+
 
 class DoctorSchedule(models.Model):
     DAY_CHOICES = [
@@ -14,7 +40,8 @@ class DoctorSchedule(models.Model):
         (4, 'Friday (শুক্রবার)'),
     ]
 
-    day_of_week = models.IntegerField(choices=DAY_CHOICES, unique=True)
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, default='VISIT')
+    day_of_week = models.IntegerField(choices=DAY_CHOICES)
     is_available = models.BooleanField(default=True)
     start_time = models.TimeField(default="16:00")
     end_time = models.TimeField(default="21:30")
@@ -23,7 +50,8 @@ class DoctorSchedule(models.Model):
     notes = models.CharField(max_length=255, blank=True, default="Standard Chamber Hours")
 
     class Meta:
-        ordering = ['day_of_week']
+        ordering = ['-kind', 'day_of_week']
+        constraints = [models.UniqueConstraint(fields=['kind', 'day_of_week'], name='one_schedule_per_day')]
 
     def __str__(self):
         day_name = dict(self.DAY_CHOICES).get(self.day_of_week, str(self.day_of_week))
@@ -61,16 +89,7 @@ class Appointment(models.Model):
         ('CANCELLED', 'Cancelled (বাতিল)'),
     ]
 
-    SERVICE_CHOICES = [
-        ('General Health Checkup', 'General Health Checkup (সাধারণ স্বাস্থ্য পরীক্ষা)'),
-        ('Vaccination & Deworming', 'Vaccination & Deworming (টিকা ও কৃমিনাশক)'),
-        ('Minor/Major Surgery Consultation', 'Minor/Major Surgery Consultation (সার্জারি পরামর্শ)'),
-        ('Orthopedic & Bone Treatment', 'Orthopedic & Fracture Care (অর্থোপেডিক ও হাড় চিকিৎসা)'),
-        ('Dental & Oral Hygiene', 'Dental & Oral Hygiene (দাঁতের চিকিৎসা)'),
-        ('Emergency & Trauma Care', 'Emergency & Trauma Care (জরুরী ট্রমা কেয়ার)'),
-        ('Skin & Dermatology Care', 'Skin & Allergy Care (চর্মরোগ ও অ্যালার্জি)'),
-        ('Ultrasound & Diagnostic Followup', 'Diagnostic Followup (ডায়াগনস্টিক রিপোর্ট মূল্যায়ন)'),
-    ]
+    SOURCE_CHOICES = [('WEB', 'Website'), ('APP', 'App'), ('CLINIC', 'At the clinic')]
 
     booking_id = models.CharField(max_length=20, unique=True, editable=False)
     user = models.ForeignKey(
@@ -88,9 +107,9 @@ class Appointment(models.Model):
         related_name='appointments'
     )
     
-    # Patient & Owner details
-    owner_name = models.CharField(max_length=150)
-    owner_phone = models.CharField(max_length=20)
+    # Patient & Owner details. Everything about the owner is optional.
+    owner_name = models.CharField(max_length=150, blank=True, default='')
+    owner_phone = models.CharField(max_length=20, blank=True, default='')
     owner_email = models.EmailField(blank=True, null=True)
     owner_address = models.CharField(max_length=255, blank=True, null=True)
     
@@ -99,12 +118,15 @@ class Appointment(models.Model):
     pet_breed = models.CharField(max_length=100, blank=True, null=True)
     pet_age = models.CharField(max_length=50, blank=True, null=True)
     
-    service_type = models.CharField(max_length=150, choices=SERVICE_CHOICES)
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, default='VISIT')
+    service_type = models.CharField(max_length=150)
+    duration_minutes = models.PositiveIntegerField(default=20)
     appointment_date = models.DateField()
     appointment_time = models.TimeField()
     symptoms = models.TextField(help_text="Describe symptoms or reasons for visit")
     
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    diagnosis = models.CharField(max_length=120, blank=True, default='', help_text='Disease or problem found')
     doctor_advice = models.TextField(blank=True, null=True)
     prescribed_medicines = models.TextField(blank=True, null=True)
     is_paid = models.BooleanField(default=False)
@@ -113,7 +135,7 @@ class Appointment(models.Model):
     payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='UNPAID')
     transaction_id = models.CharField(max_length=100, blank=True, default='')
     cancel_reason = models.CharField(max_length=255, blank=True, default='')
-    source = models.CharField(max_length=10, default='WEB', editable=False)
+    source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default='WEB', editable=False)
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -133,10 +155,17 @@ class Appointment(models.Model):
         super().save(*args, **kwargs)
 
     @property
+    def starts(self):
+        return datetime.datetime.combine(self.appointment_date, self.appointment_time)
+
+    @property
+    def ends(self):
+        return self.starts + datetime.timedelta(minutes=self.duration_minutes)
+
+    @property
     def can_change(self):
         from django.utils import timezone
-        starts = datetime.datetime.combine(self.appointment_date, self.appointment_time)
-        return self.status in ('PENDING', 'CONFIRMED') and starts > timezone.localtime().replace(tzinfo=None)
+        return self.status in ('PENDING', 'CONFIRMED') and self.starts > timezone.localtime().replace(tzinfo=None)
 
     def __str__(self):
         return f"[{self.booking_id}] {self.pet_name} ({self.owner_name}) - {self.appointment_date} {self.appointment_time.strftime('%I:%M %p')}"

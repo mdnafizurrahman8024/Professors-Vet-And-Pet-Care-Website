@@ -9,18 +9,21 @@ from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 
 from accounts.admin_access import IsClinicAdmin
-from appointments.models import Appointment, ClosedDate, DoctorSchedule
+from appointments import services as booking
+from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service
 from appointments.services import local_now
+from community.models import Review
 from core.models import ClinicInfo, NoticeOffer
-from gallery.models import SurgeryCase
+from gallery.models import SurgeryCase, SurgeryCategory
 from news.models import NewsPost
+from results.numbers import results as clinic_results
 from shop.models import Category, Order, PaymentMethod, Product
-from shop.pricing import PricingError
 from shop import payments
 from shop.payments import set_payment
-from shop.services import set_order_status
+from shop.services import counter_sale, set_order_status
 
 from . import serializers as s
+from .public import _items
 
 
 def dashboard_numbers():
@@ -33,6 +36,10 @@ def dashboard_numbers():
         'orders_pending': Order.objects.filter(status='PENDING').count(),
         'payments_to_check': money['to_check_count'],
         'refund_due': money['refund_due_count'],
+        'surgeries_upcoming': Appointment.objects.filter(
+            kind='SURGERY', appointment_date__gte=today, status__in=Appointment.ACTIVE_STATUSES).count(),
+        'reviews_pending': Review.objects.filter(status='PENDING').count(),
+        'out_of_stock': Product.objects.filter(is_active=True, stock_quantity=0).count(),
         'low_stock': Product.objects.filter(is_active=True, stock_quantity__lte=5).count(),
         'offers_live': NoticeOffer.objects.live().filter(
             Q(discount_percentage__gt=0) | Q(discount_amount__gt=0) | Q(offer_price__gt=0)).count(),
@@ -55,7 +62,7 @@ class StaffViewSet(viewsets.ModelViewSet):
         try:
             return super().destroy(request, *args, **kwargs)
         except ProtectedError:
-            return Response({'message': 'This is still used by products. Move or delete them first.'}, status=400)
+            return Response({'message': 'This is still in use. Move or delete what uses it first.'}, status=400)
 
 
 class ProductViewSet(StaffViewSet):
@@ -81,6 +88,27 @@ class NewsViewSet(StaffViewSet):
 class CaseViewSet(StaffViewSet):
     queryset = SurgeryCase.objects.select_related('category')
     serializer_class = s.CaseSerializer
+
+
+class CaseCategoryViewSet(StaffViewSet):
+    queryset = SurgeryCategory.objects.all()
+    serializer_class = s.CaseCategorySerializer
+
+
+class ServiceViewSet(StaffViewSet):
+    queryset = Service.objects.all()
+    serializer_class = s.ServiceSerializer
+
+
+class ReviewViewSet(mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin,
+                    viewsets.GenericViewSet):
+    permission_classes = [IsClinicAdmin]
+    serializer_class = s.StaffReviewSerializer
+
+    def get_queryset(self):
+        reviews = Review.objects.for_reader(None)
+        status = self.request.query_params.get('status')
+        return reviews.filter(status=status) if status else reviews
 
 
 class PaymentMethodViewSet(StaffViewSet):
@@ -138,6 +166,14 @@ class OrderViewSet(viewsets.ReadOnlyModelViewSet):
         order.save(update_fields=['payment_status', 'staff_note', 'updated_at'])
         return Response(s.StaffOrderSerializer(order).data)
 
+    @action(detail=False, methods=['post'])
+    def counter(self, request):
+        """A sale at the clinic desk."""
+        data = request.data
+        order = counter_sale(items=_items(data.get('items')), staff=request.user, discount=data.get('discount') or 0,
+                             customer=str(data.get('full_name') or ''), phone=str(data.get('phone') or ''))
+        return Response(s.StaffOrderSerializer(order).data, status=201)
+
     @action(detail=True, methods=['get'], url_path='file/(?P<kind>prescription|proof)')
     def file(self, request, pk=None, kind=None):
         order = get_object_or_404(Order, pk=pk)
@@ -160,24 +196,34 @@ class AppointmentViewSet(viewsets.ReadOnlyModelViewSet):
         if scope == 'upcoming':
             return visits.filter(appointment_date__gte=today, status__in=Appointment.ACTIVE_STATUSES).order_by(
                 'appointment_date', 'appointment_time')
+        if scope == 'surgery':
+            return visits.filter(kind='SURGERY', appointment_date__gte=today,
+                                 status__in=Appointment.ACTIVE_STATUSES).order_by('appointment_date', 'appointment_time')
         if scope == 'payment':
             return visits.filter(payment_status='SUBMITTED').exclude(status='CANCELLED')
         return visits[:200] if self.action == 'list' else visits
 
+    def create(self, request):
+        """Add a patient who came to the clinic."""
+        visit = booking.staff_save(request.data, request.user)
+        return Response({**s.AppointmentSerializer(visit).data, 'warning': booking.overlap_warning(visit)}, status=201)
+
     @action(detail=True, methods=['post'])
     def manage(self, request, pk=None):
-        visit = get_object_or_404(Appointment, pk=pk)
-        if request.data.get('status'):
-            if request.data['status'] not in dict(Appointment.STATUS_CHOICES):
-                raise PricingError('Unknown visit status.')
-            visit.status = request.data['status']
-        if request.data.get('payment_status'):
-            set_payment(visit, request.data['payment_status'], request.user)
-        for key in ('doctor_advice', 'prescribed_medicines', 'cancel_reason'):
-            if key in request.data:
-                setattr(visit, key, str(request.data[key])[:255 if key == 'cancel_reason' else 5000])
-        visit.save()
-        return Response(s.AppointmentSerializer(visit).data)
+        visit = booking.staff_save(request.data, request.user, get_object_or_404(Appointment, pk=pk))
+        return Response({**s.AppointmentSerializer(visit).data, 'warning': booking.overlap_warning(visit)})
+
+
+@api_view(['GET'])
+@permission_classes([IsClinicAdmin])
+def results(request):
+    return Response(clinic_results(str(request.query_params.get('month', '')), private=True))
+
+
+@api_view(['GET'])
+@permission_classes([IsClinicAdmin])
+def diagnoses(request):
+    return Response(booking.diagnosis_choices())
 
 
 @api_view(['GET', 'PATCH'])

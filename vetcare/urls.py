@@ -4,6 +4,7 @@ from django.conf import settings
 from django.views.static import serve
 
 from accounts.admin_access import is_clinic_admin
+from results.views import results_page
 from shop.slips import payment_slip
 
 # Customize Django Admin Header and Title for Professor's Vet Care
@@ -21,6 +22,8 @@ urlpatterns = [
     path('gallery/', include('gallery.urls')),
     path('shop/', include('shop.urls')),
     path('news/', include('news.urls')),
+    path('community/', include('community.urls')),
+    path('results/', results_page, name='results'),
     path('slip/<str:token>/', payment_slip, name='payment_slip'),
     path('manage/', include('manage_panel.urls')),
     path('api/v1/', include('api.urls')),

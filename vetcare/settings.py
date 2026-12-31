@@ -4,6 +4,7 @@ Django Production-Ready Settings for Professor's Vet & Pet Care
 
 from pathlib import Path
 import os
+import sys
 import dj_database_url
 from dotenv import load_dotenv
 
@@ -68,6 +69,8 @@ INSTALLED_APPS = [
     'gallery',
     'shop',
     'news',
+    'community',
+    'results',
     'api',
     'manage_panel',
 ]
@@ -77,10 +80,13 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
     'EXCEPTION_HANDLER': 'api.errors.handler',
-    'DEFAULT_THROTTLE_RATES': {'login': '10/min', 'submit': '20/hour', 'lookup': '30/min'},
+    'DEFAULT_THROTTLE_RATES': {'login': '10/min', 'submit': '20/hour', 'lookup': '30/min', 'community': '60/min'},
 }
 
 AUTH_USER_MODEL = 'accounts.CustomUser'
+
+if 'test' in sys.argv:  # slow password hashing would only slow the tests down
+    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

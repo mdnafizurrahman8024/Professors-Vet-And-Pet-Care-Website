@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load i18n %}
-{% load static %}
+{% load static clinic %}
 
 {% block title %}{{ product.name }} | Professor's Vet Care Store{% endblock %}
 
@@ -9,10 +9,10 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         
         <!-- Breadcrumb -->
-        <nav class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-8 font-medium">
-            <a href="{% url 'home' %}" class="hover:text-brand-600">Home</a>
+        <nav class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 mb-8 font-medium">
+            <a href="{% url 'home' %}" class="hover:text-brand-600">{% t 'Home' 'হোম' %}</a>
             <span>/</span>
-            <a href="{% url 'shop_home' %}" class="hover:text-brand-600">Pet Store</a>
+            <a href="{% url 'shop_home' %}" class="hover:text-brand-600">{% t 'Shop' 'শপ' %}</a>
             <span>/</span>
             <a href="{% url 'shop_home' %}?category={{ product.category.slug }}" class="hover:text-brand-600">{{ product.category.name }}</a>
             <span>/</span>
@@ -22,25 +22,12 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             
             <!-- Left 6 cols: Product Image & Badges -->
-            <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-3xl p-8 border border-slate-200 dark:border-slate-800 shadow-sm relative">
+            <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl p-8 border border-slate-200 dark:border-slate-800 shadow-sm relative">
                 
                 <div class="absolute top-4 left-4 flex flex-wrap gap-2 z-10">
-                    {% if product.stock_quantity == 0 %}
-                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-600 text-white shadow-xs">
-                            Out of Stock
-                        </span>
-                    {% elif product.stock_quantity <= 5 %}
-                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500 text-slate-900 shadow-xs">
-                            Only {{ product.stock_quantity }} Left in Clinic!
-                        </span>
-                    {% else %}
-                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-xs">
-                            In Stock ({{ product.stock_quantity }} Available)
-                        </span>
-                    {% endif %}
-
+                    <span class="px-3 py-1 rounded-lg text-sm font-semibold {% if product.stock_quantity == 0 %}bg-rose-700 text-white{% elif product.stock_quantity <= 5 %}bg-amber-100 text-amber-900{% else %}bg-brand-50 text-brand-800{% endif %}" data-stock="{{ product.id }}" data-count="{{ product.stock_quantity }}">{% if product.stock_quantity == 0 %}{% t 'Out of stock' 'স্টক শেষ' %}{% elif product.stock_quantity <= 5 %}{% t 'Only' 'মাত্র' %} {{ product.stock_quantity }} {% t 'left' 'টি বাকি' %}{% else %}{{ product.stock_quantity }} {% t 'in stock' 'টি আছে' %}{% endif %}</span>
                     {% if product.has_discount %}
-                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-500 text-white shadow-xs">
+                        <span class="px-3 py-1 rounded-full text-sm font-semibold bg-rose-500 text-white shadow-xs">
                             -{{ product.discount_percentage }}% OFF
                         </span>
                     {% endif %}
@@ -52,41 +39,41 @@
                     {% else %}
                         <div class="text-center text-slate-300 dark:text-slate-700">
                             <i class="fa-solid fa-box-open text-7xl mb-2"></i>
-                            <p class="text-xs font-semibold">Genuine Clinic Product</p>
+                            <p class="text-sm font-semibold">{% t 'No photo yet' 'ছবি নেই' %}</p>
                         </div>
                     {% endif %}
                 </div>
 
-                <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-sm text-slate-500 dark:text-slate-400">
                     <span class="font-mono">SKU: {{ product.sku }}</span>
-                    <span>Target Pet: <strong class="text-slate-800 dark:text-slate-200">{{ product.get_target_pet_display }}</strong></span>
+                    <span>{% t 'For' 'যার জন্য' %}: <strong class="text-slate-800 dark:text-slate-200">{{ product.get_target_pet_display|label }}</strong></span>
                 </div>
             </div>
 
             <!-- Right 6 cols: Pricing, Details, Add-to-cart -->
             <div class="lg:col-span-6 space-y-6">
                 <div>
-                    <span class="text-xs font-bold text-brand-600 dark:text-brand-400">
+                    <span class="text-sm font-semibold text-brand-600 dark:text-brand-400">
                         {{ product.category.name }}
                     </span>
-                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1 leading-tight">
+                    <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white mt-1 leading-tight">
                         {{ product.name }}
                     </h1>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        Manufacturer: <strong>{{ product.manufacturer }}</strong>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                        {% t 'Made by' 'প্রস্তুতকারক' %}: <strong>{{ product.manufacturer }}</strong>
                     </p>
                 </div>
 
                 <!-- Price Box -->
                 <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-baseline gap-3">
-                    <span class="text-3xl font-bold text-brand-600 dark:text-brand-400">
+                    <span class="text-3xl font-semibold text-brand-600 dark:text-brand-400">
                         ৳{{ product.current_price|floatformat:0 }}
                     </span>
                     {% if product.has_discount %}
                         <span class="text-sm text-slate-400 line-through">
                             ৳{{ product.price|floatformat:0 }}
                         </span>
-                        <span class="text-xs font-bold text-rose-500">
+                        <span class="text-sm font-semibold text-rose-500">
                             Save ৳{{ product.savings|floatformat:0 }}
                         </span>
                     {% endif %}
@@ -99,18 +86,18 @@
                 {% if product.is_prescription_required %}
                     <div class="p-4 rounded-2xl bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-900 flex items-start gap-3">
                         <i class="fa-solid fa-file-prescription text-purple-600 text-xl mt-0.5"></i>
-                        <div class="text-xs text-purple-900 dark:text-purple-200">
-                            <p class="font-bold">Prescription Required (প্রেসক্রিপশন আবশ্যক)</p>
+                        <div class="text-sm text-purple-900 dark:text-purple-200">
+                            <p class="font-semibold">{% t 'Needs a prescription' 'প্রেসক্রিপশন লাগবে' %}</p>
                             <p class="mt-0.5 leading-relaxed text-purple-700 dark:text-purple-300">
-                                This veterinary pharmaceutical drug requires an upload of a prescription during checkout.
+                                {% t 'Add a photo of the prescription when you order' 'অর্ডারের সময় প্রেসক্রিপশনের ছবি দিন' %}
                             </p>
                         </div>
                     </div>
                 {% endif %}
 
                 <!-- Description -->
-                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-2">
-                    <h4 class="font-bold text-slate-900 dark:text-white text-xs">Product Details & Usage:</h4>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-sm text-slate-600 dark:text-slate-300 space-y-2">
+                    <h4 class="font-semibold text-slate-900 dark:text-white text-sm">{% t 'Details and use' 'বিস্তারিত ও ব্যবহার' %}</h4>
                     <p class="leading-relaxed whitespace-pre-line">{{ product.description }}</p>
                 </div>
 
@@ -119,11 +106,11 @@
                     <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-4">
                         <div class="flex items-center gap-4">
                             <div class="flex items-center border border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-800">
-                                <button type="button" onclick="decrementQty()" class="w-10 h-10 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold transition">
+                                <button type="button" onclick="decrementQty()" class="w-10 h-10 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold transition-colors">
                                     -
                                 </button>
-                                <input type="number" id="detail-qty-input" value="1" min="1" max="{{ product.stock_quantity }}" class="w-14 h-10 text-center bg-transparent border-0 font-bold text-sm focus:outline-none">
-                                <button type="button" onclick="incrementQty({{ product.stock_quantity }})" class="w-10 h-10 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold transition">
+                                <input type="number" id="detail-qty-input" value="1" min="1" max="{{ product.stock_quantity }}" class="w-14 h-10 text-center bg-transparent border-0 font-semibold text-sm focus:outline-none">
+                                <button type="button" onclick="incrementQty({{ product.stock_quantity }})" class="w-10 h-10 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold transition-colors">
                                     +
                                 </button>
                             </div>
@@ -131,30 +118,21 @@
                             <button type="button" 
                                     id="add-btn-{{ product.id }}"
                                     onclick="addToCartWithQuantity({{ product.id }})" 
-                                    class="flex-1 py-3.5 px-6 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+                                    class="flex-1 py-3.5 px-6 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md transition-colors flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-cart-shopping"></i>
-                                <span>Add to Cart</span>
+                                <span>{% t 'Add to cart' 'কার্টে যোগ করুন' %}</span>
                             </button>
                         </div>
                     </div>
                 {% else %}
                     <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900 text-center">
-                        <p class="font-bold text-rose-700 dark:text-rose-300 text-sm">Currently Out of Stock</p>
-                        <p class="text-xs text-rose-500 mt-1">This product is undergoing restock at our Rajshahi clinical chamber.</p>
+                        <p class="font-semibold text-rose-700 dark:text-rose-300 text-sm">{% t 'Out of stock' 'স্টক শেষ' %}</p>
+                        <p class="text-sm text-rose-500 mt-1">{% t 'Call the clinic to ask when it is back' 'কবে আসবে জানতে ক্লিনিকে কল করুন' %}</p>
                     </div>
                 {% endif %}
 
                 <!-- Shipping & Guarantee Info -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-500 dark:text-slate-400">
-                    <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
-                        <i class="fa-solid fa-truck text-emerald-500 text-base"></i>
-                        <span>Rajshahi Express Delivery (৳60)</span>
-                    </div>
-                    <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
-                        <i class="fa-solid fa-shield-check text-blue-500 text-base"></i>
-                        <span>100% Genuine Clinical Guarantee</span>
-                    </div>
-                </div>
+                <p class="text-sm text-slate-500 dark:text-slate-400">{% t 'Delivered in Rajshahi, or pick it up at the clinic' 'রাজশাহীতে ডেলিভারি, অথবা ক্লিনিক থেকে নিয়ে যান' %}</p>
 
             </div>
         </div>
@@ -162,10 +140,10 @@
         <!-- Related Products Section -->
         {% if related_products %}
         <div class="mt-20 pt-10 border-t border-slate-200 dark:border-slate-800">
-            <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-6">
-                Related Products in {{ product.category.name }}
+            <h3 class="text-xl font-semibold text-slate-900 dark:text-white mb-6">
+                {% t 'More like this' 'একই ধরনের আরও' %}
             </h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
                 {% for rel in related_products %}
                     {% include 'shop/_product_card.html' with product=rel %}
                 {% endfor %}
@@ -193,7 +171,7 @@
         if (current < maxStock) {
             input.value = current + 1;
         } else {
-            showToastNotification(`Maximum stock limit is ${maxStock}`, 'error');
+            showToastNotification(`{% t 'Only' 'মাত্র' %} ${maxStock} {% t 'in stock' 'টি আছে' %}`, 'error');
         }
     }
 

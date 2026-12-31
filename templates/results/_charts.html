@@ -1,0 +1,39 @@
+{% load clinic %}
+{% if data.empty %}<p class="mt-8 p-8 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300">{% t 'The numbers appear here once visits are completed and items are sold.' 'ভিজিট সম্পন্ন হলে ও পণ্য বিক্রি হলে এখানে হিসাব দেখা যাবে।' %}</p>
+{% else %}
+<form class="mt-6"><label class="text-sm text-slate-500 dark:text-slate-400">{% t 'Month' 'মাস' %}
+    <select name="month" onchange="this.form.submit()" class="ml-2 h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium"><option value="">{% t 'Last 12 months' 'শেষ ১২ মাস' %}</option>{% for m in data.months reversed %}<option value="{{ m.month }}" {% if m.month == data.month %}selected{% endif %}>{{ m.date|date:"F Y" }}</option>{% endfor %}</select></label><noscript><button>OK</button></noscript></form>
+
+<dl class="mt-5 grid {% if data.money is not None %}grid-cols-2 lg:grid-cols-5{% else %}grid-cols-3{% endif %} gap-2 sm:gap-3">
+    <div class="p-3 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-sm text-slate-500 dark:text-slate-400">{% t 'Pets treated' 'চিকিৎসা পেয়েছে' %}</dt><dd class="mt-1 text-2xl sm:text-3xl font-semibold">{{ data.patients }}</dd></div>
+    <div class="p-3 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-sm text-slate-500 dark:text-slate-400">{% t 'Surgeries done' 'সার্জারি হয়েছে' %}</dt><dd class="mt-1 text-2xl sm:text-3xl font-semibold">{{ data.surgery_count }}</dd></div>
+    <div class="p-3 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-sm text-slate-500 dark:text-slate-400">{% t 'Items sold' 'পণ্য বিক্রি' %}</dt><dd class="mt-1 text-2xl sm:text-3xl font-semibold">{{ data.items_sold }}</dd></div>
+    {% if data.money is not None %}
+    <div class="p-3 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-sm text-slate-500 dark:text-slate-400">Money received</dt><dd class="mt-1 text-2xl sm:text-3xl font-semibold">{{ data.money|taka }}</dd></div>
+    <div class="p-3 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-sm text-slate-500 dark:text-slate-400">Online / at the clinic</dt><dd class="mt-1 text-2xl sm:text-3xl font-semibold">{{ data.online }} / {{ data.at_clinic }}</dd></div>{% endif %}
+</dl>
+
+<section class="mt-5 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+    <h2 class="font-semibold text-slate-900 dark:text-white">{% t 'Pets treated each month' 'প্রতি মাসে চিকিৎসা পাওয়া প্রাণী' %}</h2>
+    <div class="mt-6 h-56 flex items-stretch gap-1 sm:gap-3 border-b border-slate-200 dark:border-slate-700">
+        {% for m in data.months %}<a href="?month={{ m.month }}" class="group relative flex-1 flex flex-col justify-end items-center" aria-label="{{ m.date|date:'F Y' }}: {{ m.patients }}">
+            <span class="text-xs sm:text-sm mb-1 {% if m.patients %}text-slate-700 dark:text-slate-200{% else %}text-slate-400{% endif %}">{{ m.patients }}</span>
+            <span class="w-full max-w-6 rounded-t {% if not data.month or m.month == data.month %}bg-brand-600 dark:bg-brand-500{% else %}bg-slate-300 dark:bg-slate-600 group-hover:bg-slate-400{% endif %}" style="height: calc({{ m.height }}% * 0.85)"></span>
+            <span class="pointer-events-none hidden group-hover:block group-focus-visible:block absolute bottom-full z-10 mb-1 px-3 py-2 rounded-lg bg-slate-900 text-white text-xs leading-5 whitespace-nowrap">{{ m.date|date:"F Y" }}<br>{{ m.patients }} {% t 'pets' 'প্রাণী' %}, {{ m.surgeries }} {% t 'surgeries' 'সার্জারি' %}<br>{{ m.items }} {% t 'items sold' 'পণ্য বিক্রি' %}</span></a>{% endfor %}
+    </div>
+    <div class="mt-2 flex gap-1 sm:gap-3 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">{% for m in data.months %}<span class="flex-1 text-center">{{ m.date|date:"M" }}</span>{% endfor %}</div>
+    <details class="mt-5 text-sm"><summary class="cursor-pointer font-medium text-brand-700 dark:text-brand-400">{% t 'Show as a table' 'টেবিলে দেখুন' %}</summary>
+        <div class="overflow-x-auto"><table class="mt-3 w-full max-w-2xl text-right"><thead class="text-slate-500 dark:text-slate-400"><tr><th class="py-2 text-left font-medium">{% t 'Month' 'মাস' %}</th><th class="font-medium">{% t 'Pets' 'প্রাণী' %}</th><th class="font-medium">{% t 'Surgeries' 'সার্জারি' %}</th><th class="font-medium">{% t 'Items sold' 'পণ্য' %}</th>{% if data.money is not None %}<th class="font-medium">Money</th>{% endif %}</tr></thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">{% for m in data.months reversed %}<tr><td class="py-2 text-left">{{ m.date|date:"F Y" }}</td><td>{{ m.patients }}</td><td>{{ m.surgeries }}</td><td>{{ m.items }}</td>{% if data.money is not None %}<td>{{ m.money|taka }}</td>{% endif %}</tr>{% endfor %}</tbody></table></div></details>
+</section>
+
+<div class="mt-5 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[repeat(2,minmax(0,1fr))] gap-5">
+    {% t 'Best selling items' 'সবচেয়ে বেশি বিক্রি হওয়া পণ্য' as title %}{% include 'results/_ranking.html' with rows=data.products %}
+    {% t 'Most common diseases' 'সবচেয়ে বেশি দেখা রোগ' as title %}{% include 'results/_ranking.html' with rows=data.diseases %}
+    {% t 'Kinds of pets treated' 'কোন কোন প্রাণী এসেছে' as title %}{% include 'results/_ranking.html' with rows=data.species %}
+    {% t 'Types of surgery done' 'কী কী সার্জারি হয়েছে' as title %}{% include 'results/_ranking.html' with rows=data.surgeries %}
+    {% t 'Services given' 'কী কী সেবা দেওয়া হয়েছে' as title %}{% include 'results/_ranking.html' with rows=data.services %}
+    {% if data.diseases_by_pet %}<section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><h2 class="font-semibold text-slate-900 dark:text-white">{% t 'Diseases by kind of pet' 'কোন প্রাণীর কী রোগ' %}</h2>
+        <dl class="mt-4 divide-y divide-slate-100 dark:divide-slate-800 text-sm">{% for group in data.diseases_by_pet %}<div class="py-3 grid grid-cols-[6rem_1fr] gap-3"><dt class="font-medium">{{ group.label|label }}</dt><dd class="text-slate-600 dark:text-slate-300">{% for d in group.diseases %}{{ d.name }} {{ d.count }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endfor %}</dl></section>{% endif %}
+</div>
+{% endif %}

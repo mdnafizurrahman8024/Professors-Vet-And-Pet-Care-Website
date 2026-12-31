@@ -1,105 +1,33 @@
 {% extends 'base.html' %}
-{% load i18n %}
-{% load static %}
-
-{% block title %}Pet Food, Veterinary Medicine & Accessories | Professor's Vet Care Store{% endblock %}
-
+{% load clinic %}
+{% block title %}{% t 'Pet food, medicine and toys' 'পেট ফুড, ওষুধ ও খেলনা' %} | Professor's Vet & Pet Care{% endblock %}
 {% block content %}
-<div class="py-10 bg-slate-50 dark:bg-slate-950 min-h-screen">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <!-- Store Header Banner -->
-        <div class="rounded-3xl bg-brand-900 text-white p-6 sm:p-10 mb-8 relative overflow-hidden">
-            <div class="max-w-2xl relative z-10 space-y-3">
-                <h1 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
-                    Food, medicine and toys for your pet
-                </h1>
-                <p class="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
-                    Chosen by Dr. Abdulla Al Mamun Bhuyan and delivered in Rajshahi. Prescription medicine needs a photo of the prescription.
-                </p>
-            </div>
-        </div>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+    <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'Food, medicine and toys for your pet' 'আপনার প্রাণীর খাবার, ওষুধ ও খেলনা' %}</h1>
+    <p class="mt-2 text-slate-600 dark:text-slate-300">{% t 'Delivered in Rajshahi. Prescription medicine needs a photo of the prescription.' 'রাজশাহীতে ডেলিভারি হয়। প্রেসক্রিপশনের ওষুধে প্রেসক্রিপশনের ছবি লাগবে।' %}</p>
 
-        <!-- Filter & Search Controls -->
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm mb-8 space-y-4">
-            
-            <!-- Category Pills Row -->
-            <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-                <a href="{% url 'shop_home' %}" class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition {% if not selected_category %}bg-brand-600 text-white shadow-xs{% else %}bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200{% endif %}">
-                    All Categories
-                </a>
-                {% for cat in categories %}
-                    <a href="{% url 'shop_home' %}?category={{ cat.slug }}{% if selected_pet %}&pet={{ selected_pet }}{% endif %}" class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition {% if selected_category == cat.slug %}bg-brand-600 text-white shadow-xs{% else %}bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200{% endif %}">
-                        {{ cat.name }}
-                    </a>
-                {% endfor %}
-            </div>
+    <form method="get" class="mt-6 grid grid-cols-2 md:grid-cols-[1fr_11rem_13rem] gap-3 text-sm">
+        {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+        <input type="search" name="q" value="{{ search_query|default:'' }}" placeholder="{% t 'Search the shop' 'শপে খুঁজুন' %}" aria-label="{% t 'Search the shop' 'শপে খুঁজুন' %}" class="col-span-2 md:col-span-1 h-12 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <select name="pet" onchange="this.form.submit()" aria-label="{% t 'Kind of pet' 'কোন প্রাণী' %}" class="h-12 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option value="">{% t 'All pets' 'সব প্রাণী' %}</option>
+            <option value="DOG" {% if selected_pet == 'DOG' %}selected{% endif %}>{% t 'Dogs' 'কুকুর' %}</option>
+            <option value="CAT" {% if selected_pet == 'CAT' %}selected{% endif %}>{% t 'Cats' 'বিড়াল' %}</option>
+            <option value="BIRD" {% if selected_pet == 'BIRD' %}selected{% endif %}>{% t 'Birds' 'পাখি' %}</option></select>
+        <select name="sort" onchange="this.form.submit()" aria-label="{% t 'Order' 'সাজান' %}" class="h-12 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option value="featured">{% t 'Featured first' 'বাছাই করা আগে' %}</option>
+            <option value="price_low" {% if sort_by == 'price_low' %}selected{% endif %}>{% t 'Lowest price first' 'কম দাম আগে' %}</option>
+            <option value="price_high" {% if sort_by == 'price_high' %}selected{% endif %}>{% t 'Highest price first' 'বেশি দাম আগে' %}</option>
+            <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>{% t 'Newest first' 'নতুন আগে' %}</option></select>
+    </form>
+    <div class="mt-4 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto pb-1 text-sm whitespace-nowrap">
+        <a href="{% url 'shop_home' %}{% if selected_pet %}?pet={{ selected_pet }}{% endif %}" class="px-4 py-2 rounded-lg border {% if not selected_category %}bg-brand-700 border-brand-700 text-white font-semibold{% else %}border-slate-300 dark:border-slate-700{% endif %}">{% t 'Everything' 'সব পণ্য' %}</a>
+        {% for cat in categories %}<a href="{% url 'shop_home' %}?category={{ cat.slug }}{% if selected_pet %}&pet={{ selected_pet }}{% endif %}" class="px-4 py-2 rounded-lg border {% if selected_category == cat.slug %}bg-brand-700 border-brand-700 text-white font-semibold{% else %}border-slate-300 dark:border-slate-700{% endif %}">{{ cat.name }}</a>{% endfor %}
+    </div>
 
-            <!-- Pet Type Filter, Search, and Sort Row -->
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 items-center">
-                
-                <!-- Target Pet Filter Pills -->
-                <div class="md:col-span-5 flex items-center gap-1.5 overflow-x-auto text-xs">
-                    <span class="text-slate-400 font-bold text-[10px] mr-1">Pet:</span>
-                    <a href="{% url 'shop_home' %}{% if selected_category %}?category={{ selected_category }}{% endif %}" class="px-2.5 py-1 rounded-lg transition font-semibold {% if not selected_pet %}bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white{% else %}text-slate-500 hover:bg-slate-100{% endif %}">
-                        All
-                    </a>
-                    <a href="{% url 'shop_home' %}?pet=DOG{% if selected_category %}&category={{ selected_category }}{% endif %}" class="px-2.5 py-1 rounded-lg transition font-semibold {% if selected_pet == 'DOG' %}bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white{% else %}text-slate-500 hover:bg-slate-100{% endif %}">
-                        <i class="fa-solid fa-dog mr-1"></i> Dogs
-                    </a>
-                    <a href="{% url 'shop_home' %}?pet=CAT{% if selected_category %}&category={{ selected_category }}{% endif %}" class="px-2.5 py-1 rounded-lg transition font-semibold {% if selected_pet == 'CAT' %}bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white{% else %}text-slate-500 hover:bg-slate-100{% endif %}">
-                        <i class="fa-solid fa-cat mr-1"></i> Cats
-                    </a>
-                    <a href="{% url 'shop_home' %}?pet=BIRD{% if selected_category %}&category={{ selected_category }}{% endif %}" class="px-2.5 py-1 rounded-lg transition font-semibold {% if selected_pet == 'BIRD' %}bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white{% else %}text-slate-500 hover:bg-slate-100{% endif %}">
-                        <i class="fa-solid fa-dove mr-1"></i> Birds
-                    </a>
-                </div>
-
-                <!-- Search Input -->
-                <div class="md:col-span-4 relative">
-                    <form method="GET" action="{% url 'shop_home' %}">
-                        {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
-                        {% if selected_pet %}<input type="hidden" name="pet" value="{{ selected_pet }}">{% endif %}
-                        <input type="text" name="q" value="{{ search_query|default:'' }}" placeholder="Search products, medicine, food..." 
-                               class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-                    </form>
-                </div>
-
-                <!-- Sort Dropdown -->
-                <div class="md:col-span-3 flex justify-end">
-                    <form method="GET" action="{% url 'shop_home' %}" class="w-full">
-                        {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
-                        {% if selected_pet %}<input type="hidden" name="pet" value="{{ selected_pet }}">{% endif %}
-                        {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
-                        <select name="sort" onchange="this.form.submit()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-300 font-semibold focus:ring-2 focus:ring-brand-500">
-                            <option value="featured" {% if sort_by == 'featured' %}selected{% endif %}>Sort: Featured First</option>
-                            <option value="price_low" {% if sort_by == 'price_low' %}selected{% endif %}>Price: Low to High</option>
-                            <option value="price_high" {% if sort_by == 'price_high' %}selected{% endif %}>Price: High to Low</option>
-                            <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest Additions</option>
-                        </select>
-                    </form>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- Products Catalog Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {% for product in products %}
-                {% include 'shop/_product_card.html' with product=product %}
-            {% empty %}
-            <div class="col-span-1 sm:col-span-2 md:col-span-3 lg:col-span-4 py-16 text-center bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800">
-                <i class="fa-solid fa-box-open text-4xl text-slate-300 dark:text-slate-700 mb-3"></i>
-                <h4 class="font-bold text-base text-slate-700 dark:text-slate-300">No products match your criteria</h4>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">Try clearing your filters or search keywords.</p>
-                <a href="{% url 'shop_home' %}" class="px-4 py-2 rounded-xl bg-brand-600 text-white font-bold text-xs shadow-sm">
-                    Reset All Filters
-                </a>
-            </div>
-            {% endfor %}
-        </div>
-
+    <div class="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+        {% for product in products %}{% include 'shop/_product_card.html' %}
+        {% empty %}<div class="col-span-full py-16 text-center"><p class="font-semibold">{% t 'Nothing found' 'কিছু পাওয়া যায়নি' %}</p><a href="{% url 'shop_home' %}" class="mt-2 inline-block text-brand-700 dark:text-brand-400 font-semibold underline">{% t 'Show everything' 'সব পণ্য দেখুন' %}</a></div>{% endfor %}
     </div>
 </div>
 {% endblock %}

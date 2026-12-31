@@ -133,6 +133,14 @@ class ClinicInfo(models.Model):
     delivery_fee = models.DecimalField(max_digits=8, decimal_places=2, default=60, validators=[MinValueValidator(0)])
     consultation_fee = models.DecimalField(max_digits=8, decimal_places=2, default=500, validators=[MinValueValidator(0)])
 
+    # Booking settings
+    booking_open = models.BooleanField(default=True)
+    surgery_booking_open = models.BooleanField(default=True)
+    booking_days_ahead = models.PositiveIntegerField(default=90, validators=[MinValueValidator(1), MaxValueValidator(365)])
+    contact_required = models.BooleanField(default=False, help_text='Ask everyone for a phone number or email')
+    booking_note = models.CharField(max_length=255, blank=True, default='')
+    show_results = models.BooleanField(default=True)
+
     @classmethod
     def current(cls):
         return cls.objects.order_by('id').first() or cls()

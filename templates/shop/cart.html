@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load i18n %}
-{% load static %}
+{% load static clinic %}
 
 {% block title %}Shopping Cart | Professor's Vet & Pet Care{% endblock %}
 
@@ -9,11 +9,11 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         
         <div class="mb-8">
-            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
-                Your Shopping Cart
+            <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">
+                {% t 'Your cart' 'আপনার কার্ট' %}
             </h1>
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Review your selected pet food, medical supplies, and checkout securely.
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                {% t 'Check the items before you order' 'অর্ডারের আগে পণ্যগুলো দেখে নিন' %}
             </p>
         </div>
 
@@ -21,15 +21,15 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             
             <!-- Left 8 cols: Cart Items Table/List -->
-            <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
                 
                 {% if quote.needs_prescription %}
                 <div class="mb-6 p-4 rounded-2xl bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-900 flex items-start gap-3">
                     <i class="fa-solid fa-file-prescription text-purple-600 text-lg mt-0.5"></i>
-                    <div class="text-xs text-purple-900 dark:text-purple-200">
-                        <p class="font-bold">Prescription Item in Cart</p>
+                    <div class="text-sm text-purple-900 dark:text-purple-200">
+                        <p class="font-semibold">{% t 'This cart has prescription medicine' 'কার্টে প্রেসক্রিপশনের ওষুধ আছে' %}</p>
                         <p class="mt-0.5 text-purple-700 dark:text-purple-300">
-                            Your cart contains veterinary medicines. Please be ready to upload or verify your doctor's prescription during checkout.
+                            {% t 'You will add a photo of the prescription in the next step' 'পরের ধাপে প্রেসক্রিপশনের ছবি দিতে হবে' %}
                         </p>
                     </div>
                 </div>
@@ -49,13 +49,13 @@
                                 {% endif %}
                             </div>
                             <div>
-                                <h3 class="font-bold text-sm text-slate-900 dark:text-white leading-snug">
+                                <h3 class="font-semibold text-sm text-slate-900 dark:text-white leading-snug">
                                     <a href="{% url 'product_detail' item.product.slug %}" class="hover:text-brand-600">
                                         {{ item.product.name }}
                                     </a>
                                 </h3>
-                                <p class="text-xs text-slate-400 font-mono mt-0.5">SKU: {{ item.product.sku }}</p>
-                                <p class="text-xs font-semibold text-brand-600 dark:text-brand-400 mt-1">৳{{ item.price|floatformat:0 }} each</p>
+                                <p class="text-sm text-slate-400 font-mono mt-0.5">SKU: {{ item.product.sku }}</p>
+                                <p class="text-sm font-semibold text-brand-600 dark:text-brand-400 mt-1">৳{{ item.price|floatformat:0 }} each</p>
                             </div>
                         </div>
 
@@ -65,22 +65,22 @@
                             <div class="flex items-center border border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-800">
                                 <button type="button" 
                                         onclick="updateCartItem({{ item.product.id }}, 'decrease')" 
-                                        class="w-8 h-8 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 font-bold transition">
+                                        class="w-8 h-8 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 font-semibold transition-colors">
                                     -
                                 </button>
-                                <span class="w-10 text-center font-bold text-xs text-slate-900 dark:text-white" id="qty-{{ item.product.id }}">
+                                <span class="w-10 text-center font-semibold text-sm text-slate-900 dark:text-white" id="qty-{{ item.product.id }}">
                                     {{ item.quantity }}
                                 </span>
                                 <button type="button" 
                                         onclick="updateCartItem({{ item.product.id }}, 'increase')" 
-                                        class="w-8 h-8 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 font-bold transition">
+                                        class="w-8 h-8 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 font-semibold transition-colors">
                                     +
                                 </button>
                             </div>
 
                             <!-- Total for this item -->
                             <div class="text-right min-w-[70px]">
-                                <span class="font-bold text-sm text-slate-900 dark:text-white" id="total-{{ item.product.id }}">
+                                <span class="font-semibold text-sm text-slate-900 dark:text-white" id="total-{{ item.product.id }}">
                                     ৳{{ item.total|floatformat:0 }}
                                 </span>
                             </div>
@@ -88,7 +88,7 @@
                             <!-- Remove Button -->
                             <button type="button" 
                                     onclick="updateCartItem({{ item.product.id }}, 'remove')" 
-                                    class="text-slate-400 hover:text-rose-500 transition p-1" 
+                                    class="text-slate-400 hover:text-rose-500 transition-colors p-1" 
                                     title="Remove item">
                                 <i class="fa-regular fa-trash-can text-sm"></i>
                             </button>
@@ -99,47 +99,47 @@
                 </div>
 
                 <div class="pt-6 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
-                    <a href="{% url 'shop_home' %}" class="text-xs font-bold text-brand-600 hover:underline flex items-center gap-1.5">
-                        <i class="fa-solid fa-arrow-left"></i> Continue Shopping
+                    <a href="{% url 'shop_home' %}" class="text-sm font-semibold text-brand-600 hover:underline flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-left"></i> {% t 'Back to the shop' 'শপে ফিরুন' %}
                     </a>
                 </div>
 
             </div>
 
             <!-- Right 4 cols: Order Summary & Checkout -->
-            <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-                <h3 class="font-bold text-lg text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
-                    Order Summary
+            <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                <h3 class="font-semibold text-lg text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
+                    {% t 'Summary' 'হিসাব' %}
                 </h3>
 
-                <div class="space-y-3 text-xs text-slate-600 dark:text-slate-300">
+                <div class="space-y-3 text-sm text-slate-600 dark:text-slate-300">
                     <div class="flex justify-between">
-                        <span>Items Subtotal:</span>
-                        <span class="font-bold text-slate-900 dark:text-white font-mono" id="summary-subtotal">৳{{ quote.subtotal|floatformat:0 }}</span>
+                        <span>{% t 'Items' 'পণ্য' %}</span>
+                        <span class="font-semibold text-slate-900 dark:text-white font-mono" id="summary-subtotal">৳{{ quote.subtotal|floatformat:0 }}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span>Delivery Fee (Rajshahi):</span>
-                        <span class="font-bold text-slate-900 dark:text-white font-mono" id="summary-delivery">৳{{ quote.delivery_fee|floatformat:0 }}</span>
+                        <span>{% t 'Delivery in Rajshahi' 'রাজশাহীতে ডেলিভারি' %}</span>
+                        <span class="font-semibold text-slate-900 dark:text-white font-mono" id="summary-delivery">৳{{ quote.delivery_fee|floatformat:0 }}</span>
                     </div>
-                    {% if quote.discount %}<div class="flex justify-between text-emerald-700 dark:text-emerald-400"><span>Coupon {{ quote.coupon_code }}:</span><span class="font-bold font-mono">-৳{{ quote.discount|floatformat:0 }}</span></div>{% endif %}
-                    <form method="post" class="flex gap-2 pt-1">{% csrf_token %}<input name="coupon" value="{{ quote.coupon_code }}" placeholder="Coupon code" aria-label="Coupon code" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"><button class="px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">Apply</button></form>
+                    {% if quote.discount %}<div class="flex justify-between text-emerald-700 dark:text-emerald-400"><span>Coupon {{ quote.coupon_code }}:</span><span class="font-semibold font-mono">-৳{{ quote.discount|floatformat:0 }}</span></div>{% endif %}
+                    <form method="post" class="flex gap-2 pt-1">{% csrf_token %}<input name="coupon" value="{{ quote.coupon_code }}" placeholder="{% t 'Coupon code' 'কুপন কোড' %}" aria-label="Coupon code" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"><button class="px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">{% t 'Apply' 'প্রয়োগ' %}</button></form>
                     <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-between text-sm">
-                        <span class="font-bold text-slate-900 dark:text-white">Grand Total:</span>
-                        <span class="font-bold text-brand-600 dark:text-brand-400 font-mono text-base" id="summary-total">৳{{ quote.total|floatformat:0 }}</span>
+                        <span class="font-semibold text-slate-900 dark:text-white">{% t 'Total' 'মোট' %}</span>
+                        <span class="font-semibold text-brand-600 dark:text-brand-400 font-mono text-base" id="summary-total">৳{{ quote.total|floatformat:0 }}</span>
                     </div>
                 </div>
 
                 <div class="pt-2">
-                    <a href="{% url 'checkout' %}" class="w-full py-4 px-6 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
-                        <span>Proceed to Checkout</span>
-                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    <a href="{% url 'checkout' %}" class="w-full py-4 px-6 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md transition-colors flex items-center justify-center gap-2">
+                        <span>{% t 'Go to checkout' 'অর্ডার করুন' %}</span>
+                        <i class="fa-solid fa-arrow-right text-sm"></i>
                     </a>
                 </div>
 
-                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-500 space-y-1">
-                    <p class="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5"><i class="fa-solid fa-truck text-brand-500"></i> Express Delivery</p>
-                    <p class="text-[11px] leading-relaxed">
-                        Orders placed before 5:00 PM are delivered same-day across Rajshahi city.
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-sm text-slate-500 space-y-1">
+                    <p class="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5"><i class="fa-solid fa-truck text-brand-500"></i> {% t 'Delivery' 'ডেলিভারি' %}</p>
+                    <p class="text-xs leading-relaxed">
+                        {% t 'In Rajshahi, or pick up at the clinic' 'রাজশাহীতে, অথবা ক্লিনিক থেকে নিয়ে যান' %}
                     </p>
                 </div>
             </div>
@@ -147,16 +147,16 @@
         </div>
         {% else %}
         <!-- Empty Cart State -->
-        <div class="py-16 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm max-w-xl mx-auto p-8">
+        <div class="py-16 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm max-w-xl mx-auto p-8">
             <div class="w-20 h-20 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center text-3xl mx-auto mb-4">
                 <i class="fa-solid fa-cart-shopping"></i>
             </div>
-            <h2 class="text-xl font-bold text-slate-800 dark:text-slate-200">Your Cart is Empty</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-6">
-                Explore our authentic veterinary pharmacy, pet food, and accessories.
+            <h2 class="text-xl font-semibold text-slate-800 dark:text-slate-200">{% t 'Your cart is empty' 'আপনার কার্ট খালি' %}</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-6">
+                {% t 'Food, medicine and toys are in the shop' 'শপে খাবার, ওষুধ ও খেলনা আছে' %}
             </p>
-            <a href="{% url 'shop_home' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition">
-                <i class="fa-solid fa-bag-shopping"></i> Start Shopping
+            <a href="{% url 'shop_home' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md transition-colors">
+                <i class="fa-solid fa-bag-shopping"></i> {% t 'Open the shop' 'শপে যান' %}
             </a>
         </div>
         {% endif %}
@@ -204,7 +204,7 @@
                 document.getElementById('summary-delivery').innerText = `৳${Math.round(data.delivery_fee)}`;
                 document.getElementById('summary-total').innerText = `৳${Math.round(data.total)}`;
 
-                showToastNotification('Cart updated!');
+                showToastNotification('{% t 'Cart updated' 'কার্ট আপডেট হয়েছে' %}');
                 location.reload();
             } else {
                 showToastNotification(data.message || 'Error updating cart', 'error');

@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load i18n %}
-{% load static %}
+{% load static clinic %}
 
 {% block title %}Checkout | Professor's Vet & Pet Care{% endblock %}
 
@@ -11,19 +11,19 @@
         <!-- Header -->
         <div class="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-                <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
-                    Secure Checkout
+                <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">
+                    {% t 'Checkout' 'অর্ডার' %}
                 </h1>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
                     {% if user.is_authenticated %}
-                        Logged in as <strong class="text-slate-800 dark:text-slate-200">{{ user.get_full_name|default:user.username }}</strong>
+                        {% t 'Logged in as' 'লগ ইন করা আছে:' %} <strong class="text-slate-800 dark:text-slate-200">{{ user.get_full_name|default:user.username }}</strong>
                     {% else %}
-                        Ordering as <strong>Guest</strong> • <a href="{% url 'login' %}?next={% url 'checkout' %}" class="text-brand-600 font-bold hover:underline">Log in for 1-click checkout</a>
+                        {% t 'Ordering as' 'অর্ডার করছেন:' %} <strong>Guest</strong> • <a href="{% url 'login' %}?next={% url 'checkout' %}" class="text-brand-600 font-semibold hover:underline">{% t 'Log in' 'লগ ইন' %}</a>
                     {% endif %}
                 </p>
             </div>
             
-            <a href="{% url 'cart_detail' %}" class="text-xs font-bold text-slate-500 hover:text-brand-600 flex items-center gap-1.5 self-start sm:self-auto">
+            <a href="{% url 'cart_detail' %}" class="text-sm font-semibold text-slate-500 hover:text-brand-600 flex items-center gap-1.5 self-start sm:self-auto">
                 <i class="fa-solid fa-arrow-left"></i> Edit Cart ({{ cart|length }} items)
             </a>
         </div>
@@ -38,20 +38,20 @@
                 <div class="lg:col-span-8 space-y-6">
                     
                     <!-- 1. Customer & Delivery Address -->
-                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
                         <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3 mb-2">
-                            <span class="w-6 h-6 rounded-full bg-brand-500 text-white font-bold text-xs flex items-center justify-center">1</span>
-                            <h2 class="font-bold text-base text-slate-900 dark:text-white">Delivery Address & Contact Details</h2>
+                            <span class="w-6 h-6 rounded-full bg-brand-500 text-white font-semibold text-sm flex items-center justify-center">1</span>
+                            <h2 class="font-semibold text-base text-slate-900 dark:text-white">{% t 'Where to deliver' 'কোথায় পাঠাব' %}</h2>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Recipient Full Name *</label>
+                                <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Name' 'নাম' %}</label>
                                 <input type="text" name="full_name" value="{% if form.full_name %}{{ form.full_name }}{% elif user.is_authenticated %}{{ user.get_full_name|default:user.username }}{% endif %}" required placeholder="e.g. Tanvir Ahmed" 
                                        class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-brand-500">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Mobile Number (For Delivery SMS) *</label>
+                                <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Phone' 'ফোন' %}</label>
                                 <input type="text" name="phone" value="{% if form.phone %}{{ form.phone }}{% elif user.is_authenticated %}{{ user.phone|default:'' }}{% endif %}" required placeholder="+8801XXXXXXXXX" 
                                        class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-brand-500">
                             </div>
@@ -59,56 +59,56 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Email Address (For Invoice) *</label>
+                                <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Email' 'ইমেইল' %}</label>
                                 <input type="email" name="email" value="{% if form.email %}{{ form.email }}{% elif user.is_authenticated %}{{ user.email|default:'' }}{% endif %}" required placeholder="email@example.com" 
                                        class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-brand-500">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">City / Region *</label>
+                                <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'City' 'শহর' %}</label>
                                 <input type="text" name="city" value="{{ form.city|default:'Rajshahi' }}" required 
                                        class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-brand-500">
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Detailed Street Address / Area *</label>
+                            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Address' 'ঠিকানা' %}</label>
                             <textarea name="shipping_address" required rows="2" placeholder="House/Flat number, road, area in Rajshahi..." 
                                       class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-brand-500">{% if form.shipping_address %}{{ form.shipping_address }}{% elif user.is_authenticated %}{{ user.address|default:'' }}{% endif %}</textarea>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Special Delivery Notes (Optional)</label>
+                            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Note (optional)' 'নোট (ঐচ্ছিক)' %}</label>
                             <input type="text" name="order_notes" placeholder="e.g. Call before delivery, ring second floor bell..." 
-                                   class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+                                   class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
                         </div>
                     </div>
 
                     <!-- 2. Prescription Upload (Only if cart contains restricted meds) -->
                     {% if quote.needs_prescription %}
-                    <div class="bg-purple-50 dark:bg-purple-950/40 rounded-3xl p-6 sm:p-8 border border-purple-200 dark:border-purple-900 shadow-sm space-y-3">
+                    <div class="bg-purple-50 dark:bg-purple-950/40 rounded-2xl p-6 sm:p-8 border border-purple-200 dark:border-purple-900 shadow-sm space-y-3">
                         <div class="flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-full bg-purple-600 text-white font-bold text-xs flex items-center justify-center">2</span>
-                            <h2 class="font-bold text-base text-purple-950 dark:text-purple-200">
-                                Doctor's Prescription Upload (Required)
+                            <span class="w-6 h-6 rounded-full bg-purple-600 text-white font-semibold text-sm flex items-center justify-center">2</span>
+                            <h2 class="font-semibold text-base text-purple-950 dark:text-purple-200">
+                                {% t 'Prescription' 'প্রেসক্রিপশন' %}
                             </h2>
                         </div>
-                        <p class="text-xs text-purple-800 dark:text-purple-300 leading-relaxed">
-                            Under Bangladesh Veterinary Pharmaceutical regulations, restricted drugs require a valid prescription from Dr. Abdulla Al Mamun Bhuyan or a registered veterinarian.
+                        <p class="text-sm text-purple-800 dark:text-purple-300 leading-relaxed">
+                            {% t 'This cart has a medicine that needs a prescription from a registered veterinarian' 'এই কার্টের একটি ওষুধে নিবন্ধিত পশু চিকিৎসকের প্রেসক্রিপশন লাগবে' %}
                         </p>
                         
                         <div class="pt-2">
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Attach Prescription Photo or PDF *</label>
+                            <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">{% t 'Photo or PDF of the prescription' 'প্রেসক্রিপশনের ছবি বা PDF' %}</label>
                             <input type="file" name="prescription_file" required accept="image/*,.pdf" 
-                                   class="w-full text-xs text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-700">
+                                   class="w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-700">
                         </div>
                     </div>
                     {% endif %}
 
                     <!-- 3. Payment Method Selection -->
-                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
                         <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3 mb-2">
-                            <span class="w-6 h-6 rounded-full bg-brand-500 text-white font-bold text-xs flex items-center justify-center">{% if quote.needs_prescription %}3{% else %}2{% endif %}</span>
-                            <h2 class="font-bold text-base text-slate-900 dark:text-white">Payment Method</h2>
+                            <span class="w-6 h-6 rounded-full bg-brand-500 text-white font-semibold text-sm flex items-center justify-center">{% if quote.needs_prescription %}3{% else %}2{% endif %}</span>
+                            <h2 class="font-semibold text-base text-slate-900 dark:text-white">{% t 'Payment' 'পেমেন্ট' %}</h2>
                         </div>
 
                         {% include 'shop/_payment_fields.html' with amount=quote.total show_proof=True %}
@@ -117,48 +117,48 @@
                 </div>
 
                 <!-- Right 4 cols: Sticky Order Summary -->
-                <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm sticky top-28 space-y-6">
-                    <h3 class="font-bold text-lg text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
+                <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm sticky top-28 space-y-6">
+                    <h3 class="font-semibold text-lg text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
                         Review Order ({{ cart|length }} items)
                     </h3>
 
                     <!-- Mini items breakdown -->
-                    <div class="max-h-60 overflow-y-auto space-y-3 pr-1 text-xs">
+                    <div class="max-h-60 overflow-y-auto space-y-3 pr-1 text-sm">
                         {% for item in quote.lines %}
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex-1 min-w-0">
-                                <p class="font-bold text-slate-800 dark:text-slate-200 truncate">{{ item.product.name }}</p>
-                                <p class="text-[10px] text-slate-400">Qty: {{ item.quantity }} × ৳{{ item.price|floatformat:0 }}</p>
+                                <p class="font-semibold text-slate-800 dark:text-slate-200 truncate">{{ item.product.name }}</p>
+                                <p class="text-xs text-slate-400">Qty: {{ item.quantity }} × ৳{{ item.price|floatformat:0 }}</p>
                             </div>
-                            <span class="font-mono font-bold text-slate-900 dark:text-white">৳{{ item.total|floatformat:0 }}</span>
+                            <span class="font-mono font-semibold text-slate-900 dark:text-white">৳{{ item.total|floatformat:0 }}</span>
                         </div>
                         {% endfor %}
                     </div>
 
-                    <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                    <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2 text-sm text-slate-600 dark:text-slate-300">
                         <div class="flex justify-between">
-                            <span>Subtotal:</span>
-                            <span class="font-bold font-mono">৳{{ quote.subtotal|floatformat:0 }}</span>
+                            <span>{% t 'Items' 'পণ্য' %}</span>
+                            <span class="font-semibold font-mono">৳{{ quote.subtotal|floatformat:0 }}</span>
                         </div>
-                        {% if quote.discount %}<div class="flex justify-between text-emerald-700 dark:text-emerald-400"><span>Coupon {{ quote.coupon_code }}:</span><span class="font-bold font-mono">-৳{{ quote.discount|floatformat:0 }}</span></div>{% endif %}
+                        {% if quote.discount %}<div class="flex justify-between text-emerald-700 dark:text-emerald-400"><span>Coupon {{ quote.coupon_code }}:</span><span class="font-semibold font-mono">-৳{{ quote.discount|floatformat:0 }}</span></div>{% endif %}
                         <div class="flex justify-between">
-                            <span>Delivery (Rajshahi):</span>
-                            <span class="font-bold font-mono">৳{{ quote.delivery_fee|floatformat:0 }}</span>
+                            <span>{% t 'Delivery' 'ডেলিভারি' %}</span>
+                            <span class="font-semibold font-mono">৳{{ quote.delivery_fee|floatformat:0 }}</span>
                         </div>
                         <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-between text-sm">
-                            <span class="font-bold text-slate-900 dark:text-white">Total Payable:</span>
-                            <span class="font-bold text-brand-600 dark:text-brand-400 font-mono text-lg">৳{{ quote.total|floatformat:0 }}</span>
+                            <span class="font-semibold text-slate-900 dark:text-white">{% t 'Total' 'মোট' %}</span>
+                            <span class="font-semibold text-brand-600 dark:text-brand-400 font-mono text-lg">৳{{ quote.total|floatformat:0 }}</span>
                         </div>
                     </div>
 
-                    <button type="submit" class="w-full py-4 px-6 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                    <button type="submit" class="w-full py-4 px-6 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-lg transition-colors flex items-center justify-center gap-2">
                         <i class="fa-solid fa-lock"></i>
-                        <span>Confirm & Place Order</span>
+                        <span>{% t 'Place order' 'অর্ডার দিন' %}</span>
                     </button>
 
-                    <div class="text-[11px] text-slate-400 text-center space-y-1">
-                        <p><i class="fa-solid fa-shield-check text-emerald-500"></i> Staff confirm every payment before it is marked paid</p>
-                        <p>Customer Support: {{ clinic.cell_number }}</p>
+                    <div class="text-xs text-slate-400 text-center space-y-1">
+                        <p><i class="fa-solid fa-shield-check text-emerald-500"></i> {% t 'The clinic checks every payment' 'ক্লিনিক প্রতিটি পেমেন্ট যাচাই করে' %}</p>
+                        <p>{% t 'Need help?' 'সাহায্য লাগলে:' %} {{ clinic.cell_number }}</p>
                     </div>
                 </div>
 

@@ -5,12 +5,12 @@
 <h1 class="text-xl font-semibold mt-1 mb-6">{{ order.order_number }}</h1>
 <div class="grid lg:grid-cols-2 gap-6">
     <section class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-        <div><p class="font-semibold">{{ order.full_name }}</p><p><a class="underline" href="tel:{{ order.phone }}">{{ order.phone }}</a> {{ order.email }}</p><p>{{ order.shipping_address }}, {{ order.city }}</p>{% if order.order_notes %}<p class="mt-2 text-slate-500">Note: {{ order.order_notes }}</p>{% endif %}</div>
+        <div><p class="font-semibold">{{ order.full_name }}</p><p><a class="underline" href="tel:{{ order.phone }}">{{ order.phone }}</a> {{ order.email }}</p>{% if order.shipping_address %}<p>{{ order.shipping_address }}, {{ order.city }}</p>{% else %}<p class="text-slate-500">Sold at the clinic</p>{% endif %}{% if order.order_notes %}<p class="mt-2 text-slate-500">Note: {{ order.order_notes }}</p>{% endif %}</div>
         <div class="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-2">
             {% for i in order.items.all %}<p class="flex justify-between gap-4"><span>{{ i.product_name }} × {{ i.quantity }}</span><span>৳{{ i.total_price|floatformat:"0g" }}</span></p>{% endfor %}
         </div>
         <div class="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-1">
-            {% if order.discount_amount %}<p class="flex justify-between"><span>Coupon {{ order.coupon_code }}</span><span>-৳{{ order.discount_amount|floatformat:"0g" }}</span></p>{% endif %}
+            {% if order.discount_amount %}<p class="flex justify-between"><span>{% if order.coupon_code %}Coupon {{ order.coupon_code }}{% else %}Discount{% endif %}</span><span>-৳{{ order.discount_amount|floatformat:"0g" }}</span></p>{% endif %}
             <p class="flex justify-between"><span>Delivery</span><span>৳{{ order.delivery_fee|floatformat:"0g" }}</span></p>
             <p class="flex justify-between text-base font-semibold"><span>Total</span><span>৳{{ order.total_amount|floatformat:"0g" }}</span></p>
         </div>

@@ -1,0 +1,19 @@
+{% load clinic %}<article class="rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+    {% if review.photo %}<img src="{{ review.photo.url }}" alt="{{ review.pet_name }}" loading="lazy" class="w-full aspect-[4/3] object-cover">{% endif %}
+    <div class="p-5">
+        <div class="flex items-center gap-3">
+            {% if review.user.avatar %}<img src="{{ review.user.avatar.url }}" alt="" class="w-9 h-9 rounded-full object-cover">{% else %}<span class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">{% icon 'user' 'w-[18px] h-[18px]' %}</span>{% endif %}
+            <div class="min-w-0 flex-1"><p class="font-semibold text-slate-900 dark:text-white truncate">{{ review.author }}</p><p class="text-sm text-slate-500 dark:text-slate-400 truncate">{{ review.pet_name }}, {{ review.species_label|label }}</p></div>
+            <time class="text-sm text-slate-500 dark:text-slate-400 whitespace-nowrap" datetime="{{ review.created_at|date:'c' }}">{{ review.created_at|date:"j M" }}</time>
+        </div>
+        <p class="mt-4 font-medium text-slate-900 dark:text-white">{{ review.problem }}</p>
+        {% if review.story %}<p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300 whitespace-pre-line line-clamp-6">{{ review.story }}</p>{% endif %}
+        <dl class="mt-4 space-y-2 text-sm text-slate-600 dark:text-slate-300">
+            <div class="flex items-center justify-between"><dt>{% t 'How much it helped' 'কতটা উপকার হলো' %}</dt><dd>{% rating review.helped %}</dd></div>
+            <div class="flex items-center justify-between"><dt>{% t 'Treatment' 'চিকিৎসা' %}</dt><dd>{% rating review.treatment %}</dd></div>
+            <div class="flex items-center justify-between"><dt>{% t 'Service' 'সেবা' %}</dt><dd>{% rating review.service %}</dd></div>
+        </dl>
+        {% if review.reply %}<div class="mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm leading-6"><p class="font-semibold">{% t 'The clinic replied' 'ক্লিনিকের উত্তর' %}</p><p class="whitespace-pre-line">{{ review.reply }}</p></div>{% endif %}
+        <button type="button" data-like="{% url 'review_like' review.pk %}" aria-pressed="{{ review.liked|yesno:'true,false' }}" class="mt-4 -ml-2 h-10 px-2 rounded-lg inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300 aria-pressed:text-brand-700 dark:aria-pressed:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">{% icon 'heart' 'w-[18px] h-[18px]' %}<span>{% t 'Helpful' 'উপকারী' %}</span><span data-count>{{ review.like_count }}</span></button>
+    </div>
+</article>

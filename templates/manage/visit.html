@@ -1,25 +1,40 @@
 {% extends 'manage/base.html' %}
-{% block title %}{{ visit.booking_id }}{% endblock %}
+{% load clinic %}
+{% block title %}{% if visit %}{{ visit.booking_id }}{% else %}Add a patient{% endif %}{% endblock %}
 {% block content %}
-<a href="{% url 'manage_visits' %}" class="text-slate-500 underline">Visits</a>
-<h1 class="text-xl font-semibold mt-1 mb-6">{{ visit.pet_name }}, {{ visit.appointment_date|date:"l j F" }} at {{ visit.appointment_time|time:"h:i A" }}</h1>
-<div class="grid lg:grid-cols-2 gap-6">
-    <section class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-        <p class="font-semibold">{{ visit.service_type }}</p>
-        <p>{{ visit.pet_species }} {{ visit.pet_breed|default:"" }} {{ visit.pet_age|default:"" }}</p>
-        <p class="whitespace-pre-line">{{ visit.symptoms }}</p>
-        <p class="border-t border-slate-100 dark:border-slate-800 pt-3">{{ visit.owner_name }}<br><a class="underline" href="tel:{{ visit.owner_phone }}">{{ visit.owner_phone }}</a><br>{{ visit.owner_address|default:"" }}</p>
-        <p>Fee ৳{{ visit.consultation_fee|floatformat:"0g" }} by {{ visit.payment_method }}{% if visit.transaction_id %}<br><span class="font-semibold select-all">{{ visit.transaction_id }}</span>{% endif %}</p>
-        {% if visit.cancel_reason %}<p>Cancelled because: {{ visit.cancel_reason }}</p>{% endif %}
-        <p class="text-slate-500">{{ visit.booking_id }}</p>
+<a href="{% url 'manage_visits' %}" class="text-slate-500 underline">Visits and surgeries</a>
+<h1 class="text-xl font-semibold mt-1">{% if visit %}{{ visit.pet_name }}, {{ visit.appointment_date|date:"l j F" }} at {{ visit.appointment_time|time:"h:i A" }}{% else %}Add a patient who came to the clinic{% endif %}</h1>
+<p class="mt-1 mb-6 text-slate-500">{% if visit %}{{ visit.booking_id }}, {{ visit.get_kind_display|label }}, {{ visit.get_source_display }}{% if visit.cancel_reason %}. Cancelled because: {{ visit.cancel_reason }}{% endif %}{% else %}It counts in the monthly results. Leave out anything you do not have.{% endif %}</p>
+{% if clash %}<p class="mb-6 px-4 py-3 rounded-lg border border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100">This overlaps with {% for o in clash %}<a class="underline" href="{% url 'manage_visit' o.pk %}">{{ o.booking_id }} at {{ o.appointment_time|time:"h:i A" }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+<form method="post" class="grid lg:grid-cols-2 gap-6 items-start">{% csrf_token %}
+    <section class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid sm:grid-cols-2 gap-4">
+        <label class="block sm:col-span-2 font-medium">Service<select name="service_type" class="{{ INPUT }} mt-1.5">{% if v.service_type and v.service_type not in service_names %}<option selected>{{ v.service_type }}</option>{% endif %}{% for s in services %}{% ifchanged s.kind %}{% if not forloop.first %}</optgroup>{% endif %}<optgroup label="{{ s.get_kind_display|label }}">{% endifchanged %}<option value="{{ s.name }}" {% if s.name == v.service_type %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</optgroup></select></label>
+        <label class="block font-medium">Date<input type="date" name="date" required value="{{ v.date }}" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block font-medium">Time<input type="time" name="time" required value="{{ v.time }}" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block font-medium">Minutes<input type="number" name="duration_minutes" min="5" max="720" value="{{ v.duration_minutes }}" placeholder="From the service" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block font-medium">Fee (৳)<input type="number" name="fee" min="0" step="1" value="{{ v.fee }}" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block font-medium">Pet's name<input name="pet_name" value="{{ v.pet_name }}" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block font-medium">Kind of pet<select name="pet_species" class="{{ INPUT }} mt-1.5">{% for code, name in species %}<option value="{{ code }}" {% if code == v.pet_species %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+        <label class="block font-medium">Breed<input name="pet_breed" value="{{ v.pet_breed }}" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block font-medium">Age<input name="pet_age" value="{{ v.pet_age }}" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block font-medium">Owner's name<input name="owner_name" value="{{ v.owner_name }}" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block font-medium">Phone {% if visit.owner_phone %}<a class="float-right font-normal underline" href="tel:{{ visit.owner_phone }}">Call</a>{% endif %}<input name="owner_phone" value="{{ v.owner_phone }}" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block font-medium">Email<input type="email" name="owner_email" value="{{ v.owner_email }}" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block font-medium">Location<input name="owner_address" value="{{ v.owner_address }}" class="{{ INPUT }} mt-1.5"></label>
     </section>
-    <form method="post" class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">{% csrf_token %}
-        <label class="block"><span class="font-medium">Visit status</span><select name="status" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{% for c, l in statuses %}<option value="{{ c }}" {% if c == visit.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
-        <label class="block"><span class="font-medium">Fee</span><select name="payment_status" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{% for c, l in payment_statuses %}<option value="{{ c }}" {% if c == visit.payment_status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
-        <label class="block"><span class="font-medium">Doctor's advice</span><textarea name="doctor_advice" rows="4" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{{ visit.doctor_advice|default:"" }}</textarea></label>
-        <label class="block"><span class="font-medium">Prescribed medicines</span><textarea name="prescribed_medicines" rows="3" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{{ visit.prescribed_medicines|default:"" }}</textarea></label>
-        {% include 'manage/_payment_history.html' %}
+    <section class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+        <label class="block font-medium">Problem the owner described<textarea name="symptoms" rows="3" class="{{ INPUT }} mt-1.5">{{ v.symptoms }}</textarea></label>
+        <label class="block font-medium">Disease or problem found<input name="diagnosis" list="diagnoses" value="{{ v.diagnosis }}" class="{{ INPUT }} mt-1.5"><span class="font-normal text-slate-500">Pick from the list when you can, so the results count it together</span></label>
+        <datalist id="diagnoses">{% for d in diagnoses %}<option value="{{ d }}">{% endfor %}</datalist>
+        <label class="block font-medium">Doctor's advice<textarea name="doctor_advice" rows="3" class="{{ INPUT }} mt-1.5">{{ v.doctor_advice }}</textarea></label>
+        <label class="block font-medium">Prescribed medicines<textarea name="prescribed_medicines" rows="3" class="{{ INPUT }} mt-1.5">{{ v.prescribed_medicines }}</textarea></label>
+        <div class="grid sm:grid-cols-2 gap-4">
+            <label class="block font-medium">Status<select name="status" class="{{ INPUT }} mt-1.5">{% for c, l in statuses %}<option value="{{ c }}" {% if c == v.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+            <label class="block font-medium">Payment<select name="payment_status" class="{{ INPUT }} mt-1.5">{% for c, l in payment_statuses %}<option value="{{ c }}" {% if c == v.payment_status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label></div>
+        <p class="text-slate-500">Only completed visits count in the monthly results</p>
+        {% if visit.transaction_id %}<p>Paid by {{ visit.payment_method }}: <span class="font-semibold select-all">{{ visit.transaction_id }}</span></p>{% endif %}
+        {% if visit %}{% include 'manage/_payment_history.html' %}{% endif %}
         <button class="px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Save</button>
-    </form>
-</div>
+    </section>
+</form>
 {% endblock %}

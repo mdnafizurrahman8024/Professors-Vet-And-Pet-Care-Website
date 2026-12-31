@@ -113,6 +113,17 @@ class UserProfileForm(forms.ModelForm):
         }
 
 
+    def clean_avatar(self):
+        from shop.pricing import PricingError
+        from shop.services import check_upload
+        photo = self.cleaned_data.get('avatar')
+        if 'avatar' in self.changed_data and photo:
+            try:
+                return check_upload(photo)
+            except PricingError as error:
+                raise ValidationError(str(error))
+        return photo
+
     def clean_email(self):
         email = (self.cleaned_data.get('email') or '').strip().lower() or None
         if email != (self.initial.get('email') or '').lower():

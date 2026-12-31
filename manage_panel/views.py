@@ -14,17 +14,22 @@ from django.views.decorators.http import require_POST
 
 from accounts.admin_access import is_clinic_admin
 from api.staff import dashboard_numbers
-from appointments.models import Appointment, ClosedDate, DoctorSchedule
+from accounts.models import Pet
+from appointments import services as booking
+from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service
 from appointments.services import local_now
+from community.models import Review
 from core.models import ClinicInfo, NoticeOffer
-from gallery.models import SurgeryCase
+from gallery.models import SurgeryCase, SurgeryCategory
 from news.models import NewsPost
+from results.numbers import results
+from results.views import for_charts
 from shop.models import Category, Order, PaymentMethod, Product
 from shop.pricing import PricingError
 from shop import payments
 from shop.payments import set_payment
 from shop.slips import slip_url
-from shop.services import set_order_status
+from shop.services import counter_sale, set_order_status
 
 from . import forms
 
@@ -54,11 +59,11 @@ def offer_value(o):
 
 STATE = {'live': 'Live', 'upcoming': 'Scheduled', 'ended': 'Ended', 'off': 'Off'}
 
-# key: (model, form, page title, singular, columns, search fields, can add or delete)
+# key: (model, form, page title, singular, columns, search fields, can add and delete; 'delete' for delete only)
 SECTIONS = {
     'products': (Product, forms.ProductForm, 'Products', 'product', [
         ('Product', lambda p: p.name), ('Category', lambda p: p.category.name),
-        ('Price', lambda p: taka(p.current_price)), ('Stock', lambda p: p.stock_quantity),
+        ('Price', lambda p: taka(p.current_price)), ('Stock', lambda p: p.stock_quantity or 'Out of stock'),
         ('Shop', lambda p: 'Visible' if p.is_active else 'Hidden')],
         ['name', 'sku', 'manufacturer'], True),
     'categories': (Category, forms.CategoryForm, 'Categories', 'category', [
@@ -67,20 +72,32 @@ SECTIONS = {
         ('Title', lambda o: o.title), ('Value', offer_value), ('Code', lambda o: o.discount_code or 'Automatic'),
         ('Starts', lambda o: o.start_date or 'Now'), ('Ends', lambda o: o.end_date or 'No end'),
         ('State', lambda o: STATE[o.schedule_state])], ['title', 'content', 'discount_code'], True),
-    'news': (NewsPost, forms.NewsForm, 'News and videos', 'post', [
+    'news': (NewsPost, forms.NewsForm, 'News', 'post', [
         ('Title', lambda n: n.title), ('Type', lambda n: n.get_kind_display()),
         ('Published', lambda n: n.published_at), ('State', lambda n: 'Visible' if n.is_published else 'Hidden')],
         ['title', 'summary'], True),
-    'cases': (SurgeryCase, forms.CaseForm, 'Surgery cases', 'case', [
+    'cases': (SurgeryCase, forms.CaseForm, 'Surgery gallery', 'photo or video', [
         ('Case', lambda c: c.title), ('Type', lambda c: c.category.name), ('Date', lambda c: c.treatment_date),
         ('State', lambda c: 'Visible' if c.is_published else 'Hidden')], ['title', 'pet_name'], True),
+    'case-categories': (SurgeryCategory, forms.CaseCategoryForm, 'Gallery groups', 'group', [
+        ('Group', lambda c: c.name), ('In the gallery', lambda c: c.cases.count())], ['name'], True),
+    'services': (Service, forms.ServiceForm, 'Services', 'service', [
+        ('Service', lambda x: x.name), ('Booked as', lambda x: x.get_kind_display().split(' (')[0]),
+        ('Minutes', lambda x: x.minutes or 'Default'),
+        ('Fee', lambda x: taka(x.fee) if x.fee is not None else 'Default'),
+        ('State', lambda x: 'On' if x.is_active else 'Off')], ['name', 'name_bn'], True),
+    'reviews': (Review, forms.ReviewForm, 'Reviews', 'review', [
+        ('Review', lambda x: f'{x.pet_name}: {x.problem}'), ('From', lambda x: str(x.user)),
+        ('Helped', lambda x: f'{x.helped} / 5'), ('Treatment', lambda x: f'{x.treatment} / 5'),
+        ('Service', lambda x: f'{x.service} / 5'), ('State', lambda x: x.get_status_display())],
+        ['pet_name', 'problem', 'story'], 'delete'),
     'payment-methods': (PaymentMethod, forms.PaymentMethodForm, 'Payment methods', 'payment method', [
         ('Method', lambda m: m.name), ('Number', lambda m: m.account_number or 'Not needed'),
         ('Type', lambda m: m.account_type), ('State', lambda m: 'On' if m.is_active else 'Off')], ['name'], True),
     'schedule': (DoctorSchedule, forms.ScheduleForm, 'Weekly schedule', 'day', [
-        ('Day', lambda d: d.get_day_of_week_display()),
+        ('Day', lambda d: d.get_day_of_week_display()), ('For', lambda d: d.get_kind_display().split(' (')[0]),
         ('Hours', lambda d: f'{d.start_time:%I:%M %p} to {d.end_time:%I:%M %p}' if d.is_available else 'Closed'),
-        ('Per visit', lambda d: f'{d.slot_duration_minutes} min')], [], False),
+        ('A time every', lambda d: f'{d.slot_duration_minutes} min')], [], False),
     'closed-days': (ClosedDate, forms.ClosedDateForm, 'Closed days', 'closed day', [
         ('Date', lambda c: c.date), ('Reason', lambda c: c.reason)], ['reason'], True),
 }
@@ -117,10 +134,11 @@ def item_list(request, section):
             condition |= Q(**{f'{name}__icontains': query})
         items = items.filter(condition)
     page = Paginator(items, 30).get_page(request.GET.get('page'))
-    rows = [{'pk': item.pk, 'image': getattr(item, 'image', None) or getattr(item, 'primary_image', None),
+    rows = [{'pk': item.pk, 'image': getattr(item, 'image', None) or getattr(item, 'primary_image', None)
+             or getattr(item, 'photo', None),
              'cells': [get(item) for _, get in columns]} for item in page]
     return render(request, 'manage/list.html', {
-        'active': section, 'section': section, 'title': title, 'singular': singular, 'editable': editable,
+        'active': section, 'section': section, 'title': title, 'singular': singular, 'editable': editable is True,
         'headings': [name for name, _ in columns], 'rows': rows, 'page': page, 'query': query,
         'searchable': bool(search),
     })
@@ -129,7 +147,7 @@ def item_list(request, section):
 @staff_only
 def item_form(request, section, pk=None):
     model, form_class, title, singular, _, _, editable = section_or_404(section)
-    if pk is None and not editable:
+    if pk is None and editable is not True:
         raise Http404
     item = get_object_or_404(model, pk=pk) if pk else None
     form = form_class(request.POST or None, request.FILES or None, instance=item)
@@ -139,7 +157,7 @@ def item_form(request, section, pk=None):
         return redirect('manage_list', section=section)
     return render(request, 'manage/form.html', {
         'active': section, 'section': section, 'title': title, 'singular': singular,
-        'form': form, 'item': item, 'editable': editable,
+        'form': form, 'item': item, 'can_delete': bool(editable), 'review': item if section == 'reviews' else None,
     })
 
 
@@ -153,7 +171,7 @@ def item_delete(request, section, pk):
         get_object_or_404(model, pk=pk).delete()
         messages.success(request, 'Deleted.')
     except ProtectedError:
-        messages.error(request, 'This is still used by products. Move or delete them first.')
+        messages.error(request, 'This is still in use. Move or delete what uses it first.')
     return redirect('manage_list', section=section)
 
 
@@ -237,6 +255,11 @@ def visits(request):
     elif scope == 'upcoming':
         items = items.filter(appointment_date__gte=today, status__in=Appointment.ACTIVE_STATUSES).order_by(
             'appointment_date', 'appointment_time')
+    elif scope == 'surgery':
+        items = items.filter(kind='SURGERY', appointment_date__gte=today, status__in=Appointment.ACTIVE_STATUSES).order_by(
+            'appointment_date', 'appointment_time')
+    elif scope == 'nodisease':
+        items = items.filter(status='COMPLETED', diagnosis='')
     elif scope == 'payment':
         items = items.filter(payment_status='SUBMITTED').exclude(status='CANCELLED')
     query = request.GET.get('q', '').strip()
@@ -245,28 +268,76 @@ def visits(request):
                              | Q(owner_phone__icontains=query) | Q(pet_name__icontains=query))
     return render(request, 'manage/visits.html', {
         'active': 'visits', 'page': Paginator(items, 30).get_page(request.GET.get('page')), 'query': query,
-        'scope': scope, 'filters': [('upcoming', 'Upcoming'), ('today', 'Today'),
-                                    ('payment', 'Payment to check'), ('all', 'All')]})
+        'scope': scope, 'filters': [('upcoming', 'Upcoming'), ('today', 'Today'), ('surgery', 'Surgeries'),
+                                    ('payment', 'Payment to check'), ('nodisease', 'Disease not filled'),
+                                    ('all', 'All')]})
 
 
 @staff_only
-def visit_detail(request, pk):
-    visit = get_object_or_404(Appointment, pk=pk)
+def visit_form(request, pk=None):
+    """One page for a booking and for a patient who walked in."""
+    visit = get_object_or_404(Appointment, pk=pk) if pk else None
+    values = request.POST
     if request.method == 'POST':
         try:
-            if request.POST.get('status') in dict(Appointment.STATUS_CHOICES):
-                visit.status = request.POST['status']
-            set_payment(visit, request.POST.get('payment_status', visit.payment_status), request.user)
-            visit.doctor_advice = request.POST.get('doctor_advice', '')
-            visit.prescribed_medicines = request.POST.get('prescribed_medicines', '')
-            visit.save()
-            messages.success(request, 'Visit updated.')
+            saved = booking.staff_save(request.POST, request.user, visit)
+            messages.success(request, 'Saved.')
+            return redirect('manage_visit', pk=saved.pk)
+        except (PricingError, booking.BookingError) as error:
+            messages.error(request, str(error))
+            visit = get_object_or_404(Appointment, pk=pk) if pk else None
+    elif visit:
+        values = {key: getattr(visit, key) or '' for key in (*booking._STAFF_TEXT, 'status', 'payment_status', 'duration_minutes')}
+        values |= {'date': visit.appointment_date.isoformat(), 'time': f'{visit.appointment_time:%H:%M}',
+                   'fee': f'{visit.consultation_fee:.0f}'}
+    else:
+        now = local_now()
+        values = {'date': now.date().isoformat(), 'time': f'{now:%H:%M}', 'status': 'COMPLETED', 'payment_status': 'PAID',
+                  'fee': f'{ClinicInfo.current().consultation_fee:.0f}'}
+    services = list(Service.objects.filter(is_active=True))
+    return render(request, 'manage/visit.html', {
+        'active': 'visits', 'visit': visit, 'v': values, 'INPUT': forms.INPUT, 'services': services,
+        'service_names': [x.name for x in services], 'species': Pet.SPECIES_CHOICES,
+        'diagnoses': booking.diagnosis_choices(), 'clash': booking.overlapping(visit) if visit else [],
+        'slip_url': slip_url(visit) if visit else '',
+        'events': visit.payment_events.select_related('staff') if visit else [],
+        'statuses': Appointment.STATUS_CHOICES, 'payment_statuses': Appointment.PAYMENT_STATUS_CHOICES})
+
+
+@staff_only
+def sale(request):
+    if request.method == 'POST':
+        items = {int(key[4:]): int(value) for key, value in request.POST.items()
+                 if key.startswith('qty_') and key[4:].isdigit() and value.isdigit() and int(value)}
+        try:
+            order = counter_sale(items=items, staff=request.user, customer=request.POST.get('full_name', ''),
+                                 phone=request.POST.get('phone', ''), discount=request.POST.get('discount') or 0)
+            messages.success(request, 'Sale saved. The stock is updated everywhere.')
+            return redirect('manage_order', pk=order.pk)
         except PricingError as error:
             messages.error(request, str(error))
-        return redirect('manage_visit', pk=pk)
-    return render(request, 'manage/visit.html', {
-        'active': 'visits', 'visit': visit, 'slip_url': slip_url(visit), 'events': visit.payment_events.select_related('staff'), 'statuses': Appointment.STATUS_CHOICES,
-        'payment_statuses': Appointment.PAYMENT_STATUS_CHOICES})
+    return render(request, 'manage/sale.html', {
+        'active': 'sale', 'INPUT': forms.INPUT, 'products': Product.objects.filter(is_active=True).order_by('name')})
+
+
+@staff_only
+def results_page(request):
+    return render(request, 'manage/results.html', {
+        'active': 'results', 'public': ClinicInfo.current().show_results,
+        'data': for_charts(results(request.GET.get('month', ''), private=True))})
+
+
+@staff_only
+def booking_settings(request):
+    form = forms.BookingForm(request.POST or None, instance=ClinicInfo.current())
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Saved. The website and the app follow it now.')
+        return redirect('manage_booking')
+    hours = list(DoctorSchedule.objects.all())
+    return render(request, 'manage/booking.html', {'active': 'booking', 'form': form, 'groups': [
+        ('Visit hours', 'Press a day to change its hours', [d for d in hours if d.kind == 'VISIT']),
+        ('Surgery hours', 'A surgery also blocks the visits during it', [d for d in hours if d.kind == 'SURGERY'])]})
 
 
 @staff_only

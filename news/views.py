@@ -1,16 +1,14 @@
 from django.shortcuts import get_object_or_404, render
 
+from core.models import NoticeOffer
+
 from .models import NewsPost
 
 
 def news_list(request):
-    posts = NewsPost.objects.visible()
-    kind = request.GET.get('kind', '')
-    if kind in dict(NewsPost.KIND_CHOICES):
-        posts = posts.filter(kind=kind)
+    """Everything the clinic announces: offers first, then news."""
     return render(request, 'news/list.html', {
-        'posts': posts[:60], 'kinds': NewsPost.KIND_CHOICES, 'selected_kind': kind,
-    })
+        'offers': NoticeOffer.objects.live(), 'posts': NewsPost.objects.visible()[:60]})
 
 
 def news_detail(request, pk):

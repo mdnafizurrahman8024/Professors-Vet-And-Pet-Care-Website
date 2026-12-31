@@ -9,13 +9,15 @@ from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.utils.encoding import force_bytes
 from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_encode
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.urls import reverse
 from .models import CustomUser, Pet
 from .forms import UserRegistrationForm, UserLoginForm, UserProfileForm, PetForm
 from .backends import EmailOrPhoneBackend, phone_variants
 from appointments.models import Appointment
-from shop.models import Order
+from shop.models import Order, OrderItem
+from shop.pricing import PricingError
+from shop.services import check_upload
 
 def safe_next(request, fallback):
     """Only follow ?next= links that stay on this site."""
@@ -92,7 +94,7 @@ def login_view(request):
                 else:
                     request.session.set_expiry(0) # Closes when browser exits
 
-                messages.success(request, f"Welcome back, {user.first_name or user.username}!")
+                messages.success(request, "You are logged in.")
                 return redirect(next_url if next_url else 'home')
             else:
                 messages.error(request, "Wrong email/phone or password. After several wrong tries, wait 15 minutes.")
@@ -108,6 +110,18 @@ def logout_view(request):
     return redirect('home')
 
 
+def customer_history(user):
+    """What this person has received from the clinic so far."""
+    done = Appointment.objects.filter(user=user, status='COMPLETED')
+    orders = Order.objects.filter(user=user).exclude(status='CANCELLED')
+    return {
+        'visits': done.filter(kind='VISIT').count(), 'surgeries': done.filter(kind='SURGERY').count(),
+        'items': OrderItem.objects.filter(order__in=orders).aggregate(n=Sum('quantity'))['n'] or 0,
+        'paid': (orders.filter(payment_status='PAID').aggregate(n=Sum('total_amount'))['n'] or 0)
+        + (Appointment.objects.filter(user=user, payment_status='PAID').aggregate(n=Sum('consultation_fee'))['n'] or 0),
+    }
+
+
 @login_required
 def dashboard_view(request):
     user = request.user
@@ -117,6 +131,14 @@ def dashboard_view(request):
     pets = Pet.objects.filter(owner=user).order_by('-created_at')
     appointments = Appointment.objects.filter(user=user).order_by('-appointment_date', '-appointment_time')
     orders = Order.objects.filter(user=user).prefetch_related('items').order_by('-created_at')
+    if request.method == 'POST' and 'change_photo' in request.POST:
+        try:
+            user.avatar = check_upload(request.FILES.get('avatar')) or user.avatar
+            user.save(update_fields=['avatar', 'updated_at'])
+        except PricingError as error:
+            messages.error(request, str(error))
+        return redirect(f'/accounts/dashboard/?tab={active_tab}')
+
     # Profile Update handling
     if request.method == 'POST' and 'update_profile' in request.POST:
         profile_form = UserProfileForm(request.POST, request.FILES, instance=user)
@@ -155,6 +177,7 @@ def dashboard_view(request):
         'appointments': appointments,
         'orders': orders,
         'active_tab': active_tab,
+        'history': customer_history(user),
     })
 
 

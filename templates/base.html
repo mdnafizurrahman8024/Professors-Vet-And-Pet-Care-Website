@@ -1,4 +1,4 @@
-{% load static i18n %}
+{% load static i18n clinic %}
 <!DOCTYPE html>
 <html lang="{{ request.LANGUAGE_CODE|default:'en' }}" class="scroll-smooth">
 <head>
@@ -53,27 +53,10 @@
                         }
                     },
                     fontFamily: {
-                        sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+                        sans: ['Plus Jakarta Sans', 'Hind Siliguri', 'system-ui', 'sans-serif'],
                     },
-                    animation: {
-                        'float-slow': 'float 6s ease-in-out infinite',
-                        'float-reverse': 'floatRev 7s ease-in-out infinite',
-                        'pulse-glow': 'pulseGlow 3s ease-in-out infinite',
-                        'marquee': 'marquee 25s linear infinite',
-                    },
+                    animation: { 'marquee': 'marquee 25s linear infinite' },
                     keyframes: {
-                        float: {
-                            '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
-                            '50%': { transform: 'translateY(-14px) rotate(3deg)' },
-                        },
-                        floatRev: {
-                            '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
-                            '50%': { transform: 'translateY(12px) rotate(-4deg)' },
-                        },
-                        pulseGlow: {
-                            '0%, 100%': { opacity: '0.4', transform: 'scale(1)' },
-                            '50%': { opacity: '0.8', transform: 'scale(1.05)' },
-                        },
                         marquee: {
                             '0%': { transform: 'translateX(0%)' },
                             '100%': { transform: 'translateX(-50%)' },
@@ -94,37 +77,13 @@
     <style>
         body {
             font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
-            transition: background-color 0.3s ease, color 0.3s ease;
+            font-variant-numeric: tabular-nums;
         }
 
-        /* Glassmorphism Styles */
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.72);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.5);
-            box-shadow: 0 10px 30px 0 rgba(16, 185, 129, 0.08);
-        }
-
-        .dark .glass-panel {
-            background: rgba(15, 23, 42, 0.78);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 10px 30px 0 rgba(0, 0, 0, 0.4);
-        }
-
-        .glass-card-doctor {
-            background: #fff;
-            border: 1px solid rgba(15, 23, 42, 0.08);
-        }
-
-        .dark .glass-card-doctor {
-            background: #0f172a;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
+        .bottom-nav { bottom: calc(12px + env(safe-area-inset-bottom)); }
 
         /* The chamber's appointment slip: a torn-off paper token */
+        .overflow-x-auto { scrollbar-width: none; }
         .slip-tear { position: relative; border-top: 2px dashed rgb(100 116 139 / .35); }
         .slip-tear::before, .slip-tear::after {
             content: ''; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 10px;
@@ -148,32 +107,12 @@
             animation-play-state: paused;
         }
 
-        /* Custom scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        .dark ::-webkit-scrollbar-track {
-            background: #0f172a;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #10b981;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #059669;
-        }
-
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; }
         }
 
         @media (max-width: 639px) {
-            button,
-            input,
+            input:not([type=radio]):not([type=checkbox]),
             select,
             textarea {
                 min-height: 44px;
@@ -206,175 +145,59 @@
     </div>
     {% endif %}
 
-    <!-- 2. MAIN NAVIGATION HEADER -->
-    <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-20 gap-3">
-                <!-- Brand Logo & Identity -->
-                <a href="{% url 'home' %}" class="flex items-center gap-3 min-w-0 sm:flex-shrink-0">
-                    <div class="relative shrink-0 w-12 h-12 rounded-xl overflow-hidden bg-brand-500/10 dark:bg-brand-400/10 p-1 flex items-center justify-center border border-brand-500/20 shadow-sm transition-transform duration-300">
-                        <img src="{% static 'images/logo.png' %}" alt="Professor's Vet & Pet Care Logo" class="w-full h-full object-contain">
-                    </div>
-                    <div class="min-w-0">
-                        <div class="sm:whitespace-nowrap leading-tight">
-                            <span class="font-bold text-sm sm:text-lg text-brand-700 dark:text-brand-400">Professor's Vet & Pet Care</span>
-                        </div>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Prof. Dr. Abdulla Al Mamun Bhuyan • Rajshahi</p>
-                    </div>
-                </a>
-
-                <!-- Desktop Navigation Links -->
-                <nav class="hidden xl:flex items-center text-sm font-medium whitespace-nowrap">
-                    <a href="{% url 'home' %}#doctor-profile" class="px-2 2xl:px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
-                        <span data-i18n="doctor_information">{% trans "Dr. Information" %}</span>
-                    </a>
-                    <a href="{% url 'book_appointment' %}" class="px-2 2xl:px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
-                        <span data-i18n="appointments">{% trans "Appointments" %}</span>
-                    </a>
-                    <a href="{% url 'gallery_list' %}" class="px-2 2xl:px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
-                        Surgery Gallery
-                    </a>
-                    <a href="{% url 'shop_home' %}" class="px-2 2xl:px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
-                        <span data-i18n="pet_store">{% trans "Pet Store" %}</span>
-                    </a>
-                    <a href="{% url 'news_list' %}" class="px-2 2xl:px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
-                        News
-                    </a>
-                    <a href="{% url 'location' %}" class="px-2 2xl:px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
-                        <span data-i18n="location_map">{% trans "Location Map" %}</span>
-                    </a>
-                </nav>
-
-                <!-- Actions: Theme Toggle, Cart, User Profile & Mobile Toggle -->
-                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-                    <form action="{% url 'set_language' %}" method="post" class="hidden sm:block">
-                        {% csrf_token %}
-                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                        <select id="language-selector" name="language" aria-label="{% trans 'Select language' %}" class="h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-2">
-                            <option value="en" {% if request.LANGUAGE_CODE == 'en' or request.LANGUAGE_CODE == 'en-us' %}selected{% endif %}>{% trans "English" %}</option>
-                            <option value="bn" {% if request.LANGUAGE_CODE == 'bn' %}selected{% endif %}>{% trans "Bengali" %}</option>
-                        </select>
-                    </form>
-                    
-                    <!-- Theme Toggle (Day / Dark / System) -->
-                    <div class="relative" id="theme-toggle-container">
-                        <button id="theme-toggle-btn" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition border border-slate-200 dark:border-slate-700 shadow-sm" title="Toggle Theme">
-                            <i id="theme-icon-light" class="fa-solid fa-sun text-amber-500 hidden text-base"></i>
-                            <i id="theme-icon-dark" class="fa-solid fa-moon text-blue-400 hidden text-base"></i>
-                            <i id="theme-icon-system" class="fa-solid fa-desktop text-emerald-500 hidden text-base"></i>
-                        </button>
-                        <!-- Theme Dropdown Menu -->
-                        <div id="theme-dropdown" class="hidden absolute right-0 mt-2 w-36 rounded-xl bg-white dark:bg-slate-900 shadow-xl border border-slate-200 dark:border-slate-800 py-1 z-50 text-xs font-semibold">
-                            <button onclick="setAppTheme('light')" class="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">
-                                <i class="fa-solid fa-sun text-amber-500 w-4"></i> Light Mode
-                            </button>
-                            <button onclick="setAppTheme('dark')" class="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">
-                                <i class="fa-solid fa-moon text-blue-400 w-4"></i> Dark Mode
-                            </button>
-                            <button onclick="setAppTheme('system')" class="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">
-                                <i class="fa-solid fa-desktop text-emerald-500 w-4"></i> System Default
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Cart Drawer / Button -->
-                    <a href="{% url 'cart_detail' %}" class="relative w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-brand-950/40 hover:text-brand-600 dark:hover:text-brand-400 flex items-center justify-center transition border border-slate-200 dark:border-slate-700 shadow-sm" title="View Shopping Cart">
-                        <i class="fa-solid fa-cart-shopping text-base"></i>
-                        <span id="cart-badge-count" class="absolute -top-1.5 -right-1.5 bg-brand-600 text-white font-bold text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-white dark:border-slate-900 shadow">
-                            {{ cart_count|default:"0" }}
-                        </span>
-                    </a>
-
-                    <!-- User Account Dropdown -->
-                    {% if user.is_authenticated %}
-                        <div class="relative group hidden sm:block">
-                            <button class="flex items-center gap-2 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
-                                <div class="w-7 h-7 rounded-lg bg-brand-500 text-white font-bold text-xs flex items-center justify-center">
-                                    {{ user.first_name|default:user.username|slice:":1" }}
-                                </div>
-                                <span class="hidden md:block text-xs font-semibold text-slate-700 dark:text-slate-200 max-w-[100px] truncate">
-                                    {{ user.first_name|default:user.username }}
-                                </span>
-                                <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
-                            </button>
-                            <div class="absolute right-0 mt-2 w-52 rounded-xl bg-white dark:bg-slate-900 shadow-xl border border-slate-200 dark:border-slate-800 py-1.5 hidden group-hover:block hover:block z-50 text-xs font-semibold">
-                                <div class="px-4 py-2 border-b border-slate-100 dark:border-slate-800">
-                                    <p class="font-bold text-slate-900 dark:text-slate-100">{{ user.get_full_name|default:user.username }}</p>
-                                    <p class="text-[11px] text-slate-400 truncate">{{ user.email|default:user.phone }}</p>
-                                </div>
-                                <a href="{% url 'user_dashboard' %}" class="flex items-center gap-2 px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">
-                                    <i class="fa-solid fa-gauge text-brand-500 w-4"></i> Dashboard
-                                </a>
-                                <a href="{% url 'user_dashboard' %}?tab=appointments" class="flex items-center gap-2 px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">
-                                    <i class="fa-regular fa-calendar-check text-blue-500 w-4"></i> My Appointments
-                                </a>
-                                <a href="{% url 'user_dashboard' %}?tab=orders" class="flex items-center gap-2 px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">
-                                    <i class="fa-solid fa-box text-amber-500 w-4"></i> My Orders
-                                </a>
-                                <a href="{% url 'user_dashboard' %}?tab=pets" class="flex items-center gap-2 px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">
-                                    <i class="fa-solid fa-paw text-rose-500 w-4"></i> My Pets
-                                </a>
-                                {% if is_clinic_admin %}
-                                    <a href="{% url 'manage_home' %}" class="flex items-center gap-2 px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-emerald-600 dark:text-emerald-400 font-bold border-t border-slate-100 dark:border-slate-800">
-                                        <i class="fa-solid fa-user-shield w-4"></i> Admin Panel
-                                    </a>
-                                {% endif %}
-                                <a href="{% url 'logout' %}" class="flex items-center gap-2 px-4 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-t border-slate-100 dark:border-slate-800">
-                                    <i class="fa-solid fa-right-from-bracket w-4"></i> Log Out
-                                </a>
-                            </div>
-                        </div>
-                    {% else %}
-                        <div class="hidden sm:flex items-center gap-2">
-                            <a href="{% url 'login' %}" class="px-2 py-2 whitespace-nowrap rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-                                Log In
-                            </a>
-                            <a href="{% url 'register' %}" class="px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition">
-                                Register
-                            </a>
-                        </div>
-                    {% endif %}
-
-                    <!-- Mobile Menu Hamburger Button -->
-                    <button id="mobile-menu-btn" type="button" aria-controls="mobile-menu" aria-expanded="false" class="xl:hidden w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center border border-slate-200 dark:border-slate-700 touch-manipulation">
-                        <i id="mobile-menu-open-icon" class="fa-solid fa-bars text-base"></i>
-                        <i id="mobile-menu-close-icon" class="fa-solid fa-xmark text-base hidden"></i>
-                    </button>
-                </div>
-            </div>
+    <!-- 2. HEADER: brand, extra pages, cart and the visitor's own account -->
+    <header class="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 print:hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-2 sm:gap-3">
+            <a href="{% url 'home' %}" class="flex items-center gap-3 min-w-0 mr-auto">
+                <img src="{% static 'images/logo.png' %}" alt="" class="w-10 h-10 object-contain shrink-0">
+                <span class="font-semibold text-[15px] sm:text-base leading-5 text-slate-900 dark:text-white">Professor's Vet <span class="whitespace-nowrap">&amp; Pet Care</span></span>
+            </a>
+            <nav class="hidden lg:flex items-center text-sm font-medium text-slate-600 dark:text-slate-300" aria-label="{% t 'More pages' 'আরও পেজ' %}">
+                <a href="{% url 'home' %}#doctor-profile" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">{% t 'Doctor' 'ডাক্তার' %}</a>
+                {% if clinic.show_results %}<a href="{% url 'results' %}" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">{% t 'Results' 'ফলাফল' %}</a>{% endif %}
+                <a href="{% url 'location' %}" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">{% t 'Location' 'লোকেশন' %}</a>
+            </nav>
+            <a href="{% url 'cart_detail' %}" class="relative w-10 h-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Cart' 'কার্ট' %}">
+                {% icon 'cart' %}
+                <span id="cart-badge-count" class="{% if not cart_count %}hidden {% endif %}absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-700 text-white text-[11px] font-semibold flex items-center justify-center">{{ cart_count|default:"0" }}</span>
+            </a>
+            <button id="menu-btn" type="button" aria-controls="site-menu" aria-expanded="false" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Menu, language and theme' 'মেনু, ভাষা ও থিম' %}">{% icon 'menu' %}</button>
+            {% if user.is_authenticated %}
+            <a href="{% url 'user_dashboard' %}" class="shrink-0 flex items-center gap-2 rounded-full sm:pr-3 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'My account' 'আমার অ্যাকাউন্ট' %}">
+                {% if user.avatar %}<img src="{{ user.avatar.url }}" alt="" class="w-9 h-9 rounded-full object-cover">
+                {% else %}<span class="w-9 h-9 rounded-full bg-brand-700 text-white font-semibold flex items-center justify-center">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>{% endif %}
+                <span class="hidden sm:block text-sm font-medium max-w-[110px] truncate">{{ user.first_name|default:user.username }}</span>
+            </a>
+            {% else %}
+            <a href="{% url 'login' %}" class="shrink-0 h-10 px-3 sm:px-4 rounded-full bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold flex items-center gap-2 transition-colors">{% icon 'user' 'w-[18px] h-[18px]' %}{% t 'Log in' 'লগ ইন' %}</a>
+            {% endif %}
         </div>
 
-        <!-- Mobile Drawer Menu -->
-        <div id="mobile-menu" class="hidden xl:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-3 pb-6 space-y-1">
-            <a href="{% url 'home' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"><span data-i18n="home">{% trans "Home" %}</span></a>
-            <a href="{% url 'home' %}#doctor-profile" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Dr. Information (Profile)</a>
-            <a href="{% url 'book_appointment' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Book Appointment</a>
-            <a href="{% url 'gallery_list' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Surgery & Case Gallery</a>
-            <a href="{% url 'shop_home' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Pet Food & Medicine Store</a>
-            <a href="{% url 'news_list' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">News and videos</a>
-            <a href="{% url 'location' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"><span data-i18n="satellite_map">{% trans "Google Satellite Map" %}</span></a>
-            {% if user.is_authenticated %}
-                <a href="{% url 'user_dashboard' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Dashboard</a>
-                <a href="{% url 'user_dashboard' %}?tab=appointments" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">My Appointments</a>
-                <a href="{% url 'user_dashboard' %}?tab=orders" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">My Orders</a>
-                {% if is_clinic_admin %}<a href="{% url 'manage_home' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-brand-700 dark:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800">Admin Panel</a>{% endif %}
-                <a href="{% url 'logout' %}" class="block min-h-11 px-3 py-3 rounded-lg font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">Log Out</a>
-            {% endif %}
-            <form action="{% url 'set_language' %}" method="post" class="border-t border-slate-200 dark:border-slate-800 mt-2 pt-3 px-3">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <label for="mobile-language-selector" class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">{% trans "Language" %}</label>
-                <select id="mobile-language-selector" name="language" aria-label="{% trans 'Select language' %}" class="w-full h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-3">
-                    <option value="en" {% if request.LANGUAGE_CODE == 'en' or request.LANGUAGE_CODE == 'en-us' %}selected{% endif %}>{% trans "English" %}</option>
-                    <option value="bn" {% if request.LANGUAGE_CODE == 'bn' %}selected{% endif %}>{% trans "Bengali" %}</option>
-                </select>
-            </form>
-            {% if not user.is_authenticated %}
-                <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex gap-2">
-                    <a href="{% url 'login' %}" class="flex-1 min-h-11 text-center py-3 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold text-sm">Log In</a>
-                    <a href="{% url 'register' %}" class="flex-1 min-h-11 text-center py-3 rounded-lg bg-brand-600 text-white font-semibold text-sm">Register</a>
-                </div>
-            {% endif %}
+        <div id="site-menu" class="hidden absolute right-3 sm:right-6 top-[60px] w-[calc(100%-1.5rem)] max-w-xs rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-2 text-sm">
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800" role="group" aria-label="{% t 'Language' 'ভাষা' %}">
+                {% for code, name in LANGS %}<form action="{% url 'set_language' %}" method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="language" value="{{ code }}">
+                    <button class="w-full h-10 rounded-lg font-medium {% if is_bangla and code == 'bn' or not is_bangla and code == 'en' %}bg-white dark:bg-slate-950 shadow-sm font-semibold{% else %}text-slate-600 dark:text-slate-300{% endif %}">{{ name }}</button></form>{% endfor %}
+            </div>
+            <div class="grid grid-cols-3 gap-1 p-1 mt-2 rounded-xl bg-slate-100 dark:bg-slate-800" role="group" aria-label="{% t 'Theme' 'থিম' %}">
+                <button type="button" data-theme="light" class="theme-btn h-10 rounded-lg flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300">{% icon 'sun' 'w-4 h-4' %}{% t 'Light' 'লাইট' %}</button>
+                <button type="button" data-theme="dark" class="theme-btn h-10 rounded-lg flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300">{% icon 'moon' 'w-4 h-4' %}{% t 'Dark' 'ডার্ক' %}</button>
+                <button type="button" data-theme="system" class="theme-btn h-10 rounded-lg flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300">{% icon 'system' 'w-4 h-4' %}{% t 'Auto' 'অটো' %}</button>
+            </div>
+            <div class="mt-2 font-medium text-slate-700 dark:text-slate-200">
+                {% if user.is_authenticated %}
+                <a href="{% url 'user_dashboard' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Profile and photo' 'প্রোফাইল ও ছবি' %}</a>
+                <a href="{% url 'user_dashboard' %}?tab=appointments" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'My visits' 'আমার ভিজিট' %}</a>
+                <a href="{% url 'user_dashboard' %}?tab=orders" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'My orders' 'আমার অর্ডার' %}</a>
+                {% if is_clinic_admin %}<a href="{% url 'manage_home' %}" class="block px-3 py-2.5 rounded-lg text-brand-700 dark:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Admin Panel' 'অ্যাডমিন প্যানেল' %}</a>{% endif %}
+                {% else %}
+                <a href="{% url 'register' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Create an account' 'নতুন অ্যাকাউন্ট খুলুন' %}</a>
+                {% endif %}
+                <div class="my-1 border-t border-slate-200 dark:border-slate-800"></div>
+                <a href="{% url 'home' %}#doctor-profile" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'About the doctor' 'ডাক্তার পরিচিতি' %}</a>
+                {% if clinic.show_results %}<a href="{% url 'results' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Clinic results' 'ক্লিনিকের ফলাফল' %}</a>{% endif %}
+                <a href="{% url 'location' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Map and directions' 'ম্যাপ ও রাস্তা' %}</a>
+                {% if user.is_authenticated %}<a href="{% url 'logout' %}" class="block px-3 py-2.5 rounded-lg text-rose-700 dark:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Log out' 'লগ আউট' %}</a>{% endif %}
+            </div>
         </div>
     </header>
 
@@ -399,221 +222,56 @@
         {% endblock %}
     </main>
 
-    <!-- 5. FOOTER WITH SATELLITE LOCATION & CLINIC HOURS -->
-    <footer class="bg-slate-900 text-slate-300 pt-16 pb-8 border-t border-slate-800 mt-20">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
-                <!-- Col 1: Clinic Bio -->
-                <div class="space-y-4">
-                    <div class="flex items-center gap-3">
-                        <img src="{% static 'images/logo.png' %}" alt="Professor's Vet Care" class="w-12 h-12 object-contain bg-white/10 rounded-xl p-1">
-                        <div>
-                            <h4 class="text-white font-bold text-base tracking-tight">Professor's Vet & Pet Care</h4>
-                            <p class="text-xs text-brand-400 font-semibold">Rajshahi Veterinary Excellence</p>
-                        </div>
-                    </div>
-                    <p class="text-xs text-slate-400 leading-relaxed">
-                        Under the expert clinical supervision of <strong>Dr. Abdulla Al Mamun Bhuyan</strong> (Associate Professor, Department of Veterinary and Animal Sciences, RU). Providing cutting-edge medical diagnosis, surgery, vaccinations, and comprehensive pet care.
-                    </p>
-                    <div class="flex items-center gap-3 pt-2 text-slate-400">
-                                                <a href="mailto:bhuyan@ru.ac.bd" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-brand-600 hover:text-white flex items-center justify-center transition"><i class="fa-solid fa-envelope text-sm"></i></a>
-                        <a href="tel:{{ clinic.cell_number }}" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-brand-600 hover:text-white flex items-center justify-center transition"><i class="fa-solid fa-phone text-sm"></i></a>
-                    </div>
-                </div>
-
-                <!-- Col 2: Quick Links -->
-                <div class="space-y-3">
-                    <h5 class="text-white font-bold text-sm border-l-2 border-brand-500 pl-2">Services & Features</h5>
-                    <ul class="space-y-2 text-xs">
-                        <li><a href="{% url 'book_appointment' %}" class="hover:text-brand-400 transition flex items-center gap-1.5"><i class="fa-solid fa-angle-right text-[10px] text-brand-500"></i> Online Appointment Booking</a></li>
-                        <li><a href="{% url 'gallery_list' %}" class="hover:text-brand-400 transition flex items-center gap-1.5"><i class="fa-solid fa-angle-right text-[10px] text-brand-500"></i> Surgery & Treatment Gallery</a></li>
-                        <li><a href="{% url 'shop_home' %}" class="hover:text-brand-400 transition flex items-center gap-1.5"><i class="fa-solid fa-angle-right text-[10px] text-brand-500"></i> Pet Food & Accessories Store</a></li>
-                        <li><a href="{% url 'shop_home' %}?category=veterinary-medicine" class="hover:text-brand-400 transition flex items-center gap-1.5"><i class="fa-solid fa-angle-right text-[10px] text-brand-500"></i> Prescription Vet Pharmacy</a></li>
-                        <li><a href="{% url 'home' %}#doctor-profile" class="hover:text-brand-400 transition flex items-center gap-1.5"><i class="fa-solid fa-angle-right text-[10px] text-brand-500"></i> Dr. Information (Doctor Profile)</a></li>
-                    </ul>
-                </div>
-
-                <!-- Col 3: Chamber & Operating Hours -->
-                <div class="space-y-3">
-                    <h5 class="text-white font-bold text-sm border-l-2 border-brand-500 pl-2">Chamber Hours</h5>
-                    <div class="text-xs space-y-2 text-slate-400">
-                        <div class="flex justify-between border-b border-slate-800 pb-1.5">
-                            <span class="text-slate-300 font-medium">Saturday - Thursday:</span>
-                            <span class="text-brand-400 font-semibold">04:00 PM - 09:30 PM</span>
-                        </div>
-                        <div class="flex justify-between border-b border-slate-800 pb-1.5">
-                            <span class="text-slate-300 font-medium">Friday:</span>
-                            <span class="text-amber-400 font-semibold">10:00 AM - 08:00 PM</span>
-                        </div>
-                        <div class="flex justify-between pb-1">
-                            <span class="text-slate-300 font-medium">Emergency Surgery:</span>
-                            <span class="text-rose-400 font-semibold">24/7 On-Call</span>
-                        </div>
-                    </div>
-                    <div class="pt-2">
-                        <span class="inline-block bg-emerald-950/80 border border-emerald-600/40 text-emerald-300 text-[11px] px-3 py-1.5 rounded-lg">
-                            <i class="fa-solid fa-shield-dog text-brand-400 mr-1"></i> Dedicated Pet Intensive Care
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Col 4: Location & Satellite Map Link -->
-                <div class="space-y-3">
-                    <h5 class="text-white font-bold text-sm border-l-2 border-brand-500 pl-2">Clinic Location</h5>
-                    <div class="text-xs space-y-2 text-slate-400">
-                        <p class="flex items-start gap-2">
-                            <i class="fa-solid fa-location-dot text-rose-500 mt-1"></i>
-                            <span><strong>138 Debishing Para, Madrashar More, Rajshahi</strong></span>
-                        </p>
-                        <p class="flex items-start gap-2">
-                            <i class="fa-solid fa-building-columns text-blue-400 mt-1"></i>
-                            <span>Department of Veterinary and Animal Sciences, University of Rajshahi-6205</span>
-                        </p>
-                        <p class="flex items-center gap-2">
-                            <i class="fa-solid fa-phone-volume text-brand-400"></i>
-                            <a href="tel:{{ clinic.cell_number }}" class="hover:text-white transition font-bold text-slate-200">{{ clinic.cell_number }}</a>
-                        </p>
-                        <p class="flex items-center gap-2">
-                            <i class="fa-solid fa-envelope text-amber-400"></i>
-                            <a href="mailto:bhuyan@ru.ac.bd" class="hover:text-white transition">bhuyan@ru.ac.bd</a>
-                        </p>
-                    </div>
-                </div>
+    <!-- 5. CLINIC DETAILS -->
+    <footer class="mt-16 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-slate-600 dark:text-slate-300 pb-32 print:hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+                <p class="font-semibold text-slate-900 dark:text-white">Professor's Vet &amp; Pet Care</p>
+                <p class="mt-2 leading-6">{% t 'Run by' 'তত্ত্বাবধানে' %} {{ clinic.doctor_name|default:"Dr. Abdulla Al Mamun Bhuyan" }}, {% t 'Department of Veterinary and Animal Sciences, University of Rajshahi' 'ভেটেরিনারি অ্যান্ড অ্যানিমেল সায়েন্সেস বিভাগ, রাজশাহী বিশ্ববিদ্যালয়' %}</p>
             </div>
-
-            <!-- Bottom Copyright & Credit -->
-            <div class="pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
-                <p>© 2026 Professor's Vet & Pet Care. All Rights Reserved. Clinical Supervision by Prof. Dr. Abdulla Al Mamun Bhuyan.</p>
-                <div class="flex items-center gap-4">
-                    <a href="{% url 'location' %}" class="hover:text-brand-400 transition">Google Satellite Map</a>
-                    <span>•</span>
-                    <a href="{% url 'book_appointment' %}" class="hover:text-brand-400 transition">Book Slot</a>
-                    <span>•</span>
-                    <a href="{% url 'manage_home' %}" class="hover:text-brand-400 transition">Staff Login</a>
-                </div>
+            <div>
+                <p class="font-semibold text-slate-900 dark:text-white">{% t 'Chamber hours' 'চেম্বারের সময়' %}</p>
+                <p class="mt-2 leading-6">{{ clinic.operating_hours }}</p>
+            </div>
+            <div>
+                <p class="font-semibold text-slate-900 dark:text-white">{% t 'Reach us' 'যোগাযোগ' %}</p>
+                <p class="mt-2 leading-6">{{ clinic.clinic_physical_address }}<br><a href="tel:{{ clinic.cell_number }}" class="font-semibold text-slate-900 dark:text-white">{{ clinic.cell_number }}</a>{% if clinic.email %}<br><a href="mailto:{{ clinic.email }}" class="hover:underline">{{ clinic.email }}</a>{% endif %}</p>
             </div>
         </div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-x-6 gap-y-2 text-slate-500 dark:text-slate-400">
+            <p class="mr-auto">© {% now "Y" %} Professor's Vet &amp; Pet Care</p>
+            <a href="{% url 'location' %}" class="hover:underline">{% t 'Map' 'ম্যাপ' %}</a>
+            <a href="{% url 'manage_home' %}" class="hover:underline">{% t 'Clinic login' 'ক্লিনিক লগইন' %}</a>
+        </div>
     </footer>
+    {% include '_bottom_nav.html' %}
 
-    <!-- Theme Switcher & Interactive Script -->
     <script>
-        // Theme Manager
-        const themeBtn = document.getElementById('theme-toggle-btn');
-        const themeDropdown = document.getElementById('theme-dropdown');
-        const iconLight = document.getElementById('theme-icon-light');
-        const iconDark = document.getElementById('theme-icon-dark');
-        const iconSystem = document.getElementById('theme-icon-system');
-
-        function updateThemeIcons(theme) {
-            iconLight.classList.add('hidden');
-            iconDark.classList.add('hidden');
-            iconSystem.classList.add('hidden');
-
-            if (theme === 'light') {
-                iconLight.classList.remove('hidden');
-            } else if (theme === 'dark') {
-                iconDark.classList.remove('hidden');
-            } else {
-                iconSystem.classList.remove('hidden');
-            }
+        const menuButton = document.getElementById('menu-btn'), siteMenu = document.getElementById('site-menu');
+        function showMenu(open) {
+            siteMenu.classList.toggle('hidden', !open);
+            menuButton.setAttribute('aria-expanded', String(open));
         }
+        menuButton.addEventListener('click', (event) => { event.stopPropagation(); showMenu(siteMenu.classList.contains('hidden')); });
+        document.addEventListener('click', (event) => { if (!siteMenu.contains(event.target)) showMenu(false); });
+        document.addEventListener('keydown', (event) => { if (event.key === 'Escape') showMenu(false); });
 
-        function setAppTheme(theme) {
-            localStorage.setItem('theme', theme);
-            if (theme === 'dark') {
-                document.documentElement.classList.add('dark');
-            } else if (theme === 'light') {
-                document.documentElement.classList.remove('dark');
-            } else {
-                if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                    document.documentElement.classList.add('dark');
-                } else {
-                    document.documentElement.classList.remove('dark');
-                }
-            }
-            updateThemeIcons(theme);
-            if (themeDropdown) themeDropdown.classList.add('hidden');
-        }
-
-        // Initialize icons on load
-        const currentTheme = localStorage.getItem('theme') || 'system';
-        updateThemeIcons(currentTheme);
-
-        if (themeBtn) {
-            themeBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                themeDropdown.classList.toggle('hidden');
+        const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+        function applyTheme() {
+            const theme = localStorage.getItem('theme') || 'system';
+            document.documentElement.classList.toggle('dark', theme === 'dark' || (theme === 'system' && systemDark.matches));
+            document.querySelectorAll('.theme-btn').forEach((button) => {
+                const on = button.dataset.theme === theme;
+                ['bg-white', 'dark:bg-slate-950', 'shadow-sm', 'font-semibold'].forEach((name) => button.classList.toggle(name, on));
+                button.setAttribute('aria-pressed', String(on));
             });
         }
-
-        document.addEventListener('click', () => {
-            if (themeDropdown) themeDropdown.classList.add('hidden');
-        });
-
-        // Mobile Menu Toggle
-        const mobileBtn = document.getElementById('mobile-menu-btn');
-        const mobileMenu = document.getElementById('mobile-menu');
-        const mobileOpenIcon = document.getElementById('mobile-menu-open-icon');
-        const mobileCloseIcon = document.getElementById('mobile-menu-close-icon');
-        if (mobileBtn && mobileMenu) {
-            mobileBtn.addEventListener('click', () => {
-                const isOpen = !mobileMenu.classList.contains('hidden');
-                mobileMenu.classList.toggle('hidden', isOpen);
-                mobileBtn.setAttribute('aria-expanded', String(!isOpen));
-                mobileOpenIcon.classList.toggle('hidden', !isOpen);
-                mobileCloseIcon.classList.toggle('hidden', isOpen);
-            });
-            mobileMenu.querySelectorAll('a').forEach((link) => {
-                link.addEventListener('click', () => {
-                    mobileMenu.classList.add('hidden');
-                    mobileBtn.setAttribute('aria-expanded', 'false');
-                    mobileOpenIcon.classList.remove('hidden');
-                    mobileCloseIcon.classList.add('hidden');
-                });
-            });
-        }
-
-        const languageSelector = document.getElementById('language-selector');
-        const translations = {
-            bn: {
-                home: 'হোম',
-                doctor_information: 'ডাক্তারের তথ্য',
-                appointments: 'অ্যাপয়েন্টমেন্ট',
-                pet_store: 'পোষা প্রাণীর দোকান',
-                location_map: 'লোকেশন ম্যাপ',
-                satellite_map: 'গুগল স্যাটেলাইট ম্যাপ',
-                history_log: 'ইতিহাস লগ',
-                satellite_heading: 'স্যাটেলাইট নেভিগেশন ও লোকেশন',
-                visit_clinic: 'প্রফেসরের ভেট অ্যান্ড পেট কেয়ার ক্লিনিকে আসুন',
-                chamber_location: 'চেম্বারের অবস্থান',
-                physical_address: 'শারীরিক ঠিকানা'
-            }
-        };
-        function applyLanguage(language) {
-            const dictionary = translations[language] || {};
-            document.documentElement.lang = language;
-            document.querySelectorAll('[data-i18n]').forEach((element) => {
-                const key = element.dataset.i18n;
-                if (language === 'bn' && dictionary[key]) {
-                    element.textContent = dictionary[key];
-                } else if (language === 'en') {
-                    element.textContent = element.dataset.i18nEnglish || element.textContent;
-                }
-            });
-        }
-        const savedLanguage = localStorage.getItem('siteLanguage') || '{{ request.LANGUAGE_CODE|default:"en"|slice:":2" }}';
-        if (languageSelector) languageSelector.value = savedLanguage;
-        document.querySelectorAll('[data-i18n]').forEach((element) => {
-            element.dataset.i18nEnglish = element.textContent.trim();
-        });
-        applyLanguage(savedLanguage);
-        if (languageSelector) {
-            languageSelector.addEventListener('change', () => {
-                localStorage.setItem('siteLanguage', languageSelector.value);
-                applyLanguage(languageSelector.value);
-                languageSelector.form.submit();
-            });
-        }
+        document.querySelectorAll('.theme-btn').forEach((button) => button.addEventListener('click', () => {
+            localStorage.setItem('theme', button.dataset.theme);
+            applyTheme();
+        }));
+        systemDark.addEventListener('change', applyTheme);
+        applyTheme();
     </script>
 
     <!-- Global Cart Script -->

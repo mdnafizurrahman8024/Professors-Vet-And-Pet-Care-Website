@@ -1,0 +1,18 @@
+{% extends 'manage/base.html' %}
+{% load clinic %}
+{% block title %}Booking settings{% endblock %}
+{% block content %}
+<h1 class="text-xl font-semibold mb-6">Booking settings</h1>
+<div class="grid lg:grid-cols-2 gap-6 items-start">
+    <form method="post" class="space-y-5 p-5 sm:p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">{% csrf_token %}
+        {% include 'manage/_fields.html' %}
+        <button class="px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Save</button>
+    </form>
+    <div class="space-y-6">
+        {% for title, note, items in groups %}<section class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <h2 class="font-semibold">{{ title }}</h2><p class="mt-1 text-slate-500">{{ note }}</p>
+            <ul class="mt-3 divide-y divide-slate-100 dark:divide-slate-800">{% for d in items %}<li><a href="{% url 'manage_edit' 'schedule' d.pk %}" class="flex justify-between gap-4 py-2.5 hover:underline"><span>{{ d.get_day_of_week_display }}</span><span class="{% if d.is_available %}font-medium{% else %}text-slate-500{% endif %}">{% if d.is_available %}{{ d.start_time|time:"g:i A" }} to {{ d.end_time|time:"g:i A" }}{% else %}Closed{% endif %}</span></a></li>{% endfor %}</ul></section>{% endfor %}
+        <p class="flex flex-wrap gap-3"><a href="{% url 'manage_list' 'services' %}" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Services, minutes and fees</a><a href="{% url 'manage_list' 'closed-days' %}" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Closed days</a></p>
+    </div>
+</div>
+{% endblock %}

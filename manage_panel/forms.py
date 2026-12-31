@@ -1,10 +1,13 @@
 from django import forms
+from django.db import transaction
 
-from appointments.models import ClosedDate, DoctorSchedule
+from appointments.models import ClosedDate, DoctorSchedule, Service
+from community.models import Review
 from core.models import ClinicInfo, NoticeOffer
-from gallery.models import SurgeryCase
+from gallery.models import SurgeryCase, SurgeryCategory
 from news.models import NewsPost
 from shop.models import Category, PaymentMethod, Product
+from shop.services import restock
 
 INPUT = ('w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 '
          'text-sm focus:outline-none focus:ring-2 focus:ring-brand-600')
@@ -32,6 +35,20 @@ class PanelForm(forms.ModelForm):
 
 
 class ProductForm(PanelForm):
+    # The stock when this page was opened, so a sale made meanwhile is not lost.
+    stock_seen = forms.IntegerField(widget=forms.HiddenInput, required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['stock_seen'].initial = self.instance.stock_quantity if self.instance.pk else None
+
+    @transaction.atomic
+    def save(self, commit=True):
+        seen = self.cleaned_data.get('stock_seen')
+        if self.instance.pk and seen is not None:
+            self.instance.stock_quantity = restock(self.instance.pk, seen, self.cleaned_data['stock_quantity'])
+        return super().save(commit)
+
     class Meta:
         model = Product
         fields = ['name', 'category', 'target_pet', 'image', 'short_description', 'description', 'price',
@@ -81,6 +98,52 @@ class CaseForm(PanelForm):
         fields = ['title', 'category', 'pet_name', 'pet_species', 'pet_breed', 'chief_surgeon', 'case_summary',
                   'procedure_details', 'recovery_outcome', 'outcome', 'primary_image', 'before_image',
                   'after_image', 'video_url', 'treatment_date', 'is_featured', 'is_published']
+        labels = {'case_summary': 'What the problem was', 'procedure_details': 'What was done',
+                  'recovery_outcome': 'Recovery', 'outcome': 'Result in a few words', 'primary_image': 'Main photo',
+                  'before_image': 'Photo before', 'after_image': 'Photo after', 'video_url': 'YouTube video',
+                  'treatment_date': 'Date', 'is_featured': 'Show on the home page', 'is_published': 'Visible to everyone'}
+
+    def clean(self):
+        data = super().clean()
+        if not any(data.get(k) for k in ('primary_image', 'before_image', 'after_image', 'video_url')):
+            self.add_error('primary_image', 'Add a photo or a YouTube video.')
+        return data
+
+
+class CaseCategoryForm(PanelForm):
+    class Meta:
+        model = SurgeryCategory
+        fields = ['name', 'description']
+
+
+class ServiceForm(PanelForm):
+    class Meta:
+        model = Service
+        fields = ['name', 'name_bn', 'kind', 'minutes', 'fee', 'note', 'is_active', 'sort_order']
+        labels = {'name_bn': 'Name in Bangla', 'kind': 'Booked as', 'minutes': 'How many minutes',
+                  'fee': 'Fee (৳)', 'note': 'Instruction for the owner', 'is_active': 'People can book it',
+                  'sort_order': 'Order in the list'}
+        help_texts = {'minutes': 'Empty: a visit uses the minutes of that day, a surgery 120',
+                      'fee': 'Empty: a visit uses the normal fee, a surgery shows that you will tell the price'}
+
+
+class ReviewForm(PanelForm):
+    class Meta:
+        model = Review
+        fields = ['status', 'reply']
+        labels = {'reply': 'Your reply (everyone can read it)'}
+
+
+class BookingForm(PanelForm):
+    class Meta:
+        model = ClinicInfo
+        fields = ['booking_open', 'surgery_booking_open', 'contact_required', 'booking_days_ahead',
+                  'consultation_fee', 'booking_note', 'show_results']
+        labels = {'booking_open': 'People can book visits', 'surgery_booking_open': 'People can book surgeries',
+                  'contact_required': 'A phone number or email is required', 'booking_days_ahead': 'How many days ahead people can book',
+                  'consultation_fee': 'Normal visit fee (৳)', 'booking_note': 'Message on the booking page',
+                  'show_results': 'Show the monthly results to everyone'}
+        help_texts = {'contact_required': ''}
 
 
 class PaymentMethodForm(PanelForm):
@@ -93,8 +156,8 @@ class ScheduleForm(PanelForm):
     class Meta:
         model = DoctorSchedule
         fields = ['is_available', 'start_time', 'end_time', 'slot_duration_minutes', 'max_patients_per_slot']
-        labels = {'is_available': 'Open on this day', 'slot_duration_minutes': 'Minutes per visit',
-                  'max_patients_per_slot': 'Patients per time'}
+        labels = {'is_available': 'Open on this day', 'slot_duration_minutes': 'Offer a time every (minutes)',
+                  'max_patients_per_slot': 'Patients at the same time'}
 
     def clean(self):
         data = super().clean()

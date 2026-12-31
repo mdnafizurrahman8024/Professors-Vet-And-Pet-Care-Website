@@ -1,3 +1,4 @@
+const BN = document.documentElement.lang.startsWith('bn');
 // Global Shopping Cart & Live Inventory Management JS
 function getCookie(name) {
     let cookieValue = null;
@@ -20,17 +21,18 @@ function showToastNotification(message, type = 'success') {
     if (!container) {
         container = document.createElement('div');
         container.id = 'global-toast-container';
-        container.className = 'fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none';
+        container.className = 'fixed bottom-28 inset-x-4 sm:left-auto sm:right-5 items-end z-50 flex flex-col gap-2 pointer-events-none';
         document.body.appendChild(container);
     }
 
     const toast = document.createElement('div');
     const isError = type === 'error';
-    const bgClass = isError ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white';
+    const bgClass = isError ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white dark:bg-white dark:text-slate-900';
     const iconClass = isError ? 'fa-circle-exclamation' : 'fa-circle-check';
 
-    toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 text-xs font-semibold transform transition-all duration-300 translate-y-4 opacity-0 pointer-events-auto max-w-sm`;
-    toast.innerHTML = `<i class="fa-solid ${iconClass} text-sm"></i> <span>${message}</span>`;
+    toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 text-sm font-medium transition-[transform,opacity] duration-300 translate-y-4 opacity-0 pointer-events-auto max-w-sm`;
+    toast.innerHTML = `<i class="fa-solid ${iconClass} text-sm"></i> <span></span>`;
+    toast.lastElementChild.textContent = message;
     
     container.appendChild(toast);
 
@@ -51,9 +53,10 @@ function addToCart(productId, quantity = 1) {
     const csrftoken = getCookie('csrftoken');
     const btn = document.getElementById(`add-btn-${productId}`);
     let originalHtml = '';
+    let allTaken = false;
     if (btn) {
         originalHtml = btn.innerHTML;
-        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Adding...`;
+        btn.innerHTML = `${BN ? 'যোগ হচ্ছে' : 'Adding'}`;
         btn.disabled = true;
     }
 
@@ -75,17 +78,15 @@ function addToCart(productId, quantity = 1) {
             const badge = document.getElementById('cart-badge-count');
             if (badge) {
                 badge.innerText = data.cart_count;
-                badge.classList.add('scale-125');
-                setTimeout(() => badge.classList.remove('scale-125'), 300);
+                badge.classList.toggle('hidden', !data.cart_count);
             }
             showToastNotification(data.message || 'Product added to cart!');
             
             // If inventory is exhausted in cart
             if (data.remaining_stock === 0 && btn) {
                 btn.disabled = true;
-                btn.className = "w-full py-2.5 px-3 rounded-xl bg-slate-300 text-slate-500 font-bold text-xs cursor-not-allowed";
-                btn.innerHTML = `<i class="fa-solid fa-check"></i> Added (Max in Cart)`;
-                return;
+                btn.textContent = BN ? 'সবগুলো কার্টে আছে' : 'All in your cart';
+                allTaken = true;
             }
         } else {
             showToastNotification(data.message || 'Could not add product', 'error');
@@ -96,8 +97,31 @@ function addToCart(productId, quantity = 1) {
         showToastNotification('Network error while adding to cart.', 'error');
     })
     .finally(() => {
-        if (btn && !btn.disabled) {
+        if (btn && !allTaken) {
             btn.innerHTML = originalHtml;
+            btn.disabled = false;
         }
     });
 }
+
+// Keep the stock on an open page true: something may sell while it is being read.
+async function refreshStock() {
+    const labels = [...document.querySelectorAll('[data-stock]')];
+    if (!labels.length || document.hidden) return;
+    let stock;
+    try {
+        stock = await (await fetch(`/shop/api/stock/?ids=${labels.map((el) => el.dataset.stock).join(',')}`)).json();
+    } catch (error) { return; }
+    labels.forEach((el) => {
+        const left = stock[el.dataset.stock];
+        if (left === undefined || String(left) === el.dataset.count) return;
+        const button = document.getElementById(`add-btn-${el.dataset.stock}`);
+        el.dataset.count = left;
+        el.textContent = left === 0 ? (BN ? 'স্টক শেষ' : 'Out of stock')
+            : left <= 5 ? (BN ? `মাত্র ${left} টি বাকি` : `Only ${left} left`) : (BN ? `${left} টি আছে` : `${left} in stock`);
+        if (button && !left) { button.disabled = true; button.textContent = BN ? 'স্টক শেষ' : 'Out of stock'; }
+        if (button && left && button.dataset.soldOut) location.reload();
+    });
+}
+document.addEventListener('visibilitychange', refreshStock);
+setInterval(refreshStock, 60000);

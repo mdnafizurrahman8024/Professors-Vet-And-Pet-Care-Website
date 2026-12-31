@@ -8,7 +8,8 @@ for name, view in {
     'products': staff.ProductViewSet, 'categories': staff.CategoryViewSet, 'offers': staff.OfferViewSet,
     'news': staff.NewsViewSet, 'cases': staff.CaseViewSet, 'payment-methods': staff.PaymentMethodViewSet,
     'closed-dates': staff.ClosedDateViewSet, 'schedule': staff.ScheduleViewSet, 'orders': staff.OrderViewSet,
-    'appointments': staff.AppointmentViewSet,
+    'appointments': staff.AppointmentViewSet, 'services': staff.ServiceViewSet, 'reviews': staff.ReviewViewSet,
+    'case-categories': staff.CaseCategoryViewSet,
 }.items():
     router.register(name, view, basename=f'staff-{name}')
 
@@ -31,7 +32,13 @@ urlpatterns = [
     path('quote/', public.quote),
     path('orders/', public.create_order),
     path('track/', public.track),
+    path('community/', public.community),
+    path('community/<int:pk>/', public.review_delete),
+    path('community/<int:pk>/like/', public.review_like),
+    path('results/', public.results),
     path('staff/summary/', staff.summary),
+    path('staff/results/', staff.results),
+    path('staff/diagnoses/', staff.diagnoses),
     path('staff/clinic/', staff.clinic),
     path('staff/payments/', staff.payment_list),
     path('staff/payments/<str:kind>/<int:pk>/', staff.payment_decide),

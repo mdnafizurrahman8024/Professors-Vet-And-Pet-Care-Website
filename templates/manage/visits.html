@@ -1,14 +1,14 @@
 {% extends 'manage/base.html' %}
 {% block title %}Visits{% endblock %}
 {% block content %}
-<div class="flex flex-wrap items-center gap-3 mb-4"><h1 class="text-xl font-semibold flex-1">Visits</h1>
+<div class="flex flex-wrap items-center gap-3 mb-4"><h1 class="text-xl font-semibold flex-1">Visits and surgeries</h1><a href="{% url 'manage_visit_new' %}" class="order-last px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Add a patient</a>
     <form><input type="hidden" name="scope" value="all"><input name="q" value="{{ query }}" aria-label="Search" placeholder="Name, phone, pet" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></form></div>
 <div class="flex gap-2 overflow-x-auto mb-4 whitespace-nowrap">{% for code, label in filters %}<a href="?scope={{ code }}" class="px-3 py-1.5 rounded-lg {% if code == scope %}bg-brand-600 text-white{% else %}bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800{% endif %}">{{ label }}</a>{% endfor %}</div>
 <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
 {% for v in page %}
     <a href="{% url 'manage_visit' v.pk %}" class="grid sm:grid-cols-[9rem_1fr_auto_auto] gap-x-4 gap-y-1 items-center px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800">
         <span class="font-semibold">{{ v.appointment_date|date:"D j M" }}<span class="block font-normal text-slate-500">{{ v.appointment_time|time:"h:i A" }}</span></span>
-        <span>{{ v.pet_name }} ({{ v.pet_species }}), {{ v.service_type }}<span class="block text-slate-500">{{ v.owner_name }}, {{ v.owner_phone }}</span></span>
+        <span>{{ v.pet_name }} ({{ v.pet_species }}), {{ v.service_type }}<span class="block text-slate-500">{{ v.owner_name|default:'No name' }}{% if v.owner_phone %}, {{ v.owner_phone }}{% elif v.owner_email %}, {{ v.owner_email }}{% endif %}{% if v.kind == 'SURGERY' %}, surgery until {{ v.ends|time:'h:i A' }}{% endif %}{% if v.diagnosis %}, {{ v.diagnosis }}{% endif %}</span></span>
         {% include 'manage/_status.html' with code=v.payment_status label=v.get_payment_status_display %}
         {% include 'manage/_status.html' with code=v.status label=v.get_status_display %}
     </a>

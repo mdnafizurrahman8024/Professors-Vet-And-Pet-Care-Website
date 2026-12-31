@@ -1,6 +1,7 @@
 """Order and payment rules shared by the website, the app API and both admin panels."""
 import re
 import uuid
+from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 from django.db.models import F
@@ -98,6 +99,44 @@ def place_order(*, items, customer, payment_method, transaction_id='', coupon_co
             price=line['price'], quantity=line['quantity'], total_price=line['total'])
         Product.objects.filter(pk=line['product'].pk).update(stock_quantity=F('stock_quantity') - line['quantity'])
     return order
+
+
+@transaction.atomic
+def counter_sale(*, items, staff, customer='', phone='', discount=0):
+    """A sale made at the clinic. It takes stock exactly like an online order, so every screen shows the same count."""
+    from .payments import set_payment
+    products = {p.id: p for p in Product.objects.select_for_update().filter(id__in=items).order_by('id')}
+    if not items or len(products) != len(items):
+        raise PricingError('Choose at least one product.')
+    for pk, quantity in items.items():
+        if quantity < 1 or products[pk].stock_quantity < quantity:
+            raise PricingError(f"Only {products[pk].stock_quantity} of '{products[pk].name}' left.")
+    subtotal = sum(products[pk].current_price * quantity for pk, quantity in items.items())
+    try:
+        discount = min(subtotal, max(Decimal(0), Decimal(str(discount or 0))))
+    except InvalidOperation:
+        raise PricingError('Enter the discount as a number.')
+    order = Order.objects.create(
+        full_name=customer.strip()[:150] or 'Counter sale', phone=phone.strip()[:20], email='', shipping_address='',
+        subtotal=subtotal, discount_amount=discount, delivery_fee=0, total_amount=subtotal - discount,
+        payment_method='COD', status='DELIVERED', source='CLINIC')
+    for pk, quantity in items.items():
+        price = products[pk].current_price
+        OrderItem.objects.create(order=order, product=products[pk], product_name=products[pk].name,
+                                 price=price, quantity=quantity, total_price=price * quantity)
+        Product.objects.filter(pk=pk).update(stock_quantity=F('stock_quantity') - quantity)
+    set_payment(order, 'PAID', staff)
+    order.save()
+    return order
+
+
+def restock(product_id, seen, typed):
+    """
+    Stock typed into an admin form. The form may have been open while something sold,
+    so only the difference the person made is applied. Returns the stock to save.
+    """
+    current = Product.objects.select_for_update().values_list('stock_quantity', flat=True).get(pk=product_id)
+    return max(0, current + typed - seen)
 
 
 @transaction.atomic

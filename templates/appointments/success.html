@@ -1,73 +1,73 @@
 {% extends 'base.html' %}
 {% load i18n %}
-{% load static %}
+{% load static %}{% load clinic %}
 
 {% block title %}Booking Confirmation - {{ appointment.booking_id }} | Professor's Vet & Pet Care{% endblock %}
 
 {% block content %}
 <div class="py-12 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl p-8 sm:p-12 border border-slate-200 dark:border-slate-800 shadow-2xl relative overflow-hidden" id="printable-booking-slip">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-8 sm:p-12 border border-slate-200 dark:border-slate-800 shadow-2xl relative overflow-hidden" id="printable-booking-slip">
         
         <!-- Top Status Ring -->
         <div class="text-center pb-8 border-b border-slate-100 dark:border-slate-800">
             <div class="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-3xl mx-auto mb-4 shadow-sm">
                 <i class="fa-solid fa-check"></i>
             </div>
-            <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950 px-3 py-1 rounded-full">
-                Appointment Registered
+            <span class="text-sm font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950 px-3 py-1 rounded-full">
+                {% if appointment.kind == 'SURGERY' %}{% t 'Surgery requested' 'সার্জারির অনুরোধ পাঠানো হয়েছে' %}{% else %}{% t 'Visit requested' 'ভিজিটের অনুরোধ পাঠানো হয়েছে' %}{% endif %}
             </span>
-            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">
-                Booking Reference: <span class="text-brand-600 dark:text-brand-400 font-mono">{{ appointment.booking_id }}</span>
+            <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white mt-2">
+                {% t 'Reference' 'রেফারেন্স' %} <span class="text-brand-600 dark:text-brand-400 font-mono">{{ appointment.booking_id }}</span>
             </h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                A confirmation has been recorded. Please arrive 10 minutes prior to your time slot.
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                {% t 'The clinic will confirm this time. Please keep the reference number.' 'ক্লিনিক সময়টি নিশ্চিত করবে। রেফারেন্স নম্বরটি রেখে দিন।' %}
             </p>
         </div>
 
         <!-- Appointment Key Summary Grid -->
         <div class="py-8 grid grid-cols-1 sm:grid-cols-2 gap-6 border-b border-slate-100 dark:border-slate-800">
-            <div class="space-y-4 text-xs">
+            <div class="space-y-4 text-sm">
                 <div>
-                    <span class="text-slate-400 font-bold text-[10px] block">Doctor In Charge</span>
-                    <p class="font-bold text-slate-900 dark:text-white text-sm">Dr. Abdulla Al Mamun Bhuyan</p>
-                    <p class="text-[11px] text-emerald-600 font-medium">DVM, MS (BAU), Dr.sc.hum (Germany)</p>
+                    <span class="text-slate-400 font-semibold text-xs block">{% t 'Doctor' 'ডাক্তার' %}</span>
+                    <p class="font-semibold text-slate-900 dark:text-white text-sm">Dr. Abdulla Al Mamun Bhuyan</p>
+                    <p class="text-xs text-emerald-600 font-medium">DVM, MS (BAU), Dr.sc.hum (Germany)</p>
                 </div>
                 <div>
-                    <span class="text-slate-400 font-bold text-[10px] block">Patient Information</span>
-                    <p class="font-bold text-slate-800 dark:text-slate-200 text-sm">{{ appointment.pet_name }} ({{ appointment.pet_species }})</p>
+                    <span class="text-slate-400 font-semibold text-xs block">{% t 'Pet' 'প্রাণী' %}</span>
+                    <p class="font-semibold text-slate-800 dark:text-slate-200 text-sm">{{ appointment.pet_name }} ({{ appointment.pet_species }})</p>
                     <p class="text-slate-500">{{ appointment.pet_breed|default:"Breed not specified" }} • Age: {{ appointment.pet_age|default:"N/A" }}</p>
                 </div>
                 <div>
-                    <span class="text-slate-400 font-bold text-[10px] block">Service Type</span>
-                    <p class="font-bold text-brand-600 dark:text-brand-400 text-sm">{{ appointment.service_type }}</p>
+                    <span class="text-slate-400 font-semibold text-xs block">{% t 'Service' 'সেবা' %}</span>
+                    <p class="font-semibold text-brand-600 dark:text-brand-400 text-sm">{{ appointment.service_type }}</p>
                 </div>
             </div>
 
-            <div class="space-y-4 text-xs">
+            <div class="space-y-4 text-sm">
                 <div>
-                    <span class="text-slate-400 font-bold text-[10px] block">Date & Chamber Time</span>
-                    <p class="font-bold text-slate-900 dark:text-white text-sm">{{ appointment.appointment_date|date:"l, F d, Y" }}</p>
-                    <p class="text-sm font-bold text-brand-600 dark:text-brand-400 flex items-center gap-1.5 mt-0.5">
-                        <i class="fa-solid fa-clock"></i> {{ appointment.appointment_time|time:"h:i A" }}
+                    <span class="text-slate-400 font-semibold text-xs block">{% t 'Date and time' 'দিন ও সময়' %}</span>
+                    <p class="font-semibold text-slate-900 dark:text-white text-sm">{{ appointment.appointment_date|date:"l, F d, Y" }}</p>
+                    <p class="text-sm font-semibold text-brand-600 dark:text-brand-400 flex items-center gap-1.5 mt-0.5">
+                        <i class="fa-solid fa-clock"></i> {{ appointment.appointment_time|time:"h:i A" }}{% if appointment.kind == 'SURGERY' %} {% t "to" "থেকে" %} {{ appointment.ends|time:"h:i A" }}{% endif %}
                     </p>
                 </div>
                 <div>
-                    <span class="text-slate-400 font-bold text-[10px] block">Owner / Contact</span>
-                    <p class="font-bold text-slate-800 dark:text-slate-200">{{ appointment.owner_name }}</p>
+                    <span class="text-slate-400 font-semibold text-xs block">{% t 'Owner' 'মালিক' %}</span>
+                    <p class="font-semibold text-slate-800 dark:text-slate-200">{{ appointment.owner_name|default:"Not given" }}</p>
                     <p class="text-slate-500 font-mono">{{ appointment.owner_phone }}</p>
                 </div>
                 <div>
-                    <span class="text-slate-400 font-bold text-[10px] block">Clinic Location</span>
+                    <span class="text-slate-400 font-semibold text-xs block">{% t 'Clinic' 'ক্লিনিক' %}</span>
                     <p class="font-semibold text-slate-800 dark:text-slate-200">138 Debishing Para, Madrashar More, Rajshahi</p>
-                    <p class="text-[11px] text-slate-500">Chamber Phone: {{ clinic.cell_number }}</p>
+                    <p class="text-xs text-slate-500">{% t 'Phone' 'ফোন' %} {{ clinic.cell_number }}</p>
                 </div>
             </div>
         </div>
 
         {% if appointment.symptoms %}
         <div class="py-4 border-b border-slate-100 dark:border-slate-800">
-            <span class="text-slate-400 font-bold text-[10px] block mb-1">Chief Symptoms Recorded</span>
-            <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl">
+            <span class="text-slate-400 font-semibold text-xs block mb-1">{% t 'Problem' 'সমস্যা' %}</span>
+            <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl">
                 {{ appointment.symptoms }}
             </p>
         </div>
@@ -75,15 +75,15 @@
 
         <!-- Actions -->
         <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <button onclick="window.print()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-2 transition">
-                <i class="fa-solid fa-print"></i> Print Appointment Slip
+            <button onclick="window.print()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
+                <i class="fa-solid fa-print"></i> {% t 'Print' 'প্রিন্ট' %}
             </button>
             <div class="flex items-center gap-3 w-full sm:w-auto">
-                <a href="{% url 'home' %}" class="flex-1 sm:flex-none px-6 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs text-center hover:bg-slate-50 transition">
-                    Return Home
+                <a href="{% url 'home' %}" class="flex-1 sm:flex-none px-6 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm text-center hover:bg-slate-50 transition-colors">
+                    {% t 'Home' 'হোম' %}
                 </a>
-                <a href="{% url 'shop_home' %}" class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs text-center shadow-md transition">
-                    Browse Pet Supplies
+                <a href="{% url 'shop_home' %}" class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm text-center shadow-md transition-colors">
+                    {% t 'Open the shop' 'শপে যান' %}
                 </a>
             </div>
         </div>

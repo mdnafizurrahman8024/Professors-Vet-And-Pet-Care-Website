@@ -38,7 +38,10 @@ _FILTERS = {
 
 def _querysets(tab):
     condition = _FILTERS.get(tab, Q())
-    return Order.objects.filter(condition), Appointment.objects.filter(condition)
+    visits = Appointment.objects.filter(condition)
+    if tab == 'collect':  # surgery without a price yet
+        visits = visits.exclude(consultation_fee=0)
+    return Order.objects.filter(condition), visits
 
 
 def _row(item):
@@ -47,7 +50,7 @@ def _row(item):
     return {
         'kind': 'order' if is_order else 'visit', 'id': item.pk,
         'reference': item.order_number if is_order else item.booking_id,
-        'name': item.full_name if is_order else item.owner_name,
+        'name': item.full_name if is_order else item.owner_name or item.pet_name,
         'phone': item.phone if is_order else item.owner_phone,
         'amount': item.total_amount if is_order else item.consultation_fee,
         'method': item.payment_method,

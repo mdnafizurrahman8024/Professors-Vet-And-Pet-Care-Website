@@ -5,6 +5,7 @@ from decimal import Decimal, InvalidOperation
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_date
 from rest_framework.authtoken.models import Token
@@ -19,14 +20,18 @@ from accounts.admin_access import is_admin_email, is_clinic_admin
 from accounts.backends import EmailOrPhoneBackend, phone_variants
 from accounts.forms import UserRegistrationForm
 from accounts.models import CustomUser, Pet
+from accounts.views import customer_history
 from appointments import services as booking
 from appointments.models import Appointment
+from community.models import Review
+from community.services import add_review, toggle_like
 from core.models import ClinicInfo, NoticeOffer
 from gallery.models import SurgeryCase, SurgeryCategory
 from news.models import NewsPost
+from results.numbers import results as clinic_results
 from shop.models import Category, Order, PaymentMethod, Product
 from shop.pricing import PricingError, build_quote
-from shop.services import place_order, resubmit_payment
+from shop.services import check_upload, place_order, resubmit_payment
 
 from . import serializers as s
 
@@ -52,6 +57,7 @@ def profile(user, request):
         'full_name': user.get_full_name() or user.username, 'email': user.email or '', 'phone': user.phone or '',
         'address': user.address or '', 'city': user.city, 'is_staff': is_clinic_admin(user),
         'avatar': request.build_absolute_uri(user.avatar.url) if user.avatar else None,
+        'history': customer_history(user),
     }
 
 
@@ -64,7 +70,9 @@ def bootstrap(request):
         'clinic': s.ClinicSerializer(ClinicInfo.current()).data,
         'is_open_now': booking.is_open_now(),
         'next_slot': next_slot,
-        'services': [{'code': code, 'label': label} for code, label in Appointment.SERVICE_CHOICES],
+        'services': [{'code': x.name, 'label': x.label, 'kind': x.kind, 'minutes': x.minutes, 'fee': x.fee,
+                      'note': x.note} for x in booking.active_services()],
+        'community': Review.objects.public().summary(),
         'offers': many(s.OfferSerializer, NoticeOffer.objects.live().prefetch_related('products'), request),
         'categories': many(s.CategorySerializer, Category.objects.all(), request),
         'products': many(s.ProductSerializer,
@@ -81,10 +89,10 @@ def bootstrap(request):
 @permission_classes([AllowAny])
 def slots(request):
     day = _day(request.query_params.get('date'))
-    if day < booking.local_now().date():
-        return Response({'slots': [], 'message': 'Please choose today or a future date.'})
-    found = booking.get_slots(day)
-    message = '' if found else (booking.closed_reason(day) or 'The chamber is closed on this day.')
+    visit = None
+    if request.user.is_authenticated and request.query_params.get('visit'):
+        visit = Appointment.objects.filter(user=request.user, booking_id=request.query_params['visit']).first()
+    found, message = booking.slots_for(day, request.query_params.get('service', ''), visit)
     return Response({'slots': found, 'message': message})
 
 
@@ -173,6 +181,10 @@ def me(request):
             if phone and CustomUser.objects.filter(phone__in=phone_variants(phone)).exclude(pk=user.pk).exists():
                 raise ValidationError({'detail': 'Another account uses this phone number.'})
             user.phone = phone[:20] or None
+        if data.get('avatar'):
+            user.avatar = check_upload(request.FILES.get('avatar'))
+        elif 'avatar' in data:
+            user.avatar = None
         user.address = str(data.get('address', user.address or ''))
         user.city = str(data.get('city', user.city))[:100] or 'Rajshahi'
         user.save()
@@ -223,8 +235,7 @@ def book(request):
         'pet_species': 50, 'pet_breed': 100, 'pet_age': 50, 'service_type': 150, 'symptoms': 3000,
     }
     details = {key: str(data.get(key) or '').strip()[:limit] for key, limit in fields.items()}
-    for key, label in (('owner_name', 'your name'), ('owner_phone', 'your phone number'),
-                       ('pet_name', "your pet's name"), ('symptoms', 'the reason for the visit')):
+    for key, label in (('pet_name', "your pet's name"), ('symptoms', 'the reason for the visit')):
         if not details[key]:
             raise ValidationError({'detail': f'Please enter {label}.'})
     pet = Pet.objects.filter(pk=data.get('pet_id') or 0, owner=user).first() if user else None
@@ -325,13 +336,62 @@ def order_payment(request, order_number):
 @permission_classes([AllowAny])
 @throttle('lookup')
 def track(request):
-    """Guests check an order or visit with its reference and the phone number they used."""
+    """Guests check an order or visit with its reference and the phone number or email they used."""
     reference = str(request.data.get('reference', '')).strip().upper()
-    phones = phone_variants(str(request.data.get('phone', '')))
-    order = Order.objects.filter(order_number=reference, phone__in=phones).first()
+    contact = str(request.data.get('phone', '')).strip()
+    if not contact:
+        return Response({'message': 'Enter the phone number or email you used.'}, status=400)
+    phones = phone_variants(contact)
+    order = Order.objects.filter(Q(phone__in=phones) | Q(email__iexact=contact), order_number=reference).first()
     if order:
         return Response({'order': s.OrderSerializer(order).data})
-    visit = Appointment.objects.filter(booking_id=reference, owner_phone__in=phones).first()
+    visit = Appointment.objects.filter(
+        Q(owner_phone__in=phones) | Q(owner_email__iexact=contact), booking_id=reference).first()
     if visit:
         return Response({'appointment': s.AppointmentSerializer(visit).data})
-    return Response({'message': 'Nothing matches this reference and phone number.'}, status=404)
+    return Response({'message': 'Nothing matches this reference and phone number or email.'}, status=404)
+
+
+# --- Community and results ----------------------------------------------------
+
+@api_view(['GET', 'POST'])
+@permission_classes([AllowAny])
+@throttle('community')
+def community(request):
+    """Reviews from pet owners. Anyone can read them; writing one needs an account."""
+    user = _signed_in(request)
+    if request.method == 'POST':
+        if not user:
+            return Response({'message': 'Please log in to write a review.'}, status=401)
+        review = add_review(user, request.data, request.FILES.get('photo'))
+        review = Review.objects.for_reader(user).get(pk=review.pk)
+        return Response(s.ReviewSerializer(review, context={'request': request}).data, status=201)
+    public = Review.objects.public()
+    waiting = Review.objects.for_reader(user).filter(user=user).exclude(status='APPROVED') if user else []
+    return Response({
+        'summary': public.summary(),
+        'reviews': many(s.ReviewSerializer, public.for_reader(user)[:100], request),
+        'mine': many(s.ReviewSerializer, waiting, request),
+    })
+
+
+@api_view(['POST'])
+@throttle('community')
+def review_like(request, pk):
+    review = get_object_or_404(Review.objects.public(), pk=pk)
+    liked = toggle_like(request.user, review)
+    return Response({'liked': liked, 'like_count': review.likes.count()})
+
+
+@api_view(['DELETE'])
+def review_delete(request, pk):
+    get_object_or_404(Review, pk=pk, user=request.user).delete()
+    return Response(status=204)
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def results(request):
+    if not ClinicInfo.current().show_results:
+        return Response({'message': 'The clinic is not sharing its results right now.'}, status=404)
+    return Response(clinic_results(str(request.query_params.get('month', ''))))

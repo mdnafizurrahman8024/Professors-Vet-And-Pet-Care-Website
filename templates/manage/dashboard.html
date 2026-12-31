@@ -11,7 +11,11 @@
 <div class="flex flex-wrap gap-2 mb-8">
     <a href="/manage/products/new/" class="px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Add product</a>
     <a href="/manage/offers/new/" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Add offer</a>
-    <a href="/manage/news/new/" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Add news or video</a>
+    <a href="/manage/visits/new/" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Add a patient</a>
+    <a href="/manage/sale/" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Sale at the clinic</a>
+    <a href="/manage/cases/new/" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Add photo or video</a>
+    {% if numbers.reviews_pending %}<a href="/manage/reviews/" class="px-4 py-2.5 rounded-lg border border-amber-400 bg-white dark:bg-slate-900">{{ numbers.reviews_pending }} review{{ numbers.reviews_pending|pluralize }} to approve</a>{% endif %}
+    {% if numbers.surgeries_upcoming %}<a href="/manage/visits/?scope=surgery" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{{ numbers.surgeries_upcoming }} upcoming surger{{ numbers.surgeries_upcoming|pluralize:"y,ies" }}</a>{% endif %}
 </div>
 <div class="grid lg:grid-cols-3 gap-6">
     <section class="lg:col-span-2">
@@ -40,7 +44,7 @@
         <h2 class="font-semibold mb-3">Low stock</h2>
         <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
             {% for p in low_stock %}
-            <a href="/manage/products/{{ p.pk }}/" class="flex justify-between gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800"><span class="truncate">{{ p.name }}</span><span class="font-semibold">{{ p.stock_quantity }}</span></a>
+            <a href="/manage/products/{{ p.pk }}/" class="flex justify-between gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800"><span class="truncate">{{ p.name }}</span><span class="font-semibold whitespace-nowrap {% if not p.stock_quantity %}text-rose-700 dark:text-rose-300{% endif %}">{{ p.stock_quantity|default:"Out of stock" }}</span></a>
             {% empty %}<p class="px-4 py-6 text-slate-500">Everything is stocked</p>{% endfor %}
         </div>
     </section>

@@ -35,8 +35,9 @@ def payment_slip(request, token):
     if is_order:
         lines = [(f'{i.product_name} × {i.quantity}', i.total_price) for i in item.items.all()]
         if item.discount_amount:
-            lines.append((f'Coupon {item.coupon_code}'.strip(), -item.discount_amount))
-        lines.append(('Delivery', item.delivery_fee))
+            lines.append((f'Coupon {item.coupon_code}' if item.coupon_code else 'Discount', -item.discount_amount))
+        if item.source != 'CLINIC':
+            lines.append(('Delivery', item.delivery_fee))
     else:
         lines = [(f'{item.service_type}, {item.pet_name}', item.consultation_fee)]
     method = dict(Order.PAYMENT_METHOD_CHOICES).get(item.payment_method, item.payment_method)
@@ -45,7 +46,7 @@ def payment_slip(request, token):
         'refunded': item.payment_status == 'REFUNDED',
         'slip_number': f'PS-{event.pk:06d}' if event else item.pk,
         'reference': item.order_number if is_order else item.booking_id,
-        'name': item.full_name if is_order else item.owner_name,
+        'name': item.full_name if is_order else item.owner_name or item.pet_name,
         'phone': item.phone if is_order else item.owner_phone,
         'method': 'Cash' if item.payment_method == 'COD' else method.split(' (')[0].split(' Online')[0],
         'total': item.total_amount if is_order else item.consultation_fee,

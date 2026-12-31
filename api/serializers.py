@@ -1,13 +1,16 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from rest_framework import serializers
 
 from accounts.models import Pet
-from appointments.models import Appointment, ClosedDate, DoctorSchedule
+from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service
+from community.models import Review
 from core.models import ClinicInfo, NoticeOffer
 from core.youtube import youtube_id
 from gallery.models import SurgeryCase, SurgeryCategory
 from news.models import NewsPost
 from shop.models import Category, Order, OrderItem, PaymentMethod, Product
+from shop.services import restock
 from shop.slips import slip_url
 
 
@@ -44,6 +47,8 @@ class ProductSerializer(CleanModelSerializer):
     current_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
     offer_id = serializers.SerializerMethodField()
     youtube_id = serializers.SerializerMethodField()
+    # The stock the form showed when it was opened, so a sale made meanwhile is not lost.
+    stock_seen = serializers.IntegerField(write_only=True, required=False, min_value=0)
 
     class Meta:
         model = Product
@@ -51,7 +56,19 @@ class ProductSerializer(CleanModelSerializer):
             'id', 'name', 'slug', 'sku', 'category', 'category_name', 'category_slug', 'target_pet',
             'short_description', 'description', 'price', 'discount_price', 'current_price', 'offer_id',
             'stock_quantity', 'is_prescription_required', 'image', 'video_url', 'youtube_id',
-            'manufacturer', 'expiry_date', 'is_active', 'is_featured']
+            'manufacturer', 'expiry_date', 'is_active', 'is_featured', 'stock_seen']
+
+    def validate(self, attrs):
+        seen = attrs.pop('stock_seen', None)
+        attrs = super().validate(attrs)
+        self.stock_seen = seen
+        return attrs
+
+    @transaction.atomic
+    def update(self, instance, data):
+        seen = instance.stock_quantity if self.stock_seen is None else self.stock_seen
+        data['stock_quantity'] = restock(instance.pk, seen, data.get('stock_quantity', seen))
+        return super().update(instance, data)
 
     def get_offer_id(self, obj):
         return obj.active_offer.id if obj.active_offer else None
@@ -91,21 +108,27 @@ class NewsSerializer(CleanModelSerializer):
 class CaseCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = SurgeryCategory
-        fields = ['id', 'name', 'slug']
+        fields = ['id', 'name', 'slug', 'description']
+        read_only_fields = ['slug']
 
 
 class CaseSerializer(CleanModelSerializer):
     category_name = serializers.CharField(source='category.name', read_only=True)
     category_slug = serializers.CharField(source='category.slug', read_only=True)
     youtube_id = serializers.SerializerMethodField()
+    cover = serializers.SerializerMethodField()
 
     class Meta:
         model = SurgeryCase
         fields = [
             'id', 'title', 'category', 'category_name', 'category_slug', 'pet_name', 'pet_species', 'pet_breed',
             'chief_surgeon', 'case_summary', 'procedure_details', 'recovery_outcome', 'outcome', 'primary_image',
-            'before_image', 'after_image', 'video_url', 'youtube_id', 'treatment_date', 'is_featured',
+            'before_image', 'after_image', 'video_url', 'youtube_id', 'cover', 'treatment_date', 'is_featured',
             'is_published']
+
+    def get_cover(self, obj):
+        request = self.context.get('request')
+        return request.build_absolute_uri(obj.cover) if request and obj.cover else obj.cover
 
     def get_youtube_id(self, obj):
         return youtube_id(obj.video_url)
@@ -120,14 +143,38 @@ class PaymentMethodSerializer(CleanModelSerializer):
                   'sort_order', 'needs_transaction']
 
 
+class ServiceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Service
+        fields = ['id', 'name', 'name_bn', 'kind', 'note', 'minutes', 'fee', 'is_active', 'sort_order']
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    author = serializers.CharField(read_only=True)
+    avatar = serializers.ImageField(source='user.avatar', read_only=True)
+    like_count = serializers.IntegerField(read_only=True, default=0)
+    liked = serializers.BooleanField(read_only=True, default=False)
+
+    class Meta:
+        model = Review
+        fields = ['id', 'author', 'avatar', 'pet_name', 'pet_species', 'photo', 'problem', 'story', 'helped',
+                  'treatment', 'service', 'status', 'reply', 'like_count', 'liked', 'created_at']
+
+
+class StaffReviewSerializer(ReviewSerializer):
+    """Staff decide what is shown and answer. They cannot rewrite what the owner said."""
+    class Meta(ReviewSerializer.Meta):
+        read_only_fields = [f for f in ReviewSerializer.Meta.fields if f not in ('status', 'reply')]
+
+
 class ScheduleSerializer(serializers.ModelSerializer):
     day_name = serializers.CharField(source='get_day_of_week_display', read_only=True)
 
     class Meta:
         model = DoctorSchedule
-        fields = ['id', 'day_of_week', 'day_name', 'is_available', 'start_time', 'end_time',
+        fields = ['id', 'kind', 'day_of_week', 'day_name', 'is_available', 'start_time', 'end_time',
                   'slot_duration_minutes', 'max_patients_per_slot']
-        read_only_fields = ['day_of_week']
+        read_only_fields = ['kind', 'day_of_week']
         extra_kwargs = {'slot_duration_minutes': {'min_value': 5}, 'max_patients_per_slot': {'min_value': 1}}
 
     def validate(self, attrs):
@@ -150,7 +197,8 @@ class ClinicSerializer(serializers.ModelSerializer):
         fields = ['clinic_name', 'tagline', 'doctor_name', 'doctor_degrees', 'doctor_designation',
                   'doctor_institution', 'cell_number', 'email', 'chamber_address', 'clinic_physical_address',
                   'map_latitude', 'map_longitude', 'operating_hours', 'emergency_contact',
-                  'delivery_fee', 'consultation_fee']
+                  'delivery_fee', 'consultation_fee', 'booking_open', 'surgery_booking_open',
+                  'booking_days_ahead', 'contact_required', 'booking_note', 'show_results']
 
 
 class PetSerializer(serializers.ModelSerializer):
@@ -170,8 +218,8 @@ class AppointmentSerializer(serializers.ModelSerializer):
         model = Appointment
         fields = [
             'id', 'booking_id', 'owner_name', 'owner_phone', 'owner_email', 'owner_address', 'pet_name',
-            'pet_species', 'pet_breed', 'pet_age', 'service_type', 'appointment_date', 'appointment_time',
-            'time_display', 'symptoms', 'status', 'doctor_advice', 'prescribed_medicines', 'consultation_fee',
+            'pet_species', 'pet_breed', 'pet_age', 'kind', 'service_type', 'duration_minutes', 'appointment_date', 'appointment_time',
+            'time_display', 'symptoms', 'status', 'source', 'diagnosis', 'doctor_advice', 'prescribed_medicines', 'consultation_fee',
             'payment_method', 'payment_status', 'transaction_id', 'cancel_reason', 'can_change', 'created_at', 'slip_url']
 
     def get_slip_url(self, obj):

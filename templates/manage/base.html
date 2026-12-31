@@ -9,7 +9,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {darkMode: 'media', theme: {extend: {
-            colors: {brand: {50: '#ecfdf5', 100: '#d1fae5', 600: '#047857', 700: '#065f46', 800: '#064e3b'}},
+            colors: {brand: {50: '#ecfdf5', 100: '#d1fae5', 400: '#34d399', 500: '#10b981', 600: '#047857', 700: '#065f46', 800: '#064e3b'}},
             fontFamily: {sans: ['Plus Jakarta Sans', 'Hind Siliguri', 'system-ui', 'sans-serif']}}}}
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
@@ -26,16 +26,22 @@
             {% include 'manage/_link.html' with key='dashboard' href='/manage/' label='Overview' %}
             {% include 'manage/_link.html' with key='orders' href='/manage/orders/' label='Orders' %}
             {% include 'manage/_link.html' with key='payments' href='/manage/payments/' label='Payments' %}
-            {% include 'manage/_link.html' with key='visits' href='/manage/visits/' label='Visits' %}
+            {% include 'manage/_link.html' with key='visits' href='/manage/visits/' label='Visits and surgeries' %}
+            {% include 'manage/_link.html' with key='sale' href='/manage/sale/' label='Sale at the clinic' %}
+            {% include 'manage/_link.html' with key='results' href='/manage/results/' label='Results' %}
             <p class="hidden lg:block px-3 pt-6 pb-2 text-xs text-slate-500">Shop</p>
             {% include 'manage/_link.html' with key='products' href='/manage/products/' label='Products' %}
             {% include 'manage/_link.html' with key='categories' href='/manage/categories/' label='Categories' %}
             {% include 'manage/_link.html' with key='offers' href='/manage/offers/' label='Offers and notices' %}
             <p class="hidden lg:block px-3 pt-6 pb-2 text-xs text-slate-500">Content</p>
-            {% include 'manage/_link.html' with key='news' href='/manage/news/' label='News and videos' %}
-            {% include 'manage/_link.html' with key='cases' href='/manage/cases/' label='Surgery cases' %}
+            {% include 'manage/_link.html' with key='news' href='/manage/news/' label='News' %}
+            {% include 'manage/_link.html' with key='cases' href='/manage/cases/' label='Surgery gallery' %}
+            {% include 'manage/_link.html' with key='case-categories' href='/manage/case-categories/' label='Gallery groups' %}
+            {% include 'manage/_link.html' with key='reviews' href='/manage/reviews/' label='Reviews' %}
             <p class="hidden lg:block px-3 pt-6 pb-2 text-xs text-slate-500">Clinic</p>
-            {% include 'manage/_link.html' with key='schedule' href='/manage/schedule/' label='Weekly schedule' %}
+            {% include 'manage/_link.html' with key='booking' href='/manage/booking/' label='Booking settings' %}
+            {% include 'manage/_link.html' with key='services' href='/manage/services/' label='Services' %}
+            {% include 'manage/_link.html' with key='schedule' href='/manage/schedule/' label='Weekly hours' %}
             {% include 'manage/_link.html' with key='closed-days' href='/manage/closed-days/' label='Closed days' %}
             {% include 'manage/_link.html' with key='payment-methods' href='/manage/payment-methods/' label='Payment methods' %}
             {% include 'manage/_link.html' with key='clinic' href='/manage/clinic/' label='Details and fees' %}

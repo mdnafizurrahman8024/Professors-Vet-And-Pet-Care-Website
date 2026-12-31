@@ -1,12 +1,13 @@
 {% extends 'base.html' %}
-{% block title %}News and videos | Professor's Vet & Pet Care{% endblock %}
+{% load clinic %}
+{% block title %}{% t 'Offers and news' 'অফার ও নোটিশ' %} | Professor's Vet & Pet Care{% endblock %}
 {% block content %}
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-    <h1 class="text-3xl font-semibold text-slate-900 dark:text-white">News and videos</h1>
-    <div class="flex gap-2 overflow-x-auto mt-6 mb-8 text-sm whitespace-nowrap">
-        <a href="?" class="px-4 py-2 rounded-lg {% if not selected_kind %}bg-brand-700 text-white{% else %}border border-slate-200 dark:border-slate-700{% endif %}">All</a>
-        {% for code, label in kinds %}<a href="?kind={{ code }}" class="px-4 py-2 rounded-lg {% if selected_kind == code %}bg-brand-700 text-white{% else %}border border-slate-200 dark:border-slate-700{% endif %}">{{ label }}</a>{% endfor %}
-    </div>
-    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">{% for post in posts %}{% include 'news/_card.html' %}{% empty %}<p class="text-slate-500 py-12">Nothing published here yet</p>{% endfor %}</div>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+    {% include 'gallery/_tabs.html' with tab='offers' %}
+    <h1 class="mt-6 text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'Offers running now' 'চলমান অফার' %}</h1>
+    <div class="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">{% for offer in offers %}{% include '_offer_card.html' %}{% empty %}<p class="text-slate-500 py-6">{% t 'No offer is running right now' 'এখন কোনো অফার চলছে না' %}</p>{% endfor %}</div>
+    {% if posts %}
+    <h2 class="mt-12 text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white">{% t 'News from the clinic' 'ক্লিনিকের খবর' %}</h2>
+    <div class="mt-5 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">{% for post in posts %}{% include 'news/_card.html' %}{% endfor %}</div>{% endif %}
 </div>
 {% endblock %}

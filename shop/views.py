@@ -136,6 +136,12 @@ def cart_detail(request):
     return render(request, 'shop/cart.html', {'cart': cart, 'quote': quote})
 
 
+def stock_api(request):
+    """Current stock of the products on an open page: {id: count}."""
+    ids = [int(x) for x in request.GET.get('ids', '').split(',') if x.isdigit()][:200]
+    return JsonResponse(dict(Product.objects.filter(id__in=ids).values_list('id', 'stock_quantity')))
+
+
 def check_stock_api(request, product_id):
     product = get_object_or_404(Product, id=product_id)
     return JsonResponse({

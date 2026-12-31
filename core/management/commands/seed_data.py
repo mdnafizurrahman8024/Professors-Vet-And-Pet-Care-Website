@@ -102,7 +102,7 @@ class Command(BaseCommand):
         ]
         for day_code, day_name, start, end in schedules:
             DoctorSchedule.objects.get_or_create(
-                day_of_week=day_code,
+                kind='VISIT', day_of_week=day_code,
                 defaults={
                     'start_time': start,
                     'end_time': end,

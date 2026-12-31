@@ -1,76 +1,55 @@
 {% extends 'base.html' %}
 {% load i18n %}
-{% load static %}{% load payment_slips %}
+{% load static %}{% load payment_slips clinic %}
 
 {% block title %}User Dashboard | Professor's Vet & Pet Care{% endblock %}
 
 {% block content %}
 <div class="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     
-    <!-- User Overview Banner -->
-    <div class="rounded-3xl bg-brand-600 to-slate-900 text-white p-6 sm:p-8 mb-8 shadow-xl relative overflow-hidden">
-        <div class="absolute right-0 bottom-0 opacity-10 text-9xl pointer-events-none translate-x-10 translate-y-6">
-            <i class="fa-solid fa-paw"></i>
+    <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 mb-6">
+        <div class="flex items-center gap-4 sm:gap-6">
+            <form method="post" enctype="multipart/form-data" class="shrink-0">{% csrf_token %}<input type="hidden" name="change_photo" value="1">
+                <label class="relative block w-20 h-20 cursor-pointer" title="{% t 'Change photo' 'ছবি বদলান' %}">
+                    {% if user.avatar %}<img src="{{ user.avatar.url }}" alt="" class="w-20 h-20 rounded-full object-cover">{% else %}<span class="w-20 h-20 rounded-full bg-brand-700 text-white text-3xl font-semibold flex items-center justify-center">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>{% endif %}
+                    <span class="absolute -bottom-1 inset-x-0 mx-auto w-fit px-2 py-0.5 rounded-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-medium">{% t 'Change' 'বদলান' %}</span>
+                    <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" class="sr-only" onchange="this.form.submit()"></label></form>
+            <div class="min-w-0 flex-1"><h1 class="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white truncate">{{ user.get_full_name|default:user.username }}</h1>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400 truncate">{{ user.email|default:"" }}{% if user.phone %}<span class="block">{{ user.phone }}</span>{% endif %}</p></div>
         </div>
-        <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 relative z-10">
-            <div class="w-20 h-20 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 p-1 flex items-center justify-center overflow-hidden flex-shrink-0">
-                {% if user.avatar %}
-                    <img src="{{ user.avatar.url }}" alt="{{ user.get_full_name }}" class="w-full h-full object-cover rounded-xl">
-                {% else %}
-                    <span class="text-3xl font-bold text-emerald-300">
-                        {{ user.first_name|default:user.username|slice:":1" }}
-                    </span>
-                {% endif %}
-            </div>
-            <div class="flex-1 text-center sm:text-left">
-                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                    <h1 class="text-2xl sm:text-3xl font-bold text-white">{{ user.get_full_name|default:user.username }}</h1>
-                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/30 border border-emerald-400/40 text-[11px] font-semibold text-emerald-200 self-center sm:self-auto">
-                        Pet Parent
-                    </span>
-                </div>
-                <p class="text-xs sm:text-sm text-emerald-100/80 mt-1">
-                    {{ user.email }} • {{ user.phone|default:"No phone added" }} • {{ user.city }}
-                </p>
-                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-4 mt-4 text-xs font-medium">
-                    <span class="bg-black/20 px-3 py-1 rounded-lg backdrop-blur-xs"><i class="fa-solid fa-paw text-amber-400 mr-1"></i> {{ pets.count }} Registered Pets</span>
-                    <span class="bg-black/20 px-3 py-1 rounded-lg backdrop-blur-xs"><i class="fa-regular fa-calendar-check text-emerald-400 mr-1"></i> {{ appointments.count }} Bookings</span>
-                    <span class="bg-black/20 px-3 py-1 rounded-lg backdrop-blur-xs"><i class="fa-solid fa-bag-shopping text-blue-400 mr-1"></i> {{ orders.count }} Orders</span>
-                </div>
-            </div>
-            <div class="self-center sm:self-start flex gap-2">
-                <a href="{% url 'book_appointment' %}" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-md transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-plus"></i> New Booking
-                </a>
-            </div>
-        </div>
+        <dl class="mt-5 pt-5 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div><dt class="text-sm text-slate-500 dark:text-slate-400">{% t 'Visits completed' 'সম্পন্ন ভিজিট' %}</dt><dd class="text-2xl font-semibold">{{ history.visits }}</dd></div>
+            <div><dt class="text-sm text-slate-500 dark:text-slate-400">{% t 'Surgeries' 'সার্জারি' %}</dt><dd class="text-2xl font-semibold">{{ history.surgeries }}</dd></div>
+            <div><dt class="text-sm text-slate-500 dark:text-slate-400">{% t 'Items bought' 'কেনা পণ্য' %}</dt><dd class="text-2xl font-semibold">{{ history.items }}</dd></div>
+            <div><dt class="text-sm text-slate-500 dark:text-slate-400">{% t 'Paid in total' 'মোট পরিশোধ' %}</dt><dd class="text-2xl font-semibold">{{ history.paid|taka }}</dd></div>
+        </dl>
     </div>
 
     <!-- Dashboard Tabs Navigation -->
-    <div class="flex border-b border-slate-200 dark:border-slate-800 overflow-x-auto space-x-2 pb-px mb-8 scrollbar-none text-xs sm:text-sm font-bold">
-        <a href="?tab=profile" class="px-4 py-3 rounded-t-xl transition flex items-center gap-2 whitespace-nowrap {% if active_tab == 'profile' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
-            <i class="fa-solid fa-user-gear"></i> {% trans "Profile & Address" %}
+    <div class="flex border-b border-slate-200 dark:border-slate-800 overflow-x-auto space-x-2 pb-px mb-8 scrollbar-none text-sm font-semibold">
+        <a href="?tab=profile" class="px-4 py-3 rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap {% if active_tab == 'profile' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
+            <i class="fa-solid fa-user-gear"></i> {% t 'Profile' 'প্রোফাইল' %}
         </a>
-        <a href="?tab=pets" class="px-4 py-3 rounded-t-xl transition flex items-center gap-2 whitespace-nowrap {% if active_tab == 'pets' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
-            <i class="fa-solid fa-paw"></i> {% trans "My Pets" %} ({{ pets.count }})
+        <a href="?tab=pets" class="px-4 py-3 rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap {% if active_tab == 'pets' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
+            <i class="fa-solid fa-paw"></i> {% t 'My pets' 'আমার প্রাণী' %} ({{ pets.count }})
         </a>
-        <a href="?tab=appointments" class="px-4 py-3 rounded-t-xl transition flex items-center gap-2 whitespace-nowrap {% if active_tab == 'appointments' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
-            <i class="fa-regular fa-calendar-check"></i> {% trans "Clinic Appointments" %} ({{ appointments.count }})
+        <a href="?tab=appointments" class="px-4 py-3 rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap {% if active_tab == 'appointments' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
+            <i class="fa-regular fa-calendar-check"></i> {% t 'Visits and surgeries' 'ভিজিট ও সার্জারি' %} ({{ appointments.count }})
         </a>
-        <a href="?tab=orders" class="px-4 py-3 rounded-t-xl transition flex items-center gap-2 whitespace-nowrap {% if active_tab == 'orders' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
-            <i class="fa-solid fa-box"></i> {% trans "Orders & Invoices" %} ({{ orders.count }})
+        <a href="?tab=orders" class="px-4 py-3 rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap {% if active_tab == 'orders' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
+            <i class="fa-solid fa-box"></i> {% t 'Shop history' 'কেনাকাটা' %} ({{ orders.count }})
         </a>
-        <a href="?tab=security" class="px-4 py-3 rounded-t-xl transition flex items-center gap-2 whitespace-nowrap {% if active_tab == 'security' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
-            <i class="fa-solid fa-shield-halved"></i> {% trans "Privacy & Security" %}
+        <a href="?tab=security" class="px-4 py-3 rounded-t-xl transition-colors flex items-center gap-2 whitespace-nowrap {% if active_tab == 'security' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
+            <i class="fa-solid fa-shield-halved"></i> {% t 'Password' 'পাসওয়ার্ড' %}
         </a>
     </div>
 
     <!-- TAB 1: PROFILE MODIFICATION -->
     {% if active_tab == 'profile' %}
-    <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm max-w-3xl">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm max-w-3xl">
         <div class="border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
-            <h3 class="font-bold text-lg text-slate-900 dark:text-white">Personal & Contact Information</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Keep your delivery address and contact phone updated for clinic notifications.</p>
+            <h3 class="font-semibold text-lg text-slate-900 dark:text-white">{% t 'Your information' 'আপনার তথ্য' %}</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400">{% t 'The clinic uses this for bookings and delivery' 'বুকিং ও ডেলিভারির জন্য ক্লিনিক এই তথ্য ব্যবহার করে' %}</p>
         </div>
 
         <form method="POST" enctype="multipart/form-data" class="space-y-4">
@@ -79,44 +58,44 @@
             
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">First Name</label>
+                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'First name' 'নামের প্রথম অংশ' %}</label>
                     {{ profile_form.first_name }}
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Last Name</label>
+                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Last name' 'নামের শেষ অংশ' %}</label>
                     {{ profile_form.last_name }}
                 </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Email Address</label>
+                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Email' 'ইমেইল' %}</label>
                     {{ profile_form.email }}
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Mobile Number</label>
+                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Phone' 'ফোন' %}</label>
                     {{ profile_form.phone }}
                 </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Delivery & Clinic Address</label>
+                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Address' 'ঠিকানা' %}</label>
                     {{ profile_form.address }}
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">City / District</label>
+                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'City' 'শহর' %}</label>
                     {{ profile_form.city }}
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Profile Photo</label>
+                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Photo' 'ছবি' %}</label>
                     {{ profile_form.avatar }}
                 </div>
             </div>
 
             <div class="pt-4 flex justify-end">
-                <button type="submit" class="px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition">
-                    Save Changes
+                <button type="submit" class="px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md transition-colors">
+                    {% t 'Save' 'সেভ করুন' %}
                 </button>
             </div>
         </form>
@@ -128,11 +107,11 @@
     <div class="space-y-6">
         <div class="flex items-center justify-between">
             <div>
-                <h3 class="font-bold text-xl text-slate-900 dark:text-white">Registered Pets</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Save pet profiles for instant appointment booking with Dr. Bhuyan.</p>
+                <h3 class="font-semibold text-xl text-slate-900 dark:text-white">{% t 'My pets' 'আমার প্রাণী' %}</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400">{% t 'Saved pets fill in the booking form for you' 'সেভ করা প্রাণীর তথ্য বুকিং ফর্মে নিজে থেকেই বসে' %}</p>
             </div>
-            <button onclick="document.getElementById('add-pet-modal').classList.remove('hidden')" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition">
-                <i class="fa-solid fa-plus"></i> Add New Pet
+            <button onclick="document.getElementById('add-pet-modal').classList.remove('hidden')" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm flex items-center gap-1.5 shadow-sm transition-colors">
+                <i class="fa-solid fa-plus"></i> {% t 'Add a pet' 'প্রাণী যোগ করুন' %}
             </button>
         </div>
 
@@ -153,37 +132,37 @@
                             {% endif %}
                         </div>
                         <div>
-                            <h4 class="font-bold text-base text-slate-900 dark:text-white">{{ pet.name }}</h4>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">{{ pet.species }} • {{ pet.breed|default:"Local / Mixed" }}</p>
-                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            <h4 class="font-semibold text-base text-slate-900 dark:text-white">{{ pet.name }}</h4>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">{{ pet.species }} • {{ pet.breed|default:"Local / Mixed" }}</p>
+                            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                                 {{ pet.gender }} • {{ pet.age_years }}y {{ pet.age_months }}m
                             </span>
                         </div>
                     </div>
 
                     {% if pet.medical_history %}
-                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-300 mb-4">
-                        <p class="font-bold text-[10px] text-slate-400 mb-0.5">Medical History</p>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-sm text-slate-600 dark:text-slate-300 mb-4">
+                        <p class="font-semibold text-xs text-slate-400 mb-0.5">{% t 'Medical history' 'আগের রোগের তথ্য' %}</p>
                         <p class="line-clamp-2">{{ pet.medical_history }}</p>
                     </div>
                     {% endif %}
                 </div>
 
                 <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
-                    <a href="{% url 'book_appointment' %}?pet_id={{ pet.id }}" class="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
-                        Book Slot for {{ pet.name }} →
+                    <a href="{% url 'book_appointment' %}?pet_id={{ pet.id }}" class="text-sm font-semibold text-brand-600 dark:text-brand-400 hover:underline">
+                        {% t 'Book for' 'বুক করুন:' %} {{ pet.name }} →
                     </a>
-                    <a href="{% url 'delete_pet' pet.id %}" onclick="return confirm('Remove {{ pet.name }} from your profile?')" class="text-slate-400 hover:text-rose-500 text-xs transition" title="Delete Pet">
+                    <a href="{% url 'delete_pet' pet.id %}" onclick="return confirm('Remove {{ pet.name }} from your profile?')" class="text-slate-400 hover:text-rose-500 text-sm transition-colors" title="Delete Pet">
                         <i class="fa-regular fa-trash-can"></i>
                     </a>
                 </div>
             </div>
             {% empty %}
-            <div class="col-span-1 sm:col-span-2 lg:col-span-3 py-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800">
+            <div class="col-span-1 sm:col-span-2 lg:col-span-3 py-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800">
                 <i class="fa-solid fa-paw text-4xl text-slate-300 dark:text-slate-700 mb-3"></i>
-                <h4 class="font-bold text-base text-slate-700 dark:text-slate-300">No pets registered yet</h4>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">Add your cat, dog, bird, or pet to manage health history.</p>
-                <button onclick="document.getElementById('add-pet-modal').classList.remove('hidden')" class="px-4 py-2 rounded-xl bg-brand-600 text-white font-bold text-xs shadow-sm">
+                <h4 class="font-semibold text-base text-slate-700 dark:text-slate-300">{% t 'No pets yet' 'এখনো কোনো প্রাণী নেই' %}</h4>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-4">{% t 'Add your pet to keep its health history' 'স্বাস্থ্যের তথ্য রাখতে প্রাণী যোগ করুন' %}</p>
+                <button onclick="document.getElementById('add-pet-modal').classList.remove('hidden')" class="px-4 py-2 rounded-xl bg-brand-600 text-white font-semibold text-sm shadow-sm">
                     + Register Your First Pet
                 </button>
             </div>
@@ -192,57 +171,57 @@
 
         <!-- Add Pet Modal -->
         <div id="add-pet-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl relative max-h-[90vh] overflow-y-auto">
                 <button onclick="document.getElementById('add-pet-modal').classList.add('hidden')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
-                <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-4">Add Pet Profile</h3>
+                <h3 class="font-semibold text-lg text-slate-900 dark:text-white mb-4">{% t 'Add a pet' 'প্রাণী যোগ করুন' %}</h3>
                 
                 <form action="{% url 'add_pet' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
                     {% csrf_token %}
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Pet Name *</label>
+                        <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Name' 'নাম' %}</label>
                         {{ pet_form.name }}
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Species *</label>
+                            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Kind of pet' 'কোন প্রাণী' %}</label>
                             {{ pet_form.species }}
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Gender</label>
+                            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Gender' 'লিঙ্গ' %}</label>
                             {{ pet_form.gender }}
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Breed</label>
+                        <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Breed' 'জাত' %}</label>
                         {{ pet_form.breed }}
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Age (Years)</label>
+                            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Age (years)' 'বয়স (বছর)' %}</label>
                             {{ pet_form.age_years }}
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Age (Months)</label>
+                            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Age (months)' 'বয়স (মাস)' %}</label>
                             {{ pet_form.age_months }}
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Weight (kg)</label>
+                        <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Weight (kg)' 'ওজন (কেজি)' %}</label>
                         {{ pet_form.weight_kg }}
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Medical Notes & History</label>
+                        <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Medical notes' 'রোগের তথ্য' %}</label>
                         {{ pet_form.medical_history }}
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Pet Photo</label>
+                        <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Photo' 'ছবি' %}</label>
                         {{ pet_form.photo }}
                     </div>
                     <div class="pt-2 flex justify-end gap-2">
-                        <button type="button" onclick="document.getElementById('add-pet-modal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">Cancel</button>
-                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md">Save Pet Profile</button>
+                        <button type="button" onclick="document.getElementById('add-pet-modal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">{% t 'Cancel' 'বাতিল' %}</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md">{% t 'Save pet' 'সেভ করুন' %}</button>
                     </div>
                 </form>
             </div>
@@ -252,67 +231,67 @@
 
     <!-- TAB 3: CLINIC APPOINTMENTS -->
     {% if active_tab == 'appointments' %}
-    <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
             <div>
-                <h3 class="font-bold text-lg text-slate-900 dark:text-white">Your visits</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Dr. Abdulla Al Mamun Bhuyan's clinical schedule and your consultations.</p>
+                <h3 class="font-semibold text-lg text-slate-900 dark:text-white">{% t 'Visits and surgeries' 'ভিজিট ও সার্জারি' %}</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400">{% t "Everything you booked, with the doctor's advice" 'আপনার সব বুকিং ও ডাক্তারের পরামর্শ' %}</p>
             </div>
-            <a href="{% url 'book_appointment' %}" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold shadow-sm">
+            <a href="{% url 'book_appointment' %}" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold shadow-sm">
                 + New Appointment
             </a>
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="w-full text-left text-sm">
                 <thead>
-                    <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold text-[10px]">
-                        <th class="py-3 px-3">Booking ID</th>
-                        <th class="py-3 px-3">Pet</th>
-                        <th class="py-3 px-3">Service</th>
-                        <th class="py-3 px-3">Date & Time</th>
-                        <th class="py-3 px-3">Status</th>
-                        <th class="py-3 px-3">Doctor's Advice</th>
+                    <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold text-xs">
+                        <th class="py-3 px-3">{% t 'Reference' 'রেফারেন্স' %}</th>
+                        <th class="py-3 px-3">{% t 'Pet' 'প্রাণী' %}</th>
+                        <th class="py-3 px-3">{% t 'Service' 'সেবা' %}</th>
+                        <th class="py-3 px-3">{% t 'Date and time' 'দিন ও সময়' %}</th>
+                        <th class="py-3 px-3">{% t 'Status' 'অবস্থা' %}</th>
+                        <th class="py-3 px-3">{% t "Doctor's advice" 'ডাক্তারের পরামর্শ' %}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     {% for apt in appointments %}
-                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                        <td class="py-3.5 px-3 font-mono font-bold text-slate-800 dark:text-slate-200">{{ apt.booking_id }}</td>
-                        <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white">{{ apt.pet_name }} <span class="text-[10px] text-slate-400 font-normal">({{ apt.pet_species }})</span></td>
-                        <td class="py-3.5 px-3 text-slate-600 dark:text-slate-300">{{ apt.service_type }}</td>
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                        <td class="py-3.5 px-3 font-mono font-semibold text-slate-800 dark:text-slate-200">{{ apt.booking_id }}</td>
+                        <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white">{{ apt.pet_name }} <span class="text-xs text-slate-400 font-normal">({{ apt.pet_species }})</span></td>
+                        <td class="py-3.5 px-3 text-slate-600 dark:text-slate-300">{{ apt.service_type }}{% if apt.diagnosis %}<span class="block text-slate-500">{{ apt.diagnosis }}</span>{% endif %}</td>
                         <td class="py-3.5 px-3 font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
                             {{ apt.appointment_date|date:"D, d M Y" }} <br>
-                            <span class="text-[10px] text-brand-600 dark:text-brand-400 font-bold">{{ apt.appointment_time|time:"h:i A" }}</span>
+                            <span class="text-xs text-brand-600 dark:text-brand-400 font-semibold">{{ apt.appointment_time|time:"h:i A" }}</span>
                         </td>
                         <td class="py-3.5 px-3 whitespace-nowrap">
                             {% if apt.status == 'CONFIRMED' %}
-                                <span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold text-[10px]">Confirmed</span>
+                                <span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-semibold text-xs">{% t 'Confirmed' 'নিশ্চিত' %}</span>
                             {% elif apt.status == 'COMPLETED' %}
-                                <span class="px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 font-bold text-[10px]">Completed</span>
+                                <span class="px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 font-semibold text-xs">{% t 'Completed' 'সম্পন্ন' %}</span>
                             {% elif apt.status == 'CANCELLED' %}
-                                <span class="px-2.5 py-1 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 font-bold text-[10px]">Cancelled</span>
+                                <span class="px-2.5 py-1 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 font-semibold text-xs">{% t 'Cancelled' 'বাতিল' %}</span>
                             {% else %}
-                                <span class="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-bold text-[10px]">Pending Approval</span>
+                                <span class="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-semibold text-xs">{% t 'Waiting for the clinic' 'ক্লিনিকের অপেক্ষায়' %}</span>
                             {% endif %}
                         </td>
                         <td class="py-3.5 px-3 text-slate-500 dark:text-slate-400 max-w-xs">
                             {{ apt.doctor_advice|default:"" }}
-                            {% if apt|slip_url %}<a href="{{ apt|slip_url }}" target="_blank" rel="noopener" class="block underline text-brand-700 dark:text-brand-400">Payment slip</a>{% endif %}
+                            {% if apt|slip_url %}<a href="{{ apt|slip_url }}" target="_blank" rel="noopener" class="block underline text-brand-700 dark:text-brand-400">{% t 'Payment slip' 'পেমেন্ট স্লিপ' %}</a>{% endif %}
                             {% if apt.can_change %}
-                            <details class="mt-1"><summary class="cursor-pointer underline text-slate-700 dark:text-slate-200">Move or cancel</summary>
-                                <form method="post" action="{% url 'appointment_change' apt.booking_id 'reschedule' %}" class="flex flex-wrap gap-2 mt-2" data-move>{% csrf_token %}
+                            <details class="mt-1"><summary class="cursor-pointer underline text-slate-700 dark:text-slate-200">{% t 'Move or cancel' 'সময় বদল বা বাতিল' %}</summary>
+                                <form method="post" action="{% url 'appointment_change' apt.booking_id 'reschedule' %}" class="flex flex-wrap gap-2 mt-2" data-move data-visit="{{ apt.booking_id }}">{% csrf_token %}
                                     <input type="date" name="date" required class="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                                    <select name="time" required class="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"><option value="">Pick a date first</option></select>
-                                    <button class="px-3 rounded-lg bg-brand-700 text-white">Move</button></form>
-                                <form method="post" action="{% url 'appointment_change' apt.booking_id 'cancel' %}" class="mt-2" onsubmit="return confirm('Cancel this visit?')">{% csrf_token %}<button class="underline text-rose-700 dark:text-rose-300">Cancel visit</button></form>
+                                    <select name="time" required class="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"><option value="">{% t 'Pick a date first' 'আগে দিন বাছুন' %}</option></select>
+                                    <button class="px-3 rounded-lg bg-brand-700 text-white">{% t 'Move' 'বদলান' %}</button></form>
+                                <form method="post" action="{% url 'appointment_change' apt.booking_id 'cancel' %}" class="mt-2" onsubmit="return confirm('Cancel this visit?')">{% csrf_token %}<button class="underline text-rose-700 dark:text-rose-300">{% t 'Cancel it' 'বাতিল করুন' %}</button></form>
                             </details>{% endif %}
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
                         <td colspan="6" class="py-8 text-center text-slate-400">
-                            No appointments found. <a href="{% url 'book_appointment' %}" class="text-brand-600 font-bold">Book a slot today</a>.
+                            {% t 'Nothing booked yet.' 'এখনো কোনো বুকিং নেই।' %} <a href="{% url 'book_appointment' %}" class="text-brand-600 font-semibold">{% t 'Book a visit' 'ভিজিট বুক করুন' %}</a>.
                         </td>
                     </tr>
                     {% endfor %}
@@ -326,8 +305,8 @@
     {% if active_tab == 'orders' %}
     <div class="space-y-6">
         <div>
-            <h3 class="font-bold text-xl text-slate-900 dark:text-white">Order History & Invoices</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Track medicine, pet food, and supplies orders dispatched from our Rajshahi hub.</p>
+            <h3 class="font-semibold text-xl text-slate-900 dark:text-white">{% t 'Shop history' 'কেনাকাটার হিসাব' %}</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400">{% t 'Every order and where it is now' 'সব অর্ডার ও এখনকার অবস্থা' %}</p>
         </div>
 
         <div class="space-y-4">
@@ -336,43 +315,43 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-4 gap-2">
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="font-mono font-bold text-sm text-slate-900 dark:text-white">{{ order.order_number }}</span>
-                            <span class="text-xs px-2 py-0.5 rounded-full font-semibold {% if order.status == 'DELIVERED' %}bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300{% elif order.status == 'CANCELLED' %}bg-rose-100 text-rose-800{% else %}bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300{% endif %}">
+                            <span class="font-mono font-semibold text-sm text-slate-900 dark:text-white">{{ order.order_number }}</span>
+                            <span class="text-sm px-2 py-0.5 rounded-full font-semibold {% if order.status == 'DELIVERED' %}bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300{% elif order.status == 'CANCELLED' %}bg-rose-100 text-rose-800{% else %}bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300{% endif %}">
                                 {{ order.get_status_display }}
                             </span>
                         </div>
-                        <p class="text-[11px] text-slate-400 mt-0.5">{{ order.created_at|date:"M d, Y • h:i A" }}</p>
+                        <p class="text-xs text-slate-400 mt-0.5">{{ order.created_at|date:"M d, Y • h:i A" }}</p>
                     </div>
                     <div class="text-left sm:text-right">
-                        <span class="font-bold text-base text-slate-900 dark:text-white">৳{{ order.total_amount|floatformat:0 }}</span>
-                        <p class="text-[10px] text-slate-500 font-medium">{{ order.get_payment_method_display }} ({{ order.get_payment_status_display }})</p>
+                        <span class="font-semibold text-base text-slate-900 dark:text-white">৳{{ order.total_amount|floatformat:0 }}</span>
+                        <p class="text-xs text-slate-500 font-medium">{{ order.get_payment_method_display }} ({{ order.get_payment_status_display }})</p>
                     </div>
                 </div>
 
                 <div class="space-y-2 mb-4">
                     {% for item in order.items.all %}
-                    <div class="flex items-center justify-between text-xs">
+                    <div class="flex items-center justify-between text-sm">
                         <span class="text-slate-700 dark:text-slate-300 font-medium">{{ item.product_name }} × {{ item.quantity }}</span>
                         <span class="font-mono text-slate-900 dark:text-white">৳{{ item.total_price|floatformat:0 }}</span>
                     </div>
                     {% endfor %}
                 </div>
 
-                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                    <span class="text-slate-500">Shipping to: <strong>{{ order.shipping_address }}, {{ order.city }}</strong></span>
-                    {% if order|slip_url %}<a href="{{ order|slip_url }}" target="_blank" rel="noopener" class="underline text-brand-700 dark:text-brand-400">Payment slip</a>{% endif %}
-                    <a href="{% url 'order_confirmation' order.order_number %}" class="font-bold text-brand-600 hover:text-brand-700 dark:text-brand-400">
-                        View Invoice →
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-sm">
+                    <span class="text-slate-500">{% t 'To:' 'ঠিকানা:' %} <strong>{{ order.shipping_address }}, {{ order.city }}</strong></span>
+                    {% if order|slip_url %}<a href="{{ order|slip_url }}" target="_blank" rel="noopener" class="underline text-brand-700 dark:text-brand-400">{% t 'Payment slip' 'পেমেন্ট স্লিপ' %}</a>{% endif %}
+                    <a href="{% url 'order_confirmation' order.order_number %}" class="font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400">
+                        {% t 'Invoice' 'ইনভয়েস' %}
                     </a>
                 </div>
             </div>
             {% empty %}
-            <div class="py-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800">
+            <div class="py-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800">
                 <i class="fa-solid fa-basket-shopping text-4xl text-slate-300 dark:text-slate-700 mb-3"></i>
-                <h4 class="font-bold text-base text-slate-700 dark:text-slate-300">No orders placed yet</h4>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">Explore high-quality pet food and veterinary medicine.</p>
-                <a href="{% url 'shop_home' %}" class="px-4 py-2 rounded-xl bg-brand-600 text-white font-bold text-xs shadow-sm">
-                    Browse Pet Store
+                <h4 class="font-semibold text-base text-slate-700 dark:text-slate-300">{% t 'No orders yet' 'এখনো কোনো অর্ডার নেই' %}</h4>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-4">{% t 'Food, medicine and toys are in the shop' 'শপে খাবার, ওষুধ ও খেলনা আছে' %}</p>
+                <a href="{% url 'shop_home' %}" class="px-4 py-2 rounded-xl bg-brand-600 text-white font-semibold text-sm shadow-sm">
+                    {% t 'Open the shop' 'শপে যান' %}
                 </a>
             </div>
             {% endfor %}
@@ -382,10 +361,10 @@
 
     <!-- TAB 5: PRIVACY & SECURITY -->
     {% if active_tab == 'security' %}
-    <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm max-w-xl">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm max-w-xl">
         <div class="border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
-            <h3 class="font-bold text-lg text-slate-900 dark:text-white">Account Security & Password</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Update your account password regularly to protect your personal and pet data.</p>
+            <h3 class="font-semibold text-lg text-slate-900 dark:text-white">{% t 'Password' 'পাসওয়ার্ড' %}</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400">{% t 'Choose one you do not use anywhere else' 'অন্য কোথাও ব্যবহার করেন না এমন পাসওয়ার্ড দিন' %}</p>
         </div>
 
         <form method="POST" class="space-y-4">
@@ -393,23 +372,23 @@
             <input type="hidden" name="change_password" value="1">
 
             <div>
-                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Current Password</label>
+                <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Current password' 'এখনকার পাসওয়ার্ড' %}</label>
                 <input type="password" name="current_password" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">New Password</label>
+                <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'New password' 'নতুন পাসওয়ার্ড' %}</label>
                 <input type="password" name="new_password" required minlength="6" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Confirm New Password</label>
+                <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'New password again' 'আবার নতুন পাসওয়ার্ড' %}</label>
                 <input type="password" name="confirm_password" required minlength="6" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
             </div>
 
             <div class="pt-4 flex justify-end">
-                <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition">
-                    Update Password
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md transition-colors">
+                    {% t 'Change password' 'পাসওয়ার্ড বদলান' %}
                 </button>
             </div>
         </form>
@@ -425,7 +404,7 @@
         const select = form.elements.time;
         form.elements.date.addEventListener('change', async (event) => {
             select.replaceChildren(new Option('Loading', ''));
-            const response = await fetch(`/appointments/api/available-slots/?date=${event.target.value}`);
+            const response = await fetch(`/appointments/api/available-slots/?date=${event.target.value}&visit=${form.dataset.visit}`);
             const free = (await response.json()).slots?.filter((slot) => slot.is_available) || [];
             select.replaceChildren(...(free.length ? free.map((s) => new Option(s.display, s.time)) : [new Option('No free time', '')]));
         });

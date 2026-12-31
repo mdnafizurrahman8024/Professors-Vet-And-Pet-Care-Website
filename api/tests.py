@@ -387,7 +387,7 @@ class AdminAccessTests(Base):
         self.assertEqual(CustomUser.objects.filter(is_staff=True).count(), 1)
 
 
-class PaymentTests(Base):
+class PaymentBase(Base):
     def order(self, **extra):
         return Order.objects.create(**{
             'full_name': 'Rima', 'email': 'r@example.com', 'phone': '01711000001', 'shipping_address': 'R',
@@ -401,6 +401,8 @@ class PaymentTests(Base):
         super().setUp()
         self.sign_in(self.staff)
 
+
+class PaymentTests(PaymentBase):
     def test_approving_marks_paid_confirms_and_records_who(self):
         order = self.order()
         before = self.api.get('/api/v1/staff/payments/').data
@@ -457,12 +459,48 @@ class PaymentTests(Base):
         self.assertEqual(self.client.post(f'/manage/payments/order/{cash.pk}/', {'action': 'refund'}).status_code, 403)
 
 
+class SlipTests(PaymentBase):
+    def test_slip_exists_only_after_approval_and_shows_the_payment(self):
+        order = self.order(user=self.user)
+        self.assertEqual(self.api.get(f'/api/v1/staff/orders/{order.pk}/').data['slip_url'], '')
+        self.act(order, 'approve')
+        url = self.api.get(f'/api/v1/staff/orders/{order.pk}/').data['slip_url']
+        page = self.client.get(url)  # the signed link is enough, nobody has to log in
+        for text in ('watermark', 'images/logo.png', 'TRX1234567', '৳500', order.order_number, 'Paid (পরিশোধিত)', 'bKash'):
+            self.assertContains(page, text)
+        self.assertIn('no-store', page['Cache-Control'])
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get('/accounts/dashboard/?tab=orders'), 'Payment slip')
+        self.assertContains(self.client.get(f'/shop/order/confirmation/{order.order_number}/'), 'Payment slip')
+        self.act(order, 'refund')
+        self.assertContains(self.client.get(url), 'Refunded')
+
+    def test_slip_links_cannot_be_guessed_or_changed(self):
+        order = self.order(payment_status='PAID')
+        url = self.api.get(f'/api/v1/staff/orders/{order.pk}/').data['slip_url']
+        self.assertEqual(self.client.get(url[:-3] + 'xx/').status_code, 404)
+        self.assertEqual(self.client.get(f'/slip/{order.pk}/').status_code, 404)
+        Order.objects.filter(pk=order.pk).update(payment_status='REJECTED')
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_visit_slip(self):
+        visit = Appointment.objects.create(
+            owner_name='Rima', owner_phone='01711000001', pet_name='Mini', pet_species='Cat', service_type='Checkup',
+            appointment_date=timezone.localdate(), appointment_time=time(17), symptoms='x', consultation_fee=300)
+        self.api.post(f'/api/v1/staff/payments/visit/{visit.pk}/', {'action': 'approve'}, format='json')
+        url = self.api.get(f'/api/v1/staff/appointments/{visit.pk}/').data['slip_url']
+        for text in ('Cash', 'Checkup, Mini', visit.booking_id, '৳300'):
+            self.assertContains(self.client.get(url), text)
+
+
 class SetupScriptTests(SimpleTestCase):
     LINK = 'postgresql://postgres.abcdefghijklmnopqrst:[YOUR-PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres'
 
     def test_link_and_password_become_settings(self):
         values = setup_supabase.read_link(self.LINK, 'p@ss#1/x')
         self.assertIn(':p%40ss%231%2Fx@aws-0-ap-southeast-1.pooler', values['DATABASE_URL'])
+        newer = self.LINK.replace('YOUR-PASSWORD', 'YOUR-DATABASE-PASSWORD').replace('aws-0-ap-southeast-1', 'aws-1-eu-west-1')
+        self.assertEqual(setup_supabase.read_link(newer, 'x')['SUPABASE_S3_REGION'], 'eu-west-1')
         self.assertEqual(values['SUPABASE_URL'], 'https://abcdefghijklmnopqrst.supabase.co')
         self.assertEqual(values['SUPABASE_S3_REGION'], 'ap-southeast-1')
         for bad in ('', 'https://supabase.com', self.LINK.replace('aws-0-ap-southeast-1.pooler.supabase.com', 'evil.com')):

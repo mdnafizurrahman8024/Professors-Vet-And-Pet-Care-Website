@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load i18n %}
-{% load static %}
+{% load static %}{% load payment_slips %}
 
 {% block title %}User Dashboard | Professor's Vet & Pet Care{% endblock %}
 
@@ -298,6 +298,7 @@
                         </td>
                         <td class="py-3.5 px-3 text-slate-500 dark:text-slate-400 max-w-xs">
                             {{ apt.doctor_advice|default:"" }}
+                            {% if apt|slip_url %}<a href="{{ apt|slip_url }}" target="_blank" rel="noopener" class="block underline text-brand-700 dark:text-brand-400">Payment slip</a>{% endif %}
                             {% if apt.can_change %}
                             <details class="mt-1"><summary class="cursor-pointer underline text-slate-700 dark:text-slate-200">Move or cancel</summary>
                                 <form method="post" action="{% url 'appointment_change' apt.booking_id 'reschedule' %}" class="flex flex-wrap gap-2 mt-2" data-move>{% csrf_token %}
@@ -359,6 +360,7 @@
 
                 <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
                     <span class="text-slate-500">Shipping to: <strong>{{ order.shipping_address }}, {{ order.city }}</strong></span>
+                    {% if order|slip_url %}<a href="{{ order|slip_url }}" target="_blank" rel="noopener" class="underline text-brand-700 dark:text-brand-400">Payment slip</a>{% endif %}
                     <a href="{% url 'order_confirmation' order.order_number %}" class="font-bold text-brand-600 hover:text-brand-700 dark:text-brand-400">
                         View Invoice →
                     </a>

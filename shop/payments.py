@@ -10,6 +10,7 @@ from appointments.models import Appointment
 
 from .models import Order, PaymentEvent
 from .pricing import PricingError
+from .slips import slip_url
 
 TABS = [
     ('check', 'To check'), ('collect', 'Cash to collect'), ('paid', 'Paid'),
@@ -54,6 +55,7 @@ def _row(item):
         'transaction_id': item.transaction_id or '', 'payment_status': item.payment_status,
         'payment_label': item.get_payment_status_display(), 'cancelled': item.status == 'CANCELLED',
         'has_proof': bool(is_order and item.payment_proof), 'created_at': item.created_at,
+        'slip_url': slip_url(item),
         'actions': [name for name, (_, allowed) in ACTIONS.items()
                     if item.payment_status in allowed and not (
                         name == 'approve' and item.status == 'CANCELLED' and item.payment_status != 'SUBMITTED')],

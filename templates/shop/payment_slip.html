@@ -1,0 +1,71 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment slip {{ slip_number }} {{ reference }}</title>
+<link rel="icon" type="image/png" href="{% static 'images/logo.png' %}">
+<style>
+    @page { size: A5; margin: 10mm }
+    * { box-sizing: border-box; margin: 0 }
+    body { background: #f4f6f5; color: #17211d; font: 14px/1.5 'Segoe UI', Roboto, 'Noto Sans Bengali', 'Hind Siliguri', system-ui, sans-serif; font-variant-numeric: tabular-nums; padding: 24px 16px }
+    .slip { position: relative; max-width: 480px; margin: 0 auto; background: #fff; border: 1px solid #dde4e0; border-radius: 16px; overflow: hidden }
+    /* An image, not a background, so it also prints when "background graphics" is off. */
+    .watermark { position: absolute; top: 50%; left: 50%; width: 72%; transform: translate(-50%, -50%); opacity: .09; pointer-events: none; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+    .part { position: relative; padding: 24px }
+    .tear { position: relative; border-top: 2px dashed #c3cec8; margin: 0 24px }
+    header { display: flex; gap: 12px; align-items: center }
+    header img { width: 52px; height: 52px; object-fit: contain }
+    h1 { font-size: 17px; font-weight: 600; line-height: 1.3 }
+    .soft { color: #586660; font-size: 13px }
+    .amount { font-size: 34px; font-weight: 600; line-height: 1.2; margin: 4px 0 }
+    .state { display: inline-block; font-weight: 600; color: #047857; border: 2px solid; border-radius: 8px; padding: 2px 12px }
+    .state.refunded { color: #b42318 }
+    dl, .lines { width: 100% }
+    .row { display: flex; justify-content: space-between; gap: 24px; padding: 4px 0 }
+    .row dt { color: #586660; flex: none }
+    .row dd { text-align: right; overflow-wrap: anywhere; font-weight: 500 }
+    .total { border-top: 1px solid #dde4e0; margin-top: 8px; padding-top: 12px; font-size: 16px; font-weight: 600 }
+    .actions { max-width: 480px; margin: 16px auto 0 }
+    button { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #047857; color: #fff; font: inherit; font-weight: 600; cursor: pointer }
+    button:hover { background: #065f46 }
+    button:focus-visible { outline: 3px solid #6ee7b7; outline-offset: 2px }
+    .actions p { margin-top: 8px; text-align: center }
+    @media print { body { background: #fff; padding: 0 } .actions { display: none } .slip { max-width: none; border-color: #c3cec8; break-inside: avoid } }
+</style>
+</head>
+<body>
+<main class="slip">
+    <img class="watermark" src="{% static 'images/logo.png' %}" alt="">
+    <div class="part">
+        <header>
+            <img src="{% static 'images/logo.png' %}" alt="">
+            <div><h1>{{ clinic.clinic_name }}</h1><p class="soft">{{ clinic.clinic_physical_address }}</p><p class="soft">{{ clinic.cell_number }}</p></div>
+        </header>
+        <div style="margin-top:24px">
+            <p class="soft">Payment slip (পেমেন্ট স্লিপ) {{ slip_number }}</p>
+            <p class="amount">৳{{ total|floatformat:"0g" }}</p>
+            <span class="state{% if refunded %} refunded{% endif %}">{% if refunded %}Refunded (ফেরত দেওয়া হয়েছে){% else %}Paid (পরিশোধিত){% endif %}</span>
+        </div>
+    </div>
+    <div class="tear"></div>
+    <div class="part">
+        <dl>
+            <div class="row"><dt>{% if refunded %}Refunded on{% else %}Confirmed on{% endif %}</dt><dd>{{ confirmed_at|date:"j M Y, g:i A" }}</dd></div>
+            <div class="row"><dt>Name</dt><dd>{{ name }}</dd></div>
+            <div class="row"><dt>Phone</dt><dd>{{ phone }}</dd></div>
+            <div class="row"><dt>{% if is_order %}Order{% else %}Visit{% endif %}</dt><dd>{{ reference }}</dd></div>
+            {% if not is_order %}<div class="row"><dt>Visit time</dt><dd>{{ item.appointment_date|date:"j M Y" }}, {{ item.appointment_time|time:"g:i A" }}</dd></div>{% endif %}
+            <div class="row"><dt>Paid by</dt><dd>{{ method }}</dd></div>
+            {% if item.transaction_id %}<div class="row"><dt>TrxID</dt><dd>{{ item.transaction_id }}</dd></div>{% endif %}
+        </dl>
+        <div class="lines" style="margin-top:16px">
+            {% for name, amount in lines %}<div class="row"><span>{{ name }}</span><span>৳{{ amount|floatformat:"0g" }}</span></div>{% endfor %}
+            <div class="row total"><span>Total</span><span>৳{{ total|floatformat:"0g" }}</span></div>
+        </div>
+        <p class="soft" style="margin-top:16px">Computer generated, no signature needed.</p>
+    </div>
+</main>
+<div class="actions"><button onclick="window.print()">Print or save as PDF</button><p class="soft">Choose "Save as PDF" as the printer to keep it on your phone.</p></div>
+</body>
+</html>

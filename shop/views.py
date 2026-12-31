@@ -10,6 +10,7 @@ from .models import Category, PaymentMethod, Product, Order
 from .cart import Cart
 from .pricing import PricingError, find_coupon
 from .services import place_order, resubmit_payment
+from .slips import slip_url
 
 def shop_home(request):
     categories = Category.objects.all()
@@ -190,7 +191,7 @@ def checkout_view(request):
 def order_confirmation_view(request, order_number):
     order = get_object_or_404(Order, order_number=order_number)
     return render(request, 'shop/confirmation.html', {
-        'order': order,
+        'order': order, 'slip_url': slip_url(order),
         'payment_methods': [m for m in PaymentMethod.objects.filter(is_active=True) if m.needs_transaction],
         'can_pay': (order.user_id and order.user_id == request.user.id and order.status != 'CANCELLED'
                     and order.payment_status in ('UNPAID', 'REJECTED')),

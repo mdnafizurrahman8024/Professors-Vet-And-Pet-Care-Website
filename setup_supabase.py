@@ -1,5 +1,7 @@
 """Connects this website to Supabase. Run it yourself: python setup_supabase.py
 
+The Session pooler link can be given after the command, because it does not contain the password.
+
 It asks for the keys (typed hidden), checks them, saves them in .env on this computer,
 creates the tables and photo storage, and sets the admin password. Nothing is printed or uploaded.
 """
@@ -23,7 +25,7 @@ def stop(message):
 def read_link(text, password):
     """Turn the copied Session pooler link and the password into settings."""
     text = text.strip().strip('"\'')
-    parts = urlsplit(re.sub(r':\[?YOUR-PASSWORD\]?@', '@', text))
+    parts = urlsplit(re.sub(r':\[?YOUR-[A-Z-]*PASSWORD\]?@', '@', text))
     match = re.fullmatch(r'postgres\.([a-z0-9]{15,30})', (parts.username or ''))
     host = parts.hostname or ''
     region = re.fullmatch(r'aws-\d+-([a-z0-9-]+)\.pooler\.supabase\.com', host)
@@ -85,8 +87,10 @@ def check_storage(values):
 def main():
     import run_server
     run_server.ensure_dependencies()
-    print('Supabase > your project > Connect > Session pooler. Copy the link and paste it here.')
-    link = input('Link: ')
+    link = sys.argv[1] if len(sys.argv) > 1 else ''
+    if not link:
+        print('Supabase > your project > Connect > Session pooler. Copy the link and paste it here.')
+        link = input('Link: ')
     password = getpass.getpass('Database password (hidden while you type or paste): ')
     try:
         values = read_link(link, password)

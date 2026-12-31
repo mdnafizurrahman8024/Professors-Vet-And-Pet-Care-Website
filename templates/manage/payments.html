@@ -20,7 +20,8 @@
             <p class="text-slate-500">{{ p.created_at|date:"j M, g:i A" }}</p>
         </div>
         <div class="w-44"><p class="text-lg font-semibold">৳{{ p.amount|floatformat:"0g" }}</p><p>{{ p.method_name }} <span class="font-semibold select-all">{{ p.transaction_id }}</span></p>
-            {% if p.has_proof %}<a class="underline" target="_blank" rel="noopener" href="{% url 'manage_order_file' p.id 'proof' %}">Screenshot</a>{% endif %}</div>
+            {% if p.has_proof %}<a class="underline" target="_blank" rel="noopener" href="{% url 'manage_order_file' p.id 'proof' %}">Screenshot</a>{% endif %}
+            {% if p.slip_url %}<a class="underline" target="_blank" rel="noopener" href="{{ p.slip_url }}">Payment slip</a>{% endif %}</div>
         {% include 'manage/_status.html' with code=p.payment_status label=p.payment_label %}
         {% if p.actions %}<form method="post" action="{% url 'manage_payment' p.kind p.id %}?status={{ tab }}" class="flex flex-wrap gap-2">{% csrf_token %}
             {% if 'approve' in p.actions %}<button name="action" value="approve" class="px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">{% if p.payment_status == 'UNPAID' %}Cash received{% else %}Approve{% endif %}</button>{% endif %}

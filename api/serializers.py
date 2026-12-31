@@ -8,6 +8,7 @@ from core.youtube import youtube_id
 from gallery.models import SurgeryCase, SurgeryCategory
 from news.models import NewsPost
 from shop.models import Category, Order, OrderItem, PaymentMethod, Product
+from shop.slips import slip_url
 
 
 class CleanModelSerializer(serializers.ModelSerializer):
@@ -160,6 +161,7 @@ class PetSerializer(serializers.ModelSerializer):
 
 
 class AppointmentSerializer(serializers.ModelSerializer):
+    slip_url = serializers.SerializerMethodField()
     can_change = serializers.BooleanField(read_only=True)
     appointment_time = serializers.TimeField(format='%H:%M', read_only=True)
     time_display = serializers.TimeField(source='appointment_time', format='%I:%M %p', read_only=True)
@@ -170,7 +172,10 @@ class AppointmentSerializer(serializers.ModelSerializer):
             'id', 'booking_id', 'owner_name', 'owner_phone', 'owner_email', 'owner_address', 'pet_name',
             'pet_species', 'pet_breed', 'pet_age', 'service_type', 'appointment_date', 'appointment_time',
             'time_display', 'symptoms', 'status', 'doctor_advice', 'prescribed_medicines', 'consultation_fee',
-            'payment_method', 'payment_status', 'transaction_id', 'cancel_reason', 'can_change', 'created_at']
+            'payment_method', 'payment_status', 'transaction_id', 'cancel_reason', 'can_change', 'created_at', 'slip_url']
+
+    def get_slip_url(self, obj):
+        return slip_url(obj)
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -180,6 +185,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
 
 class OrderSerializer(serializers.ModelSerializer):
+    slip_url = serializers.SerializerMethodField()
     items = OrderItemSerializer(many=True, read_only=True)
 
     class Meta:
@@ -187,7 +193,10 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'order_number', 'full_name', 'email', 'phone', 'shipping_address', 'city', 'order_notes',
             'subtotal', 'discount_amount', 'coupon_code', 'delivery_fee', 'total_amount', 'payment_method',
-            'payment_status', 'transaction_id', 'status', 'staff_note', 'items', 'created_at']
+            'payment_status', 'transaction_id', 'status', 'staff_note', 'items', 'created_at', 'slip_url']
+
+    def get_slip_url(self, obj):
+        return slip_url(obj)
 
 
 class StaffOrderSerializer(OrderSerializer):

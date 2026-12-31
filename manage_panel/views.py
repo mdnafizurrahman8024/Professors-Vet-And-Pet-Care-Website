@@ -23,6 +23,7 @@ from shop.models import Category, Order, PaymentMethod, Product
 from shop.pricing import PricingError
 from shop import payments
 from shop.payments import set_payment
+from shop.slips import slip_url
 from shop.services import set_order_status
 
 from . import forms
@@ -199,7 +200,7 @@ def order_detail(request, pk):
             messages.error(request, str(error))
         return redirect('manage_order', pk=pk)
     return render(request, 'manage/order.html', {
-        'active': 'orders', 'order': order, 'events': order.payment_events.select_related('staff'), 'statuses': Order.STATUS_CHOICES,
+        'active': 'orders', 'order': order, 'slip_url': slip_url(order), 'events': order.payment_events.select_related('staff'), 'statuses': Order.STATUS_CHOICES,
         'payment_statuses': Order.PAYMENT_STATUS_CHOICES})
 
 
@@ -264,7 +265,7 @@ def visit_detail(request, pk):
             messages.error(request, str(error))
         return redirect('manage_visit', pk=pk)
     return render(request, 'manage/visit.html', {
-        'active': 'visits', 'visit': visit, 'events': visit.payment_events.select_related('staff'), 'statuses': Appointment.STATUS_CHOICES,
+        'active': 'visits', 'visit': visit, 'slip_url': slip_url(visit), 'events': visit.payment_events.select_related('staff'), 'statuses': Appointment.STATUS_CHOICES,
         'payment_statuses': Appointment.PAYMENT_STATUS_CHOICES})
 
 

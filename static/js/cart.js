@@ -1,4 +1,9 @@
 const BN = document.documentElement.lang.startsWith('bn');
+// A number as the page writes numbers: 1,250 or ১,২৫০.
+const num = (value) => {
+    const text = Math.round(value).toLocaleString('en-US');
+    return BN ? text.replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : text;
+};
 // Global Shopping Cart & Live Inventory Management JS
 function getCookie(name) {
     let cookieValue = null;
@@ -77,10 +82,10 @@ function addToCart(productId, quantity = 1) {
         if (data.status === 'success') {
             const badge = document.getElementById('cart-badge-count');
             if (badge) {
-                badge.innerText = data.cart_count;
+                badge.innerText = num(data.cart_count);
                 badge.classList.toggle('hidden', !data.cart_count);
             }
-            showToastNotification(data.message || 'Product added to cart!');
+            showToastNotification(data.message);
             
             // If inventory is exhausted in cart
             if (data.remaining_stock === 0 && btn) {
@@ -89,12 +94,12 @@ function addToCart(productId, quantity = 1) {
                 allTaken = true;
             }
         } else {
-            showToastNotification(data.message || 'Could not add product', 'error');
+            showToastNotification(data.message, 'error');
         }
     })
     .catch(err => {
         console.error(err);
-        showToastNotification('Network error while adding to cart.', 'error');
+        showToastNotification(BN ? 'ইন্টারনেট দেখুন, কার্টে যোগ হয়নি' : 'Not added. Please check your connection', 'error');
     })
     .finally(() => {
         if (btn && !allTaken) {
@@ -118,7 +123,7 @@ async function refreshStock() {
         const button = document.getElementById(`add-btn-${el.dataset.stock}`);
         el.dataset.count = left;
         el.textContent = left === 0 ? (BN ? 'স্টক শেষ' : 'Out of stock')
-            : left <= 5 ? (BN ? `মাত্র ${left} টি বাকি` : `Only ${left} left`) : (BN ? `${left} টি আছে` : `${left} in stock`);
+            : left <= 5 ? (BN ? `মাত্র ${num(left)} টি বাকি` : `Only ${left} left`) : (BN ? `${num(left)} টি আছে` : `${left} in stock`);
         if (button && !left) { button.disabled = true; button.textContent = BN ? 'স্টক শেষ' : 'Out of stock'; }
         if (button && left && button.dataset.soldOut) location.reload();
     });

@@ -1,10 +1,13 @@
 from django.db import models
 from django.utils import timezone
 
+from core.bilingual import Bilingual
 from core.youtube import embed_url, thumbnail_url, validate_youtube
 from shop.models import unique_slug
 
-class SurgeryCategory(models.Model):
+class SurgeryCategory(Bilingual):
+    BANGLA = ('name', 'description')
+
     name = models.CharField(max_length=100)
     slug = models.SlugField(unique=True, blank=True)
     description = models.TextField(blank=True)
@@ -23,7 +26,10 @@ class SurgeryCategory(models.Model):
         return self.name
 
 
-class SurgeryCase(models.Model):
+class SurgeryCase(Bilingual):
+    BANGLA = ('title', 'pet_name', 'pet_breed', 'chief_surgeon', 'case_summary', 'procedure_details', 'recovery_outcome',
+              'outcome')
+
     title = models.CharField(max_length=200, help_text="Case Title (e.g. Femur Fracture Fixation in 2-Year-Old German Shepherd)")
     category = models.ForeignKey(SurgeryCategory, on_delete=models.PROTECT, related_name='cases')
     pet_name = models.CharField(max_length=100, blank=True, default='')

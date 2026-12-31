@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 
+from core.bilingual import Bilingual
 from core.youtube import embed_url, thumbnail_url, validate_youtube
 
 
@@ -9,7 +10,8 @@ class NewsPostQuerySet(models.QuerySet):
         return self.filter(is_published=True, published_at__lte=timezone.now())
 
 
-class NewsPost(models.Model):
+class NewsPost(Bilingual):
+    BANGLA = ('title', 'summary', 'body')
     KIND_CHOICES = [
         ('NEWS', 'News (খবর)'),
         ('UPDATE', 'Clinic update (আপডেট)'),

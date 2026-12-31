@@ -2,8 +2,10 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
+from django.templatetags.static import static
 from django.utils import timezone
 
+from .bilingual import Bilingual
 from .youtube import embed_url, validate_youtube
 
 
@@ -18,13 +20,14 @@ class NoticeOfferQuerySet(models.QuerySet):
         )
 
 
-class NoticeOffer(models.Model):
+class NoticeOffer(Bilingual):
     """
     A notice, or an offer that changes prices.
 
     With a coupon code the discount applies when the customer enters the code.
     Without one it applies automatically to the chosen products or category.
     """
+    BANGLA = ('title', 'content', 'badge_text')
     BADGE_TYPES = [
         ('OFFER', 'Special Offer (অফার)'),
         ('NOTICE', 'Clinic Notice (বিজ্ঞপ্তি)'),
@@ -102,11 +105,15 @@ class NoticeOffer(models.Model):
         return f"[{self.badge_text}] {self.title}"
 
 
-class ClinicInfo(models.Model):
+class ClinicInfo(Bilingual):
+    BANGLA = ('clinic_name', 'tagline', 'doctor_name', 'doctor_degrees', 'doctor_designation', 'doctor_institution',
+              'chamber_address', 'clinic_physical_address', 'operating_hours', 'booking_note')
+
     clinic_name = models.CharField(max_length=200, default="Professor's Vet & Pet Care")
     tagline = models.CharField(max_length=255, default="Expert Veterinary Medicine, Surgery & Premium Pet Care in Rajshahi")
     doctor_name = models.CharField(max_length=200, default="Dr. Abdulla Al Mamun Bhuyan")
     doctor_degrees = models.CharField(max_length=255, default="DVM, MS (BAU), Dr.sc.hum (Germany)")
+    doctor_photo = models.ImageField(upload_to='clinic/', blank=True, null=True)
     doctor_designation = models.CharField(
         max_length=255, 
         default="Associate Professor, Department of Veterinary and Animal Sciences"
@@ -140,7 +147,13 @@ class ClinicInfo(models.Model):
     contact_required = models.BooleanField(default=False, help_text='Ask everyone for a phone number or email')
     booking_note = models.CharField(max_length=255, blank=True, default='')
     show_results = models.BooleanField(default=False)
+    reminders_on = models.BooleanField(default=True, help_text='Remind owners about vaccines, next visits and bookings')
+    reminders_sent_on = models.DateField(null=True, blank=True, editable=False)
     facebook_url = models.URLField(blank=True, default='https://web.facebook.com/pvpc.rajshahi')
+
+    @property
+    def doctor_photo_url(self):
+        return self.doctor_photo.url if self.doctor_photo else static('images/doctor.jpg')
 
     @classmethod
     def current(cls):

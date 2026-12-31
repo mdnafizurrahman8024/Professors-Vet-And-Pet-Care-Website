@@ -24,9 +24,13 @@
 - বুকিং গ্রহণ বা অন্য সময় দিলে মালিকের ইমেইলে যাবে।
 - "ইমেইল কোড দিয়ে লগ ইন" ও "পাসওয়ার্ড ভুলে গেছেন" কাজ করবে। কোড ৬ সংখ্যার, ১০ মিনিট চলে, ৫ বার ভুল হলে বাতিল।
 
+Render-এর ফ্রি প্ল্যানে Gmail দিয়ে ইমেইল যায় না (তারা ৫৮৭ পোর্ট বন্ধ রাখে)। Starter প্ল্যানে যায়।
+
 SMS-এ কোড পাঠাতে টাকা লাগে, তাই ইমেইল কোড রাখা হয়েছে। সাধারণ Gmail থেকে দিনে প্রায় ৫০০টি ইমেইল পাঠানো যায়।
 
 ## ২. Google সাইন-ইন
+
+ফোনের নোটিফিকেশনও চালু করতে চাইলে আগে `docs/HOSTING_AND_FIREBASE_BN.md` অনুযায়ী Firebase প্রজেক্ট বানান। তখন নিচের ১ নম্বর ধাপে নতুন প্রজেক্ট না বানিয়ে সেটিই বেছে নিন।
 
 1. https://console.cloud.google.com খুলে একটি প্রজেক্ট বানান।
 2. **Google Auth Platform** থেকে অ্যাপের নাম ও ইমেইল দিন, Audience **External** রাখুন, পরে **Publish** করুন।
@@ -40,7 +44,9 @@ SMS-এ কোড পাঠাতে টাকা লাগে, তাই ইম
 
 4. অ্যাপের জন্য **Create client > Android**
    - Package name: `com.professorsvetcare.professors_vet_pet_care`
-   - SHA-1: যে key দিয়ে অ্যাপ সই করা হয় তার SHA-1। Play Store-এ দেওয়ার পর Play Console-এর **App signing** পাতার SHA-1 দিয়ে আরেকটি Android client বানাতে হবে।
+   - SHA-1: যে key দিয়ে অ্যাপ সই করা হয় তার SHA-1। এই কম্পিউটারে বানানো অ্যাপের SHA-1 দেখতে:
+     `keytool -list -v -keystore "%USERPROFILE%\.android\debug.keystore" -alias androiddebugkey -storepass android`
+     Play Store-এ দেওয়ার পর Play Console-এর **App signing** পাতার SHA-1 দিয়ে আরেকটি Android client বানাতে হবে।
    - Android client-এর ID কোথাও লিখতে হয় না, শুধু বানানো থাকলেই হয়।
 5. সার্ভার আবার চালু করুন। বাটনটি নিজে থেকেই আসবে, অ্যাপ নতুন করে বানাতে হবে না।
 

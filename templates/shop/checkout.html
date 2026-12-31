@@ -127,7 +127,7 @@
                         {% for item in quote.lines %}
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex-1 min-w-0">
-                                <p class="font-semibold text-slate-800 dark:text-slate-200 truncate">{{ item.product.name }}</p>
+                                <p class="font-semibold text-slate-800 dark:text-slate-200 truncate">{{ item.product.tr.name }}</p>
                                 <p class="text-xs text-slate-400">Qty: {{ item.quantity }} × ৳{{ item.price|floatformat:0 }}</p>
                             </div>
                             <span class="font-mono font-semibold text-slate-900 dark:text-white">৳{{ item.total|floatformat:0 }}</span>

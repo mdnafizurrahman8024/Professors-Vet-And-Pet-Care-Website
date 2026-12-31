@@ -34,6 +34,6 @@
     {% t 'Types of surgery done' 'কী কী সার্জারি হয়েছে' as title %}{% include 'results/_ranking.html' with rows=data.surgeries %}
     {% t 'Services given' 'কী কী সেবা দেওয়া হয়েছে' as title %}{% include 'results/_ranking.html' with rows=data.services %}
     {% if data.diseases_by_pet %}<section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><h2 class="font-semibold text-slate-900 dark:text-white">{% t 'Diseases by kind of pet' 'কোন প্রাণীর কী রোগ' %}</h2>
-        <dl class="mt-4 divide-y divide-slate-100 dark:divide-slate-800 text-sm">{% for group in data.diseases_by_pet %}<div class="py-3 grid grid-cols-[6rem_1fr] gap-3"><dt class="font-medium">{{ group.label|label }}</dt><dd class="text-slate-600 dark:text-slate-300">{% for d in group.diseases %}{{ d.name }} {{ d.count }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endfor %}</dl></section>{% endif %}
+        <dl class="mt-4 divide-y divide-slate-100 dark:divide-slate-800 text-sm">{% for group in data.diseases_by_pet %}<div class="py-3 grid grid-cols-[6rem_1fr] gap-3"><dt class="font-medium">{{ group.label|label|say }}</dt><dd class="text-slate-600 dark:text-slate-300">{% for d in group.diseases %}{{ d.name|say }} {{ d.count }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endfor %}</dl></section>{% endif %}
 </div>
 {% endif %}

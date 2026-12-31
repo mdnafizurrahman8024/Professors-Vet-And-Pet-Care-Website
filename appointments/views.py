@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.admin_access import is_clinic_admin
 from accounts.models import Pet
+from core.bangla import say
 from core.models import ClinicInfo
 from core.templatetags.clinic import t
 from shop.models import PaymentMethod
@@ -33,6 +34,7 @@ def available_slots_api(request):
     if request.user.is_authenticated and request.GET.get('visit'):
         visit = Appointment.objects.filter(user=request.user, booking_id=request.GET['visit']).first()
     slots, message = services.slots_for(day, request.GET.get('service', ''), visit)
+    slots = [{**slot, 'display': say(slot['display'])} for slot in slots]
     return JsonResponse({'slots': slots, 'date': day.isoformat(), 'message': message})
 
 

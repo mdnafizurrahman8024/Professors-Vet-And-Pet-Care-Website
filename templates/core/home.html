@@ -15,9 +15,9 @@
             <div class="hidden lg:flex items-center gap-7 mt-10 text-brand-600/70 dark:text-brand-500/60" aria-hidden="true">{% paws 9 %}</div>
         </div>
         <div class="relative mt-8 lg:mt-0 lg:pt-10">
-            <img src="{% static 'images/doctor.jpg' %}" alt="{{ clinic.doctor_name }}" width="1000" height="1110" fetchpriority="high" class="w-full h-72 sm:h-96 lg:h-[480px] object-cover object-[50%_18%] rounded-t-3xl">
+            <img src="{{ clinic.doctor_photo_url }}" alt="{{ clinic.tr.doctor_name }}" width="1000" height="1110" fetchpriority="high" class="w-full h-72 sm:h-96 lg:h-[480px] object-cover object-[50%_18%] rounded-t-3xl">
             <div class="relative -mt-14 mx-4 sm:mx-8 mb-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-[0_8px_24px_rgba(15,23,42,0.12)]">
-                <div class="px-5 py-3.5"><p class="font-semibold text-slate-900 dark:text-white">{{ clinic.doctor_name|default:"Dr. Abdulla Al Mamun Bhuyan" }}</p><p class="text-sm text-slate-500 dark:text-slate-400">{{ clinic.doctor_degrees }}</p></div>
+                <div class="px-5 py-3.5"><p class="font-semibold text-slate-900 dark:text-white">{{ clinic.tr.doctor_name|default:"Dr. Abdulla Al Mamun Bhuyan" }}</p><p class="text-sm text-slate-500 dark:text-slate-400">{{ clinic.tr.doctor_degrees }}</p></div>
                 <div class="slip-tear"></div>
                 <div class="px-5 py-4"><p class="flex justify-between text-sm text-slate-500 dark:text-slate-400"><span>{% t 'Next free time' 'পরের খালি সময়' %}</span>
                         <span class="inline-flex items-center gap-2 font-medium {% if is_open_now %}text-brand-700 dark:text-brand-400{% endif %}"><span class="w-2 h-2 rounded-full {% if is_open_now %}bg-brand-600{% else %}bg-slate-400{% endif %}"></span>{% if is_open_now %}{% t 'Open now' 'এখন খোলা' %}{% else %}{% t 'Closed now' 'এখন বন্ধ' %}{% endif %}</span></p>
@@ -69,11 +69,11 @@
 
 <section data-rise id="doctor-profile" class="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
     <div class="grid md:grid-cols-[240px_1fr] rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-        <img src="{% static 'images/doctor.jpg' %}" alt="{{ clinic.doctor_name }}" class="w-full h-72 md:h-full object-cover object-top bg-slate-100 dark:bg-slate-800">
+        <img src="{{ clinic.doctor_photo_url }}" alt="{{ clinic.tr.doctor_name }}" class="w-full h-72 md:h-full object-cover object-top bg-slate-100 dark:bg-slate-800">
         <div class="p-6 lg:p-10">
-            <h2 class="text-2xl font-semibold text-slate-900 dark:text-white">{{ clinic.doctor_name|default:"Dr. Abdulla Al Mamun Bhuyan" }}</h2>
-            <p class="mt-1 text-brand-700 dark:text-brand-400 font-medium">{{ clinic.doctor_degrees }}</p>
-            <p class="mt-4 leading-7 text-slate-600 dark:text-slate-300 max-w-2xl">{{ clinic.doctor_designation }}<br>{{ clinic.doctor_institution }}</p>
+            <h2 class="text-2xl font-semibold text-slate-900 dark:text-white">{{ clinic.tr.doctor_name|default:"Dr. Abdulla Al Mamun Bhuyan" }}</h2>
+            <p class="mt-1 text-brand-700 dark:text-brand-400 font-medium">{{ clinic.tr.doctor_degrees }}</p>
+            <p class="mt-4 leading-7 text-slate-600 dark:text-slate-300 max-w-2xl">{{ clinic.tr.doctor_designation }}<br>{{ clinic.tr.doctor_institution }}</p>
             <div class="mt-6 flex flex-wrap gap-3">
                 {% if clinic.show_results %}<a href="{% url 'results' %}" class="h-11 px-5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-sm flex items-center hover:border-brand-700 transition-colors">{% t 'See the clinic\'s results' 'ক্লিনিকের ফলাফল দেখুন' %}</a>{% endif %}
                 <a href="{% url 'location' %}" class="h-11 px-5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-sm flex items-center gap-2 hover:border-brand-700 transition-colors">{% icon 'pin' 'w-[18px] h-[18px]' %}{% t 'Map and directions' 'ম্যাপ ও রাস্তা' %}</a>

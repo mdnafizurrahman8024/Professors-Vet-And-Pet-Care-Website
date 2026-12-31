@@ -4,6 +4,7 @@ from django.conf import settings
 from django.views.static import serve
 
 from accounts.admin_access import is_clinic_admin
+from appointments.prescription import prescription
 from results.views import results_page
 from shop.slips import payment_slip
 
@@ -26,6 +27,7 @@ urlpatterns = [
     path('messages/', include('inbox.urls')),
     path('results/', results_page, name='results'),
     path('slip/<str:token>/', payment_slip, name='payment_slip'),
+    path('prescription/<str:token>/', prescription, name='prescription'),
     path('manage/', include('manage_panel.urls')),
     path('api/v1/', include('api.urls')),
     

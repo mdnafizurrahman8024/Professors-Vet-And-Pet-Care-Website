@@ -1,4 +1,5 @@
 {% extends 'manage/base.html' %}
+{% load clinic %}
 {% block title %}Overview{% endblock %}
 {% block content %}
 <h1 class="text-xl font-semibold mb-6">{% now "l, j F" %}</h1>
@@ -47,6 +48,14 @@
             {% for p in low_stock %}
             <a href="/manage/products/{{ p.pk }}/" class="flex justify-between gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800"><span class="truncate">{{ p.name }}</span><span class="font-semibold whitespace-nowrap {% if not p.stock_quantity %}text-rose-700 dark:text-rose-300{% endif %}">{{ p.stock_quantity|default:"Out of stock" }}</span></a>
             {% empty %}<p class="px-4 py-6 text-slate-500">Everything is stocked</p>{% endfor %}
+        </div>
+        <h2 class="font-semibold mt-8 mb-1">Vaccines and next visits</h2>
+        <p class="mb-3 text-slate-500">Due in the next two weeks. Call the people who have no account.</p>
+        <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+            {% for d in due %}
+            <div class="px-4 py-3 flex justify-between gap-3"><div class="min-w-0"><p class="font-medium">{% if d.visit %}<a class="hover:underline" href="{% url 'manage_visit' d.visit %}">{{ d.pet_name }}</a>{% else %}{{ d.pet_name }}{% endif %}, {{ d.what|say }}</p><p class="text-slate-500">{{ d.name }}{% if d.phone %} <a class="underline" href="tel:{{ d.phone }}">{{ d.phone }}</a>{% endif %}</p></div>
+                <p class="text-right whitespace-nowrap">{{ d.day|date:"j M" }}{% if d.told %}<br><span class="text-slate-500">Reminded</span>{% endif %}</p></div>
+            {% empty %}<p class="px-4 py-6 text-slate-500">Nothing is due</p>{% endfor %}
         </div>
     </section>
 </div>

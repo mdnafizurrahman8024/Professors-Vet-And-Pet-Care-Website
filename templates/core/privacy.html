@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% load clinic %}
+{% block title %}{% t 'Privacy' 'গোপনীয়তা' %} | Professor's Vet & Pet Care{% endblock %}
+{% block content %}
+<article class="max-w-3xl mx-auto px-4 sm:px-6 py-8 lg:py-12 leading-7 text-slate-700 dark:text-slate-300 [&_h2]:mt-8 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-slate-900 dark:[&_h2]:text-white [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1">
+    <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'How we handle your information' 'আপনার তথ্য আমরা কীভাবে রাখি' %}</h1>
+    <p class="mt-3">{% t "This page is about the website and the app of Professor's Vet & Pet Care, Rajshahi. It was last changed in January 2027." "এই পাতা Professor's Vet & Pet Care, রাজশাহী-এর ওয়েবসাইট ও অ্যাপ নিয়ে। শেষ বদল জানুয়ারি ২০২৭।" %}</p>
+
+    <h2>{% t 'What we keep' 'যা রাখি' %}</h2>
+    <ul>
+        <li>{% t 'Your name, phone, email, address and photo, when you give them' 'আপনার নাম, ফোন, ইমেইল, ঠিকানা ও ছবি, যদি দেন' %}</li>
+        <li>{% t 'Your pets, their visits, vaccines, prescriptions and what the doctor found' 'আপনার প্রাণীর তথ্য, ভিজিট, টিকা, প্রেসক্রিপশন ও ডাক্তার যা পেয়েছেন' %}</li>
+        <li>{% t 'Your orders, the payment method and the transaction ID. We never see your PIN or card' 'আপনার অর্ডার, পেমেন্ট মাধ্যম ও ট্রানজেকশন আইডি। আপনার পিন বা কার্ড আমরা দেখি না' %}</li>
+        <li>{% t 'Messages, photos and reviews you send' 'আপনার পাঠানো মেসেজ, ছবি ও রিভিউ' %}</li>
+        <li>{% t 'A code of your phone for notifications, if you allow them' 'নোটিফিকেশন চালু করলে আপনার ফোনের একটি কোড' %}</li>
+    </ul>
+
+    <h2>{% t 'What we use it for' 'যে কাজে লাগে' %}</h2>
+    <p>{% t 'To treat your pet, to keep bookings and orders, to answer you and to remind you about vaccines and visits. We do not sell it and we show no advertising.' 'প্রাণীর চিকিৎসা, বুকিং ও অর্ডার রাখা, আপনাকে উত্তর দেওয়া এবং টিকা ও ভিজিট মনে করিয়ে দেওয়ার জন্য। আমরা তথ্য বিক্রি করি না, বিজ্ঞাপনও দেখাই না।' %}</p>
+
+    <h2>{% t 'Who can see it' 'কে দেখতে পারে' %}</h2>
+    <p>{% t 'Only you and the clinic. Reviews you publish and your name on them can be read by everyone. These services work for us in the background: Supabase keeps the database and photos, our hosting company runs the website, Google helps with sign-in, email and notifications, and Google Maps and YouTube show maps and videos.' 'শুধু আপনি ও ক্লিনিক। আপনি যে রিভিউ প্রকাশ করেন তা নামসহ সবাই পড়তে পারে। পেছনে এই সেবাগুলো কাজ করে: Supabase ডাটাবেস ও ছবি রাখে, হোস্টিং কোম্পানি ওয়েবসাইট চালায়, Google লগইন, ইমেইল ও নোটিফিকেশনে সাহায্য করে, আর Google Maps ও YouTube ম্যাপ ও ভিডিও দেখায়।' %}</p>
+
+    <h2 id="research">{% t 'Research' 'গবেষণা' %}</h2>
+    <p>{% t 'Treatment records can help other animals. They are used for research only if you agreed, and never with your name, phone, email or address. You can change your mind in your account at any time.' 'চিকিৎসার তথ্য অন্য প্রাণীর কাজে লাগতে পারে। আপনি রাজি হলে তবেই গবেষণায় ব্যবহার হয়, আর নাম, ফোন, ইমেইল বা ঠিকানা কখনো দেওয়া হয় না। অ্যাকাউন্ট থেকে যেকোনো সময় মত বদলাতে পারবেন।' %}</p>
+
+    <h2>{% t 'How long' 'কত দিন' %}</h2>
+    <p>{% t 'As long as you have an account. Bookings and orders made without an account stay with the clinic as its records, and you can ask us to remove your name from them.' 'যত দিন আপনার অ্যাকাউন্ট আছে। অ্যাকাউন্ট ছাড়া করা বুকিং ও অর্ডার ক্লিনিকের হিসাবে থাকে, চাইলে সেখান থেকে আপনার নাম মুছে দেব।' %}</p>
+
+    <h2 id="delete">{% t 'Delete your account' 'অ্যাকাউন্ট মুছে ফেলা' %}</h2>
+    <p>{% t 'In the app: Profile, Settings, Delete my account. On the website: My account, Password, Delete my account.' 'অ্যাপে: প্রোফাইল, সেটিংস, অ্যাকাউন্ট মুছুন। ওয়েবসাইটে: আমার অ্যাকাউন্ট, পাসওয়ার্ড, অ্যাকাউন্ট মুছুন।' %} {% t 'Your profile, pets, messages, reviews and files are deleted at once. Treatment and sales records stay in the books of the clinic without your name, phone, email or address.' 'আপনার প্রোফাইল, প্রাণী, মেসেজ, রিভিউ ও ফাইল সাথে সাথে মুছে যায়। চিকিৎসা ও বিক্রির হিসাব ক্লিনিকে থাকে, তবে আপনার নাম, ফোন, ইমেইল বা ঠিকানা ছাড়া।' %}</p>
+    <p class="mt-3">{% t 'If you cannot log in, write to us from the email of the account and we will delete it.' 'লগইন করতে না পারলে অ্যাকাউন্টের ইমেইল থেকে আমাদের লিখুন, আমরা মুছে দেব।' %}</p>
+
+    <h2>{% t 'Questions' 'প্রশ্ন থাকলে' %}</h2>
+    <p>{{ clinic.tr.clinic_physical_address }}<br><a class="underline" href="tel:{{ clinic.cell_number }}">{{ clinic.cell_number }}</a>{% if clinic.email %}<br><a class="underline" href="mailto:{{ clinic.email }}">{{ clinic.email }}</a>{% endif %}</p>
+    {% if user.is_authenticated %}<a href="/accounts/dashboard/?tab=security" class="mt-6 inline-flex h-11 px-5 items-center rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">{% t 'Open my account' 'আমার অ্যাকাউন্ট খুলুন' %}</a>{% endif %}
+</article>
+{% endblock %}

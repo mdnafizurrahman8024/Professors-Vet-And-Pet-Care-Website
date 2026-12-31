@@ -7,6 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
+from core.bangla import DAYS, MONTHS, clock, digits
 from core.models import ClinicInfo
 from inbox.services import tell_clinic, tell_customer
 
@@ -86,11 +87,8 @@ def when(day, at):
     return f'{day:%A}, {day.day} {day:%B} at {at:%I:%M %p}'
 
 
-_DAYS_BN = ['সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার', 'রবিবার']
-
-
 def when_bn(day, at):
-    return f'{_DAYS_BN[day.weekday()]}, {day:%d/%m/%Y}, {at:%I:%M %p}'
+    return f'{DAYS[day.weekday()]}, {digits(day.day)} {MONTHS[day.month - 1]}, {clock(at.hour, at.minute)}'
 
 
 def _name(visit):
@@ -343,6 +341,8 @@ def staff_save(data, staff, visit=None):
     for key, choices in _STAFF_CHOICES.items():
         if key in data:
             setattr(visit, key, data[key] if data[key] in dict(choices) else '')
+    if 'research_ok' in data:
+        visit.research_ok = str(data['research_ok']).lower() in ('1', 'true', 'on')
     if 'weight_kg' in data:
         visit.weight_kg = _measured(data, 'weight_kg', Decimal('0.01'), 2000)
     if 'temperature_c' in data:

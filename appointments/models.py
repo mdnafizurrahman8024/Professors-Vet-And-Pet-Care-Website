@@ -1,14 +1,17 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.conf import settings
+from core.bilingual import Bilingual
 import uuid
 import datetime
 
 KIND_CHOICES = [('VISIT', 'Visit (সাধারণ ভিজিট)'), ('SURGERY', 'Surgery (সার্জারি)')]
 
 
-class Service(models.Model):
+class Service(Bilingual):
     """Something people can book. Surgery has its own hours and takes much longer than a visit."""
+    BANGLA = ('note',)  # the name has its own column
+
     name = models.CharField(max_length=100, unique=True)
     name_bn = models.CharField(max_length=100, blank=True)
     kind = models.CharField(max_length=10, choices=KIND_CHOICES, default='VISIT')
@@ -59,8 +62,10 @@ class DoctorSchedule(models.Model):
         return f"{day_name} ({self.start_time.strftime('%I:%M %p')} - {self.end_time.strftime('%I:%M %p')}) - [{status}]"
 
 
-class ClosedDate(models.Model):
+class ClosedDate(Bilingual):
     """A day the chamber is closed, on top of the weekly schedule."""
+    BANGLA = ('reason',)
+
     date = models.DateField(unique=True)
     reason = models.CharField(max_length=150, blank=True)
 
@@ -158,6 +163,10 @@ class Appointment(models.Model):
     tests = models.TextField(blank=True, default='', help_text='Lab tests and what they showed')
     outcome = models.CharField(max_length=20, choices=OUTCOME_CHOICES, blank=True, default='')
     follow_up_date = models.DateField(null=True, blank=True)
+    research_ok = models.BooleanField(default=False, help_text='The owner agreed that this record may be used for research, without names')
+    # The day a reminder was sent for, so nobody is reminded twice and a new date is reminded again.
+    reminded_visit = models.DateField(null=True, blank=True, editable=False)
+    reminded_follow_up = models.DateField(null=True, blank=True, editable=False)
     source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default='WEB', editable=False)
     
     created_at = models.DateTimeField(auto_now_add=True)
@@ -201,3 +210,25 @@ class Appointment(models.Model):
 
     def __str__(self):
         return f"[{self.booking_id}] {self.pet_name} ({self.owner_name}) - {self.appointment_date} {self.appointment_time.strftime('%I:%M %p')}"
+
+
+class Vaccine(models.Model):
+    """One vaccine a pet got, and when the next dose is due. Staff add it, or the owner writes down an old one."""
+    COMMON = ['Rabies', 'DHPPi', 'Leptospirosis', 'Kennel cough', 'Cat flu (FVRCP)', 'Feline leukaemia', 'Deworming', 'Tick and flea']
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, related_name='vaccines')
+    pet = models.ForeignKey('accounts.Pet', on_delete=models.CASCADE, null=True, blank=True, related_name='vaccines')
+    visit = models.ForeignKey(Appointment, on_delete=models.CASCADE, null=True, blank=True, related_name='vaccines')
+    pet_name = models.CharField(max_length=100)
+    name = models.CharField(max_length=100)
+    given_on = models.DateField(null=True, blank=True)
+    next_due = models.DateField(null=True, blank=True, db_index=True)
+    by_clinic = models.BooleanField(default=False)
+    reminded_for = models.DateField(null=True, blank=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-given_on', '-id']
+
+    def __str__(self):
+        return f'{self.pet_name}: {self.name}'

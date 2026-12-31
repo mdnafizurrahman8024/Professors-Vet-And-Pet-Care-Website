@@ -23,7 +23,7 @@
     sale.addEventListener('input', () => {
         let sum = 0;
         sale.querySelectorAll('[data-price]').forEach((el) => { sum += Number(el.dataset.price) * Number(el.value || 0); });
-        document.getElementById('total').textContent = `৳${Math.max(0, sum - Number(sale.elements.discount.value || 0)).toLocaleString('en-US')}`;
+        document.getElementById('total').textContent = `৳${Math.max(0, sum - Number(sale.elements.discount.value || 0)).toLocaleString('en-US').replace(/[0-9]/g, (d) => document.documentElement.lang === 'bn' ? '০১২৩৪৫৬৭৮৯'[d] : d)}`;
     });
     document.getElementById('find').addEventListener('input', (event) => {
         const words = event.target.value.toLowerCase();

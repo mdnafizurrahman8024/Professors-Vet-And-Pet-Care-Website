@@ -2,6 +2,8 @@ import datetime
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
+from django.apps import apps
+from core.content_bn import MODELS, fill_bangla
 from core.models import ClinicInfo, NoticeOffer
 from appointments.models import DoctorSchedule, Appointment
 from gallery.models import SurgeryCategory, SurgeryCase
@@ -310,6 +312,7 @@ class Command(BaseCommand):
             Product.objects.get_or_create(slug=p['slug'], defaults=p)
         self.stdout.write(self.style.SUCCESS("E-Commerce product catalog seeded with stock counts and prices."))
 
+        fill_bangla(apps.get_model, {(app, name): apps.get_model(app, name).BANGLA for app, name in MODELS})
         if not options['demo']:
             self.stdout.write(self.style.SUCCESS("Database seeding completed successfully!"))
             return

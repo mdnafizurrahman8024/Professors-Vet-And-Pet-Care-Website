@@ -3,6 +3,7 @@ from django.db import transaction
 
 from appointments.models import ClosedDate, DoctorSchedule, Service
 from community.models import Review
+from core.bilingual import Bilingual, keep_bangla
 from core.models import ClinicInfo, NoticeOffer
 from gallery.models import SurgeryCase, SurgeryCategory
 from news.models import NewsPost
@@ -15,10 +16,20 @@ CHECK = 'w-5 h-5 rounded border-slate-300 text-brand-600 focus:ring-brand-600'
 
 
 class PanelForm(forms.ModelForm):
-    """Gives every field the panel's look, and proper date and time pickers."""
+    """Gives every field the panel's look, proper date and time pickers, and a Bangla box under each text that has one."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self._bangla = [name for name in self.fields if issubclass(self._meta.model, Bilingual) and name in self._meta.model.BANGLA]
+        for name in self._bangla:
+            english = self.fields[name]
+            long = isinstance(english.widget, forms.Textarea)
+            self.fields[f'bn_{name}'] = forms.CharField(
+                label=f'{english.label} (in Bangla)', required=False, initial=self.instance.bangla.get(name, ''),
+                max_length=self._meta.model._meta.get_field(name).max_length,
+                widget=(forms.Textarea if long else forms.TextInput)(attrs={'placeholder': 'Leave empty to show the English text', 'lang': 'bn'}))
+        self.order_fields([box for name in self.fields if not name.startswith('bn_')
+                           for box in ((name, f'bn_{name}') if name in self._bangla else (name,))])
         for field in self.fields.values():
             if isinstance(field, forms.DateTimeField):
                 field.widget = forms.DateTimeInput(attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M')
@@ -32,6 +43,12 @@ class PanelForm(forms.ModelForm):
             widget.attrs['class'] = CHECK if isinstance(widget, forms.CheckboxInput) else INPUT
             if isinstance(widget, forms.Textarea):
                 widget.attrs['rows'] = 4
+
+    def _post_clean(self):
+        super()._post_clean()
+        if self._bangla:
+            self.instance.bangla = keep_bangla(
+                self.instance, {name: self.cleaned_data.get(f'bn_{name}') for name in self._bangla}, self.instance.bangla)
 
 
 class ProductForm(PanelForm):
@@ -138,12 +155,13 @@ class BookingForm(PanelForm):
     class Meta:
         model = ClinicInfo
         fields = ['booking_open', 'surgery_booking_open', 'contact_required', 'booking_days_ahead',
-                  'consultation_fee', 'booking_note', 'show_results']
+                  'consultation_fee', 'booking_note', 'reminders_on', 'show_results']
         labels = {'booking_open': 'People can book visits', 'surgery_booking_open': 'People can book surgeries',
                   'contact_required': 'A phone number or email is required', 'booking_days_ahead': 'How many days ahead people can book',
                   'consultation_fee': 'Normal visit fee (৳)', 'booking_note': 'Message on the booking page',
-                  'show_results': 'Show the monthly results to everyone'}
-        help_texts = {'contact_required': ''}
+                  'show_results': 'Show the monthly results to everyone',
+                  'reminders_on': 'Remind owners about bookings, vaccines and next visits'}
+        help_texts = {'contact_required': '', 'reminders_on': ''}
 
 
 class PaymentMethodForm(PanelForm):
@@ -177,8 +195,9 @@ class ClosedDateForm(PanelForm):
 class ClinicForm(PanelForm):
     class Meta:
         model = ClinicInfo
-        fields = ['clinic_name', 'tagline', 'doctor_name', 'doctor_degrees', 'doctor_designation',
+        fields = ['doctor_photo', 'clinic_name', 'tagline', 'doctor_name', 'doctor_degrees', 'doctor_designation',
                   'doctor_institution', 'cell_number', 'emergency_contact', 'email', 'clinic_physical_address',
                   'chamber_address', 'operating_hours', 'delivery_fee', 'consultation_fee',
                   'facebook_url']
-        labels = {'facebook_url': 'Facebook page link'}
+        labels = {'facebook_url': 'Facebook page link', 'doctor_photo': "Doctor's photo"}
+        help_texts = {'doctor_photo': 'Shown on the first page of the website and the app'}

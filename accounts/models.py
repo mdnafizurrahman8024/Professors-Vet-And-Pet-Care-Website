@@ -43,6 +43,8 @@ class CustomUser(AbstractUser):
     city = models.CharField(max_length=100, default='Rajshahi')
     avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
     is_verified = models.BooleanField(default=False)
+    research_ok = models.BooleanField(default=False, help_text='The owner lets the clinic use treatment data without names for research')
+    reminders_on = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

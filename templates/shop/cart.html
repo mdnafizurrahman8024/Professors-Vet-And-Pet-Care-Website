@@ -2,7 +2,7 @@
 {% load i18n %}
 {% load static clinic %}
 
-{% block title %}Shopping Cart | Professor's Vet & Pet Care{% endblock %}
+{% block title %}{% t 'Your cart' 'আপনার কার্ট' %} | Professor's Vet & Pet Care{% endblock %}
 
 {% block content %}
 <div class="py-12 bg-slate-50 dark:bg-slate-950 min-h-screen">
@@ -43,7 +43,7 @@
                         <div class="flex items-center gap-4 flex-1">
                             <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 p-2 flex items-center justify-center flex-shrink-0 border border-slate-200 dark:border-slate-700">
                                 {% if item.product.image %}
-                                    <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="max-h-full max-w-full object-contain">
+                                    <img src="{{ item.product.image.url }}" alt="{{ item.product.tr.name }}" class="max-h-full max-w-full object-contain">
                                 {% else %}
                                     <i class="fa-solid fa-box text-slate-400 text-xl"></i>
                                 {% endif %}
@@ -51,11 +51,11 @@
                             <div>
                                 <h3 class="font-semibold text-sm text-slate-900 dark:text-white leading-snug">
                                     <a href="{% url 'product_detail' item.product.slug %}" class="hover:text-brand-600">
-                                        {{ item.product.name }}
+                                        {{ item.product.tr.name }}
                                     </a>
                                 </h3>
                                 <p class="text-sm text-slate-400 font-mono mt-0.5">SKU: {{ item.product.sku }}</p>
-                                <p class="text-sm font-semibold text-brand-600 dark:text-brand-400 mt-1">৳{{ item.price|floatformat:0 }} each</p>
+                                <p class="text-sm font-semibold text-brand-600 dark:text-brand-400 mt-1">৳{{ item.price|floatformat:0 }} {% t 'each' 'প্রতিটি' %}</p>
                             </div>
                         </div>
 
@@ -89,7 +89,7 @@
                             <button type="button" 
                                     onclick="updateCartItem({{ item.product.id }}, 'remove')" 
                                     class="text-slate-400 hover:text-rose-500 transition-colors p-1" 
-                                    title="Remove item">
+                                    title="{% t 'Remove' 'বাদ দিন' %}">
                                 <i class="fa-regular fa-trash-can text-sm"></i>
                             </button>
                         </div>
@@ -121,8 +121,8 @@
                         <span>{% t 'Delivery in Rajshahi' 'রাজশাহীতে ডেলিভারি' %}</span>
                         <span class="font-semibold text-slate-900 dark:text-white font-mono" id="summary-delivery">৳{{ quote.delivery_fee|floatformat:0 }}</span>
                     </div>
-                    {% if quote.discount %}<div class="flex justify-between text-emerald-700 dark:text-emerald-400"><span>Coupon {{ quote.coupon_code }}:</span><span class="font-semibold font-mono">-৳{{ quote.discount|floatformat:0 }}</span></div>{% endif %}
-                    <form method="post" class="flex gap-2 pt-1">{% csrf_token %}<input name="coupon" value="{{ quote.coupon_code }}" placeholder="{% t 'Coupon code' 'কুপন কোড' %}" aria-label="Coupon code" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"><button class="px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">{% t 'Apply' 'প্রয়োগ' %}</button></form>
+                    {% if quote.discount %}<div class="flex justify-between text-emerald-700 dark:text-emerald-400"><span>{% t 'Coupon' 'কুপন' %} {{ quote.coupon_code }}</span><span class="font-semibold font-mono">-৳{{ quote.discount|floatformat:0 }}</span></div>{% endif %}
+                    <form method="post" class="flex gap-2 pt-1">{% csrf_token %}<input name="coupon" value="{{ quote.coupon_code }}" placeholder="{% t 'Coupon code' 'কুপন কোড' %}" aria-label="{% t 'Coupon code' 'কুপন কোড' %}" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"><button class="px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">{% t 'Apply' 'প্রয়োগ' %}</button></form>
                     <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-between text-sm">
                         <span class="font-semibold text-slate-900 dark:text-white">{% t 'Total' 'মোট' %}</span>
                         <span class="font-semibold text-brand-600 dark:text-brand-400 font-mono text-base" id="summary-total">৳{{ quote.total|floatformat:0 }}</span>
@@ -191,7 +191,7 @@
                 
                 // Update Badge Count
                 const badge = document.getElementById('cart-badge-count');
-                if (badge) badge.innerText = data.cart_count;
+                if (badge) badge.innerText = num(data.cart_count);
 
                 // Update Row or Remove if 0
                 if (action === 'remove') {
@@ -200,19 +200,19 @@
                 }
 
                 // Update subtotal & total
-                document.getElementById('summary-subtotal').innerText = `৳${Math.round(data.cart_subtotal)}`;
-                document.getElementById('summary-delivery').innerText = `৳${Math.round(data.delivery_fee)}`;
-                document.getElementById('summary-total').innerText = `৳${Math.round(data.total)}`;
+                document.getElementById('summary-subtotal').innerText = `৳${num(data.cart_subtotal)}`;
+                document.getElementById('summary-delivery').innerText = `৳${num(data.delivery_fee)}`;
+                document.getElementById('summary-total').innerText = `৳${num(data.total)}`;
 
                 showToastNotification('{% t 'Cart updated' 'কার্ট আপডেট হয়েছে' %}');
                 location.reload();
             } else {
-                showToastNotification(data.message || 'Error updating cart', 'error');
+                showToastNotification(data.message, 'error');
             }
         })
         .catch(err => {
             console.error(err);
-            showToastNotification('Error connecting to server', 'error');
+            showToastNotification(BN ? 'সংযোগ হয়নি, আবার চেষ্টা করুন' : 'No connection, please try again', 'error');
         });
     }
 </script>

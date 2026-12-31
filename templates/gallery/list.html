@@ -8,7 +8,7 @@
     <div class="mt-6 flex flex-col md:flex-row md:items-center gap-4">
         <div class="flex-1 flex gap-2 overflow-x-auto text-sm whitespace-nowrap pb-1">
             <a href="{% url 'gallery_list' %}" class="px-4 py-2 rounded-lg border {% if not selected_category %}bg-brand-700 border-brand-700 text-white font-semibold{% else %}border-slate-300 dark:border-slate-700{% endif %}">{% t 'All' 'সব' %}</a>
-            {% for cat in categories %}<a href="{% url 'gallery_list' %}?category={{ cat.slug }}" class="px-4 py-2 rounded-lg border {% if selected_category == cat.slug %}bg-brand-700 border-brand-700 text-white font-semibold{% else %}border-slate-300 dark:border-slate-700{% endif %}">{{ cat.name }}</a>{% endfor %}
+            {% for cat in categories %}<a href="{% url 'gallery_list' %}?category={{ cat.slug }}" class="px-4 py-2 rounded-lg border {% if selected_category == cat.slug %}bg-brand-700 border-brand-700 text-white font-semibold{% else %}border-slate-300 dark:border-slate-700{% endif %}">{{ cat.tr.name }}</a>{% endfor %}
         </div>
         <form class="md:w-64">{% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}<input type="search" name="q" value="{{ search_query|default:'' }}" aria-label="{% t 'Search' 'খুঁজুন' %}" placeholder="{% t 'Search' 'খুঁজুন' %}" class="w-full px-4 h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"></form>
     </div>

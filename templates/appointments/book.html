@@ -8,8 +8,8 @@
         <a href="{% url 'book_appointment' %}?kind=surgery" class="h-11 rounded-lg flex items-center justify-center {% if kind == 'SURGERY' %}bg-white dark:bg-slate-950 shadow-sm font-semibold{% else %}text-slate-600 dark:text-slate-300{% endif %}">{% t 'Surgery' 'সার্জারি' %}</a>
     </div>{% endif %}
     <h1 class="mt-6 text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% if kind == 'SURGERY' %}{% t 'Book a surgery' 'সার্জারি বুক করুন' %}{% else %}{% t 'Book a visit' 'ভিজিট বুক করুন' %}{% endif %}</h1>
-    <p class="mt-2 text-slate-600 dark:text-slate-300 leading-7">{% if kind == 'SURGERY' %}{% t 'Surgery takes longer, so it has its own days and hours. The clinic calls or confirms before the day.' 'সার্জারিতে সময় বেশি লাগে, তাই এর আলাদা দিন ও সময় আছে। ক্লিনিক আগেই নিশ্চিত করবে।' %}{% else %}{{ clinic.operating_hours }}{% endif %}</p>
-    {% if clinic.booking_note %}<p class="mt-4 px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{{ clinic.booking_note }}</p>{% endif %}
+    <p class="mt-2 text-slate-600 dark:text-slate-300 leading-7">{% if kind == 'SURGERY' %}{% t 'Surgery takes longer, so it has its own days and hours. The clinic calls or confirms before the day.' 'সার্জারিতে সময় বেশি লাগে, তাই এর আলাদা দিন ও সময় আছে। ক্লিনিক আগেই নিশ্চিত করবে।' %}{% else %}{{ clinic.tr.operating_hours }}{% endif %}</p>
+    {% if clinic.tr.booking_note %}<p class="mt-4 px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{{ clinic.tr.booking_note }}</p>{% endif %}
 
     {% if not services %}<p class="mt-8 p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">{% t 'Online booking is paused right now. Please call' 'অনলাইন বুকিং এখন বন্ধ আছে। কল করুন' %} <a class="font-semibold underline" href="tel:{{ clinic.cell_number }}">{{ clinic.cell_number }}</a></p>
     {% else %}
@@ -19,7 +19,7 @@
             <div class="mt-4 grid sm:grid-cols-2 gap-2">{% for s in services %}
                 <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 cursor-pointer has-[:checked]:border-brand-700 has-[:checked]:bg-brand-50 dark:has-[:checked]:bg-brand-950">
                     <input type="radio" name="service_type" value="{{ s.name }}" required {% if chosen.pk == s.pk or not chosen and forloop.first %}checked{% endif %} class="mt-0.5 accent-emerald-700">
-                    <span class="flex-1"><span class="font-medium">{{ s.label|label }}</span>{% if s.minutes or s.fee is not None %}<span class="block mt-0.5 text-slate-500 dark:text-slate-400">{% if s.minutes %}{% t 'About' 'প্রায়' %} {{ s.minutes }} {% t 'minutes' 'মিনিট' %}{% endif %}{% if s.minutes and s.fee is not None %}, {% endif %}{% if s.fee is not None %}{{ s.fee|taka }}{% endif %}</span>{% endif %}{% if s.note %}<span class="block mt-1 text-slate-600 dark:text-slate-300">{{ s.note }}</span>{% endif %}</span></label>{% endfor %}</div>
+                    <span class="flex-1"><span class="font-medium">{{ s.label|label }}</span>{% if s.minutes or s.fee is not None %}<span class="block mt-0.5 text-slate-500 dark:text-slate-400">{% if s.minutes %}{% t 'About' 'প্রায়' %} {{ s.minutes }} {% t 'minutes' 'মিনিট' %}{% endif %}{% if s.minutes and s.fee is not None %}, {% endif %}{% if s.fee is not None %}{{ s.fee|taka }}{% endif %}</span>{% endif %}{% if s.tr.note %}<span class="block mt-1 text-slate-600 dark:text-slate-300">{{ s.tr.note }}</span>{% endif %}</span></label>{% endfor %}</div>
         </fieldset>
 
         <section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
@@ -106,8 +106,8 @@
         const fee = FEES[service()];
         document.getElementById('fee').classList.toggle('hidden', !fee);
         document.getElementById('no-fee').classList.toggle('hidden', !!fee);
-        document.getElementById('fee-amount').textContent = `৳${fee.toLocaleString('en-US')}`;
-        booking.querySelectorAll('[data-amount]').forEach((el) => { el.textContent = `৳${fee.toLocaleString('en-US')}`; });
+        document.getElementById('fee-amount').textContent = `৳${num(fee)}`;
+        booking.querySelectorAll('[data-amount]').forEach((el) => { el.textContent = `৳${num(fee)}`; });
         booking.querySelector('[name=transaction_id]').disabled = !fee;
     }
     day.addEventListener('change', loadSlots);

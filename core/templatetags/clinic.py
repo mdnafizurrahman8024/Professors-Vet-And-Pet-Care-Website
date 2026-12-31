@@ -4,7 +4,8 @@ import re
 from django import template
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
-from django.utils.translation import get_language
+
+from core import bangla as bn
 
 register = template.Library()
 _PAIR = re.compile(r'^(.*?)\s*\(([^()]*[\u0980-\u09FF][^()]*)\)\s*$')
@@ -43,7 +44,7 @@ _ICONS = {
 
 
 def bangla():
-    return (get_language() or '').startswith('bn')
+    return bn.is_bangla()
 
 
 @register.simple_tag
@@ -56,6 +57,17 @@ def label(text):
     """'Dog (কুকুর)' becomes 'Dog' or 'কুকুর', whichever language the page is in."""
     match = _PAIR.match(str(text or ''))
     return match[2 if bangla() else 1] if match else text
+
+
+@register.filter
+def say(text):
+    return bn.say(text or '')
+
+
+@register.filter
+def service(name):
+    """The Bangla name of a service or a product that was saved under its English name."""
+    return bn.name(name)
 
 
 @register.simple_tag

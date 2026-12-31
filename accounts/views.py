@@ -13,8 +13,11 @@ from .forms import UserRegistrationForm, UserLoginForm, UserProfileForm, PetForm
 from .backends import EmailOrPhoneBackend
 from .codes import check_code, email_proven, find_user, new_password, send_code
 from .google import google_user
+from .privacy import delete_account
 from core.templatetags.clinic import t
-from appointments.models import Appointment
+from appointments.models import Appointment, Vaccine
+from appointments.reminders import add_vaccine
+from appointments.services import BookingError
 from shop.models import Order, OrderItem
 from shop.pricing import PricingError
 from shop.services import check_upload
@@ -129,7 +132,7 @@ def dashboard_view(request):
     active_tab = request.GET.get('tab', 'profile')
 
     # Fetch user data
-    pets = Pet.objects.filter(owner=user).order_by('-created_at')
+    pets = Pet.objects.filter(owner=user).prefetch_related('vaccines').order_by('-created_at')
     appointments = Appointment.objects.filter(user=user).order_by('-appointment_date', '-appointment_time')
     orders = Order.objects.filter(user=user).prefetch_related('items').order_by('-created_at')
     if request.method == 'POST' and 'change_photo' in request.POST:
@@ -178,7 +181,7 @@ def dashboard_view(request):
         'pets': pets,
         'appointments': appointments,
         'orders': orders,
-        'active_tab': active_tab,
+        'active_tab': active_tab, 'common_vaccines': Vaccine.COMMON,
         'history': customer_history(user), 'verifying': 'verify' in request.GET,
     })
 
@@ -191,9 +194,9 @@ def add_pet_view(request):
             pet = form.save(commit=False)
             pet.owner = request.user
             pet.save()
-            messages.success(request, f"Pet '{pet.name}' added to your profile!")
+            messages.success(request, t(f'{pet.name} is added.', f'{pet.name}-কে যোগ করা হয়েছে।'))
         else:
-            messages.error(request, "Please check the pet details submitted.")
+            messages.error(request, t('Please check the details of your pet.', 'প্রাণীর তথ্যগুলো আবার দেখে নিন।'))
     return redirect('/accounts/dashboard/?tab=pets')
 
 
@@ -202,8 +205,51 @@ def delete_pet_view(request, pet_id):
     pet = get_object_or_404(Pet, id=pet_id, owner=request.user)
     pet_name = pet.name
     pet.delete()
-    messages.info(request, f"Pet profile for '{pet_name}' has been removed.")
+    messages.info(request, t(f'{pet_name} is removed.', f'{pet_name}-এর তথ্য মুছে গেছে।'))
     return redirect('/accounts/dashboard/?tab=pets')
+
+
+@login_required
+@require_POST
+def add_vaccine_view(request):
+    pet = get_object_or_404(Pet, pk=request.POST.get('pet') or 0, owner=request.user)
+    try:
+        add_vaccine(request.POST, user=request.user, pet=pet)
+        messages.success(request, t('Saved. We will remind you before the next date.', 'সেভ হয়েছে। পরের তারিখের আগে মনে করিয়ে দেব।'))
+    except BookingError as error:
+        messages.error(request, str(error))
+    return redirect('/accounts/dashboard/?tab=pets')
+
+
+@login_required
+@require_POST
+def delete_vaccine_view(request, pk):
+    get_object_or_404(Vaccine, pk=pk, user=request.user, by_clinic=False).delete()
+    return redirect('/accounts/dashboard/?tab=pets')
+
+
+@login_required
+@require_POST
+def choices_view(request):
+    """Reminders, and consent for research. Both can be changed at any time."""
+    request.user.reminders_on = 'reminders_on' in request.POST
+    request.user.research_ok = 'research_ok' in request.POST
+    request.user.save(update_fields=['reminders_on', 'research_ok', 'updated_at'])
+    messages.success(request, t('Saved.', 'সেভ হয়েছে।'))
+    return redirect('/accounts/dashboard/?tab=security')
+
+
+@login_required
+@require_POST
+def delete_account_view(request):
+    try:
+        delete_account(request.user, request.POST.get('proof'))
+    except PricingError as error:
+        messages.error(request, str(error))
+        return redirect('/accounts/dashboard/?tab=security')
+    logout(request)
+    messages.info(request, t('Your account is deleted.', 'আপনার অ্যাকাউন্ট মুছে গেছে।'))
+    return redirect('home')
 
 
 def password_problem(password, user):

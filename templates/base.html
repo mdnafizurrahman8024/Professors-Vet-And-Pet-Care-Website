@@ -156,7 +156,7 @@
     <div class="bg-brand-900 text-white text-sm py-2 px-4">
         <div class="max-w-7xl mx-auto marquee-container">
             <div class="marquee-content gap-12 pr-12">
-                {% for notice in marquee_notices %}<span>{{ notice.content }}{% if notice.discount_code %} <strong class="font-semibold">Code {{ notice.discount_code }}</strong>{% endif %}</span>{% endfor %}
+                {% for notice in marquee_notices %}<span>{{ notice.tr.content }}{% if notice.discount_code %} <strong class="font-semibold">{% t 'Code' 'কোড' %} {{ notice.discount_code }}</strong>{% endif %}</span>{% endfor %}
             </div>
         </div>
     </div>
@@ -251,15 +251,15 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             <div>
                 <p class="font-semibold text-slate-900 dark:text-white">Professor's Vet &amp; Pet Care</p>
-                <p class="mt-2 leading-6">{% t 'Run by' 'তত্ত্বাবধানে' %} {{ clinic.doctor_name|default:"Dr. Abdulla Al Mamun Bhuyan" }}, {% t 'Department of Veterinary and Animal Sciences, University of Rajshahi' 'ভেটেরিনারি অ্যান্ড অ্যানিমেল সায়েন্সেস বিভাগ, রাজশাহী বিশ্ববিদ্যালয়' %}</p>
+                <p class="mt-2 leading-6">{% t 'Run by' 'তত্ত্বাবধানে' %} {{ clinic.tr.doctor_name|default:"" }}, {% t 'Department of Veterinary and Animal Sciences, University of Rajshahi' 'ভেটেরিনারি অ্যান্ড অ্যানিমেল সায়েন্সেস বিভাগ, রাজশাহী বিশ্ববিদ্যালয়' %}</p>
             </div>
             <div>
                 <p class="font-semibold text-slate-900 dark:text-white">{% t 'Chamber hours' 'চেম্বারের সময়' %}</p>
-                <p class="mt-2 leading-6">{{ clinic.operating_hours }}</p>
+                <p class="mt-2 leading-6">{{ clinic.tr.operating_hours }}</p>
             </div>
             <div>
                 <p class="font-semibold text-slate-900 dark:text-white">{% t 'Reach us' 'যোগাযোগ' %}</p>
-                <p class="mt-2 leading-6">{{ clinic.clinic_physical_address }}<br><a href="tel:{{ clinic.cell_number }}" class="font-semibold text-slate-900 dark:text-white">{{ clinic.cell_number }}</a>{% if clinic.email %}<br><a href="mailto:{{ clinic.email }}" class="hover:underline">{{ clinic.email }}</a>{% endif %}</p>
+                <p class="mt-2 leading-6">{{ clinic.tr.clinic_physical_address }}<br><a href="tel:{{ clinic.cell_number }}" class="font-semibold text-slate-900 dark:text-white">{{ clinic.cell_number }}</a>{% if clinic.email %}<br><a href="mailto:{{ clinic.email }}" class="hover:underline">{{ clinic.email }}</a>{% endif %}</p>
                 {% if clinic.facebook_url %}<a href="{{ clinic.facebook_url }}" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-[#1877f2] hover:bg-[#1465d1] text-white font-semibold transition-colors">{% icon 'facebook' 'w-[18px] h-[18px]' %}{% t 'Facebook page' 'ফেসবুক পেজ' %}</a>{% endif %}
             </div>
         </div>
@@ -267,6 +267,7 @@
             <p class="w-full sm:w-auto sm:mr-auto">© {% now "Y" %} Professor's Vet &amp; Pet Care. {% t 'All rights reserved.' 'সর্বস্বত্ব সংরক্ষিত।' %}</p>
             <a href="{% url 'gallery_list' %}" class="hover:underline">{% t 'Gallery' 'গ্যালারি' %}</a>
             <a href="{% url 'location' %}" class="hover:underline">{% t 'Map' 'ম্যাপ' %}</a>
+            <a href="{% url 'privacy' %}" class="hover:underline">{% t 'Privacy' 'গোপনীয়তা' %}</a>
             <a href="{% url 'manage_home' %}" class="hover:underline">{% t 'Clinic login' 'ক্লিনিক লগইন' %}</a>
         </div>
     </footer>
@@ -319,9 +320,9 @@
             try {
                 const {unread} = await (await fetch('{% url 'inbox_count' %}')).json();
                 document.querySelectorAll('[data-unread]').forEach((badge) => {
-                    if (Number(badge.textContent) === unread) return;
+                    if (badge.textContent === num(unread)) return;
                     badge.classList.toggle('hidden', !unread);
-                    badge.textContent = unread;
+                    badge.textContent = num(unread);
                     badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump');
                 });
             } catch (error) { /* offline: try again next time */ }

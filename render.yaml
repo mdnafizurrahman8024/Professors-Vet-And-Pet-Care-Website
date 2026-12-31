@@ -2,6 +2,9 @@ services:
   - type: web
     name: professors-vet-care
     runtime: python
+    # Near Bangladesh and the Supabase database. The free plan sleeps and cannot send Gmail.
+    region: singapore
+    plan: starter
     buildCommand: "./build.sh"
     startCommand: "gunicorn vetcare.wsgi:application"
     envVars:
@@ -11,6 +14,9 @@ services:
         value: "*"
       - key: SECRET_KEY
         generateValue: true
+      # https:// address of the site, and of its own domain after a comma
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
       - key: PYTHON_VERSION
         value: 3.12.0
       # Fill these in on the Render dashboard. See docs/SUPABASE_SETUP_BN.md
@@ -27,6 +33,10 @@ services:
       - key: ADMIN_EMAILS
         value: professorsvetandpetcare@gmail.com
       - key: ADMIN_PASSWORD
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT
         sync: false
       - key: EMAIL_HOST
         sync: false

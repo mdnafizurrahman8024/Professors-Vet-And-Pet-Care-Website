@@ -12,4 +12,6 @@ django-storages[s3]>=1.14.4
 psycopg[binary]>=3.2
 google-auth>=2.40
 requests>=2.32
+fpdf2>=2.8
+uharfbuzz>=0.45
 tzdata

@@ -4,8 +4,8 @@
         {% if case.video_url %}<span class="absolute inset-0 flex items-center justify-center"><span class="w-12 h-12 rounded-full bg-slate-900/80 text-white flex items-center justify-center pl-0.5">{% icon 'play' %}</span></span>{% endif %}
     </div>
     <div class="p-5">
-        <p class="text-sm text-slate-500 dark:text-slate-400">{{ case.category.name }}{% if case.pet_species %}, {{ case.pet_species }}{% endif %}</p>
-        <h3 class="mt-1 font-semibold text-slate-900 dark:text-white line-clamp-2">{{ case.title }}</h3>
-        {% if case.outcome %}<p class="mt-2 text-sm text-brand-700 dark:text-brand-400 font-medium">{{ case.outcome }}</p>{% endif %}
+        <p class="text-sm text-slate-500 dark:text-slate-400">{{ case.category.tr.name }}{% if case.pet_species %}, {{ case.pet_species|say }}{% endif %}</p>
+        <h3 class="mt-1 font-semibold text-slate-900 dark:text-white line-clamp-2">{{ case.tr.title }}</h3>
+        {% if case.tr.outcome %}<p class="mt-2 text-sm text-brand-700 dark:text-brand-400 font-medium">{{ case.tr.outcome }}</p>{% endif %}
     </div>
 </a>

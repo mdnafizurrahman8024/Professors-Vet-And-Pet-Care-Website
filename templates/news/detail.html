@@ -1,14 +1,15 @@
 {% extends 'base.html' %}
-{% block title %}{{ post.title }} | Professor's Vet & Pet Care{% endblock %}
+{% load clinic %}
+{% block title %}{{ post.tr.title }} | Professor's Vet & Pet Care{% endblock %}
 {% block content %}
 <article class="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-    <a href="{% url 'news_list' %}" class="text-sm text-brand-700 dark:text-brand-400 underline">News and videos</a>
-    <h1 class="text-3xl font-semibold text-slate-900 dark:text-white mt-3">{{ post.title }}</h1>
-    <p class="text-sm text-slate-500 mt-2 mb-6">{{ post.get_kind_display }}, {{ post.published_at|date:"j F Y" }}</p>
-    {% if post.youtube_embed %}{% include '_video.html' with url=post.youtube_embed title=post.title %}
+    <a href="{% url 'news_list' %}" class="text-sm text-brand-700 dark:text-brand-400 underline">{% t 'Offers and news' 'অফার ও নোটিশ' %}</a>
+    <h1 class="text-3xl font-semibold text-slate-900 dark:text-white mt-3">{{ post.tr.title }}</h1>
+    <p class="text-sm text-slate-500 mt-2 mb-6">{{ post.get_kind_display|label }}, {{ post.published_at|date:"j F Y" }}</p>
+    {% if post.youtube_embed %}{% include '_video.html' with url=post.youtube_embed title=post.tr.title %}
     {% elif post.image %}<img src="{{ post.image.url }}" alt="" class="w-full rounded-2xl">{% endif %}
-    <p class="text-lg text-slate-700 dark:text-slate-200 mt-6">{{ post.summary }}</p>
-    <div class="text-slate-700 dark:text-slate-300 leading-relaxed mt-4">{{ post.body|linebreaks }}</div>
+    <p class="text-lg text-slate-700 dark:text-slate-200 mt-6">{{ post.tr.summary }}</p>
+    <div class="text-slate-700 dark:text-slate-300 leading-relaxed mt-4">{{ post.tr.body|linebreaks }}</div>
 </article>
-{% if more_posts %}<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><h2 class="text-xl font-semibold mb-4">More from the clinic</h2><div class="grid sm:grid-cols-3 gap-6">{% for post in more_posts %}{% include 'news/_card.html' %}{% endfor %}</div></div>{% endif %}
+{% if more_posts %}<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><h2 class="text-xl font-semibold mb-4">{% t 'More from the clinic' 'ক্লিনিকের আরও খবর' %}</h2><div class="grid sm:grid-cols-3 gap-6">{% for post in more_posts %}{% include 'news/_card.html' %}{% endfor %}</div></div>{% endif %}
 {% endblock %}

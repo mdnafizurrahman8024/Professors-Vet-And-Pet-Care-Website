@@ -13,6 +13,7 @@ urlpatterns = [
     path('visits/', views.visits, name='manage_visits'),
     path('visits/new/', views.visit_form, name='manage_visit_new'),
     path('visits/<int:pk>/', views.visit_form, name='manage_visit'),
+    path('visits/<int:pk>/vaccine/', views.visit_vaccine, name='manage_visit_vaccine'),
     path('visits/<int:pk>/answer/', views.visit_answer, name='manage_visit_answer'),
     path('messages/', views.inbox, name='manage_inbox'),
     path('messages/<int:user_id>/', views.talk, name='manage_talk'),

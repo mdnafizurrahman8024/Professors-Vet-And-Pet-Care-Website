@@ -14,7 +14,7 @@ def gallery_list(request):
 
     if search_query:
         cases = cases.filter(
-            Q(title__icontains=search_query) |
+            Q(title__icontains=search_query) | Q(bangla__title__icontains=search_query) |
             Q(case_summary__icontains=search_query) |
             Q(pet_species__icontains=search_query) |
             Q(procedure_details__icontains=search_query)

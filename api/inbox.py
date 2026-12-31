@@ -6,9 +6,10 @@ from rest_framework.response import Response
 
 from accounts.admin_access import IsClinicAdmin, is_clinic_admin
 from accounts.models import CustomUser
+from core.bangla import to_bangla
 from inbox import services
 from inbox.models import Message
-from inbox.views import unread_count
+from inbox.views import photo_file, unread_count
 
 from .public import many, throttle
 
@@ -17,11 +18,19 @@ class MessageSerializer(serializers.ModelSerializer):
     booking_id = serializers.CharField(source='visit.booking_id', default='', read_only=True)
     order_number = serializers.CharField(source='order.order_number', default='', read_only=True)
     has_offer = serializers.SerializerMethodField()
+    has_photo = serializers.SerializerMethodField()
+    text_bn = serializers.SerializerMethodField()
 
     class Meta:
         model = Message
         fields = ['id', 'topic', 'text', 'text_bn', 'to_clinic', 'automatic', 'created_at', 'read_at',
-                  'visit', 'booking_id', 'order', 'order_number', 'user', 'has_offer']
+                  'visit', 'booking_id', 'order', 'order_number', 'user', 'has_offer', 'has_photo']
+
+    def get_has_photo(self, obj):
+        return bool(obj.photo)
+
+    def get_text_bn(self, obj):
+        return obj.text_bn or (to_bangla(obj.text) if obj.automatic else '')
 
     def get_has_offer(self, obj):
         return bool(obj.visit and obj.visit.offer)
@@ -46,12 +55,17 @@ def count(request):
 @throttle('inbox')
 def mine(request):
     if request.method == 'POST':
-        message = services.write_to_clinic(request.user, request.data.get('text'))
+        message = services.write_to_clinic(request.user, request.data.get('text'), request.FILES.get('photo'))
         return Response(MessageSerializer(message).data, status=201)
     lines = Message.objects.for_customer(request.user).select_related('visit', 'order')[:200]
     data = many(MessageSerializer, lines, request)
     services.read_by_customer(request.user)
     return Response(data)
+
+
+@api_view(['GET'])
+def photo(request, pk):
+    return photo_file(services.photo_of(request.user, pk))
 
 
 @api_view(['GET', 'POST'])
@@ -65,7 +79,7 @@ def clinic(request):
     alerts = Message.objects.filter(to_clinic=True, automatic=True).select_related('visit', 'order')[:150]
     return Response({
         'alerts': many(MessageSerializer, alerts, request),
-        'talks': [{'person': person(t['user'], request), 'text': t['last'].text, 'to_clinic': t['last'].to_clinic,
+        'talks': [{'person': person(t['user'], request), 'text': t['last'].text, 'has_photo': bool(t['last'].photo), 'to_clinic': t['last'].to_clinic,
                    'at': t['last'].created_at, 'unread': t['unread']}
                   for t in services.conversations(str(request.query_params.get('q', '')))],
     })
@@ -77,7 +91,7 @@ def talk(request, user_id):
     """One customer's conversation, with the updates they were sent."""
     user = get_object_or_404(CustomUser, pk=user_id)
     if request.method == 'POST':
-        message = services.write_to_customer(user, request.data.get('text'), request.user)
+        message = services.write_to_customer(user, request.data.get('text'), request.user, request.FILES.get('photo'))
         return Response(MessageSerializer(message).data, status=201)
     lines = Message.objects.for_customer(user).select_related('visit', 'order')[:200]
     data = {'person': person(user, request), 'lines': many(MessageSerializer, lines, request)}

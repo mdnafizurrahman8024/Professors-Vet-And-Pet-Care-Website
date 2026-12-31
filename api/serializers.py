@@ -3,14 +3,16 @@ from django.db import transaction
 from rest_framework import serializers
 
 from accounts.models import Pet
-from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service
+from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service, Vaccine
+from appointments.prescription import prescription_url
 from community.models import Review
+from core.bilingual import keep_bangla
 from core.models import ClinicInfo, NoticeOffer
 from core.youtube import youtube_id
 from gallery.models import SurgeryCase, SurgeryCategory
 from news.models import NewsPost
 from shop.models import Category, Order, OrderItem, PaymentMethod, Product
-from shop.services import restock
+from shop.services import check_upload, restock
 from shop.slips import slip_url
 
 
@@ -35,13 +37,21 @@ class CleanModelSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class CategorySerializer(CleanModelSerializer):
+class BilingualSerializer(serializers.ModelSerializer):
+    """Adds 'bangla': {field: text}. Only the fields that were sent change."""
+    bangla = serializers.DictField(child=serializers.CharField(allow_blank=True), required=False)
+
+    def validate_bangla(self, given):
+        return keep_bangla(self.Meta.model, given, self.instance.bangla if self.instance else None)
+
+
+class CategorySerializer(BilingualSerializer, CleanModelSerializer):
     class Meta:
         model = Category
-        fields = ['id', 'name', 'slug', 'description', 'image']
+        fields = ['id', 'name', 'slug', 'description', 'image', 'bangla']
 
 
-class ProductSerializer(CleanModelSerializer):
+class ProductSerializer(BilingualSerializer, CleanModelSerializer):
     category_name = serializers.CharField(source='category.name', read_only=True)
     category_slug = serializers.CharField(source='category.slug', read_only=True)
     current_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
@@ -56,7 +66,7 @@ class ProductSerializer(CleanModelSerializer):
             'id', 'name', 'slug', 'sku', 'category', 'category_name', 'category_slug', 'target_pet',
             'short_description', 'description', 'price', 'discount_price', 'current_price', 'offer_id',
             'stock_quantity', 'is_prescription_required', 'image', 'video_url', 'youtube_id',
-            'manufacturer', 'expiry_date', 'is_active', 'is_featured', 'stock_seen']
+            'manufacturer', 'expiry_date', 'is_active', 'is_featured', 'stock_seen', 'bangla']
 
     def validate(self, attrs):
         seen = attrs.pop('stock_seen', None)
@@ -77,7 +87,7 @@ class ProductSerializer(CleanModelSerializer):
         return youtube_id(obj.video_url)
 
 
-class OfferSerializer(CleanModelSerializer):
+class OfferSerializer(BilingualSerializer, CleanModelSerializer):
     schedule_state = serializers.CharField(read_only=True)
     youtube_id = serializers.SerializerMethodField()
 
@@ -87,32 +97,32 @@ class OfferSerializer(CleanModelSerializer):
             'id', 'title', 'content', 'badge_text', 'badge_type', 'discount_code', 'discount_percentage',
             'discount_amount', 'offer_price', 'min_order_amount', 'products', 'category', 'image',
             'video_url', 'youtube_id', 'start_date', 'end_date', 'is_active', 'is_marquee', 'is_banner',
-            'priority', 'schedule_state']
+            'priority', 'schedule_state', 'bangla']
 
     def get_youtube_id(self, obj):
         return youtube_id(obj.video_url)
 
 
-class NewsSerializer(CleanModelSerializer):
+class NewsSerializer(BilingualSerializer, CleanModelSerializer):
     youtube_id = serializers.SerializerMethodField()
 
     class Meta:
         model = NewsPost
         fields = ['id', 'title', 'kind', 'summary', 'body', 'image', 'video_url', 'youtube_id',
-                  'is_published', 'published_at']
+                  'is_published', 'published_at', 'bangla']
 
     def get_youtube_id(self, obj):
         return youtube_id(obj.video_url)
 
 
-class CaseCategorySerializer(serializers.ModelSerializer):
+class CaseCategorySerializer(BilingualSerializer):
     class Meta:
         model = SurgeryCategory
-        fields = ['id', 'name', 'slug', 'description']
+        fields = ['id', 'name', 'slug', 'description', 'bangla']
         read_only_fields = ['slug']
 
 
-class CaseSerializer(CleanModelSerializer):
+class CaseSerializer(BilingualSerializer, CleanModelSerializer):
     category_name = serializers.CharField(source='category.name', read_only=True)
     category_slug = serializers.CharField(source='category.slug', read_only=True)
     youtube_id = serializers.SerializerMethodField()
@@ -124,7 +134,7 @@ class CaseSerializer(CleanModelSerializer):
             'id', 'title', 'category', 'category_name', 'category_slug', 'pet_name', 'pet_species', 'pet_breed',
             'chief_surgeon', 'case_summary', 'procedure_details', 'recovery_outcome', 'outcome', 'primary_image',
             'before_image', 'after_image', 'video_url', 'youtube_id', 'cover', 'treatment_date', 'is_featured',
-            'is_published']
+            'is_published', 'bangla']
 
     def get_cover(self, obj):
         request = self.context.get('request')
@@ -134,19 +144,19 @@ class CaseSerializer(CleanModelSerializer):
         return youtube_id(obj.video_url)
 
 
-class PaymentMethodSerializer(CleanModelSerializer):
+class PaymentMethodSerializer(BilingualSerializer, CleanModelSerializer):
     needs_transaction = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = PaymentMethod
         fields = ['id', 'code', 'name', 'account_number', 'account_type', 'instructions', 'is_active',
-                  'sort_order', 'needs_transaction']
+                  'sort_order', 'needs_transaction', 'bangla']
 
 
-class ServiceSerializer(serializers.ModelSerializer):
+class ServiceSerializer(BilingualSerializer):
     class Meta:
         model = Service
-        fields = ['id', 'name', 'name_bn', 'kind', 'note', 'minutes', 'fee', 'is_active', 'sort_order']
+        fields = ['id', 'name', 'name_bn', 'kind', 'note', 'minutes', 'fee', 'is_active', 'sort_order', 'bangla']
 
 
 class ReviewSerializer(serializers.ModelSerializer):
@@ -185,20 +195,24 @@ class ScheduleSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class ClosedDateSerializer(serializers.ModelSerializer):
+class ClosedDateSerializer(BilingualSerializer):
     class Meta:
         model = ClosedDate
-        fields = ['id', 'date', 'reason']
+        fields = ['id', 'date', 'reason', 'bangla']
 
 
-class ClinicSerializer(serializers.ModelSerializer):
+class ClinicSerializer(BilingualSerializer):
+    def validate_doctor_photo(self, photo):
+        return check_upload(photo)
+
     class Meta:
         model = ClinicInfo
         fields = ['clinic_name', 'tagline', 'doctor_name', 'doctor_degrees', 'doctor_designation',
                   'doctor_institution', 'cell_number', 'email', 'chamber_address', 'clinic_physical_address',
                   'map_latitude', 'map_longitude', 'operating_hours', 'emergency_contact',
                   'delivery_fee', 'consultation_fee', 'booking_open', 'surgery_booking_open',
-                  'booking_days_ahead', 'contact_required', 'booking_note', 'show_results', 'facebook_url']
+                  'booking_days_ahead', 'contact_required', 'booking_note', 'show_results', 'facebook_url',
+                  'doctor_photo', 'reminders_on', 'bangla']
 
 
 class PetSerializer(serializers.ModelSerializer):
@@ -208,8 +222,16 @@ class PetSerializer(serializers.ModelSerializer):
                   'medical_history', 'photo']
 
 
+class VaccineSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Vaccine
+        fields = ['id', 'pet', 'pet_name', 'name', 'given_on', 'next_due', 'by_clinic']
+
+
 class AppointmentSerializer(serializers.ModelSerializer):
     slip_url = serializers.SerializerMethodField()
+    prescription_url = serializers.SerializerMethodField()
+    vaccines = VaccineSerializer(many=True, read_only=True)
     can_change = serializers.BooleanField(read_only=True)
     appointment_time = serializers.TimeField(format='%H:%M', read_only=True)
     time_display = serializers.TimeField(source='appointment_time', format='%I:%M %p', read_only=True)
@@ -226,10 +248,13 @@ class AppointmentSerializer(serializers.ModelSerializer):
             'time_display', 'symptoms', 'status', 'source', 'diagnosis', 'doctor_advice', 'prescribed_medicines', 'consultation_fee',
             'payment_method', 'payment_status', 'transaction_id', 'cancel_reason', 'can_change', 'created_at', 'slip_url',
             'has_offer', 'offered_date', 'offered_time', 'offered_display', 'offered_note', 'pet_gender', 'weight_kg',
-            'temperature_c', 'vaccinated', 'tests', 'outcome', 'follow_up_date']
+            'temperature_c', 'vaccinated', 'tests', 'outcome', 'follow_up_date', 'prescription_url', 'vaccines']
 
     def get_slip_url(self, obj):
         return slip_url(obj)
+
+    def get_prescription_url(self, obj):
+        return prescription_url(obj)
 
     def get_has_offer(self, obj):
         return bool(obj.offer)
@@ -245,7 +270,7 @@ class StaffAppointmentSerializer(AppointmentSerializer):
     has_account = serializers.SerializerMethodField()
 
     class Meta(AppointmentSerializer.Meta):
-        fields = AppointmentSerializer.Meta.fields + ['user', 'has_account']
+        fields = AppointmentSerializer.Meta.fields + ['user', 'has_account', 'research_ok']
 
     def get_has_account(self, obj):
         return obj.user_id is not None

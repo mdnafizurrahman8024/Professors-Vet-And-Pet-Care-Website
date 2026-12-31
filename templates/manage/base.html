@@ -1,5 +1,5 @@
-{% load static %}<!DOCTYPE html>
-<html lang="en">
+{% load static clinic %}<!DOCTYPE html>
+<html lang="{% t 'en' 'bn' %}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,7 +20,8 @@
     <aside class="lg:w-60 lg:min-h-screen bg-white dark:bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800">
         <div class="flex items-center gap-3 px-4 h-16">
             <img src="{% static 'images/logo.png' %}" alt="" class="w-8 h-8 object-contain">
-            <a href="{% url 'manage_home' %}" class="font-semibold">Staff panel</a>
+            <a href="{% url 'manage_home' %}" class="font-semibold flex-1">Staff panel</a>
+            <form action="{% url 'set_language' %}" method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="language" value="{% t 'bn' 'en' %}"><button translate="no" class="h-8 px-3 rounded-lg border border-slate-300 dark:border-slate-700 font-medium">{% t 'বাংলা' 'English' %}</button></form>
         </div>
         <nav class="flex lg:block gap-1 overflow-x-auto px-2 pb-3 whitespace-nowrap" aria-label="Staff sections">
             {% include 'manage/_link.html' with key='dashboard' href='/manage/' label='Overview' %}
@@ -46,7 +47,7 @@
             {% include 'manage/_link.html' with key='closed-days' href='/manage/closed-days/' label='Closed days' %}
             {% include 'manage/_link.html' with key='payment-methods' href='/manage/payment-methods/' label='Payment methods' %}
             {% include 'manage/_link.html' with key='clinic' href='/manage/clinic/' label='Details and fees' %}
-            <p class="hidden lg:block px-3 pt-6 pb-2 text-xs text-slate-500">{{ user.get_full_name|default:user.username }}</p>
+            <p class="hidden lg:block px-3 pt-6 pb-2 text-xs text-slate-500" translate="no">{{ user.get_full_name|default:user.username }}</p>
             {% include 'manage/_link.html' with key='site' href='/' label='View website' %}
             {% if user.is_superuser %}{% include 'manage/_link.html' with key='users' href='/admin/accounts/customuser/' label='User accounts' %}{% endif %}
             {% include 'manage/_link.html' with key='logout' href='/accounts/logout/' label='Log out' %}

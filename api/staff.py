@@ -10,7 +10,8 @@ from rest_framework.response import Response
 
 from accounts.admin_access import IsClinicAdmin
 from appointments import services as booking
-from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service
+from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service, Vaccine
+from appointments.reminders import add_vaccine, due_soon
 from appointments.services import local_now
 from community.models import Review
 from core.models import ClinicInfo, NoticeOffer
@@ -190,7 +191,7 @@ class AppointmentViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = s.StaffAppointmentSerializer
 
     def get_queryset(self):
-        visits = Appointment.objects.all()
+        visits = Appointment.objects.prefetch_related('vaccines')
         scope = self.request.query_params.get('scope')
         today = local_now().date()
         if scope == 'today':
@@ -226,6 +227,27 @@ class AppointmentViewSet(viewsets.ReadOnlyModelViewSet):
         return Response({**s.StaffAppointmentSerializer(visit).data, 'warning': booking.overlap_warning(visit)})
 
 
+    @action(detail=True, methods=['post'])
+    def vaccines(self, request, pk=None):
+        visit = get_object_or_404(Appointment, pk=pk)
+        add_vaccine(request.data, visit=visit)
+        return Response(s.StaffAppointmentSerializer(visit).data, status=201)
+
+
+@api_view(['DELETE'])
+@permission_classes([IsClinicAdmin])
+def vaccine(request, pk):
+    get_object_or_404(Vaccine, pk=pk, by_clinic=True).delete()
+    return Response(status=204)
+
+
+@api_view(['GET'])
+@permission_classes([IsClinicAdmin])
+def due(request):
+    """Vaccines and next visits of the coming two weeks."""
+    return Response({'common': Vaccine.COMMON, 'results': due_soon()})
+
+
 @api_view(['GET'])
 @permission_classes([IsClinicAdmin])
 def results(request):
@@ -243,8 +265,8 @@ def diagnoses(request):
 def clinic(request):
     info = ClinicInfo.current()
     if request.method == 'PATCH':
-        form = s.ClinicSerializer(info, data=request.data, partial=True)
+        form = s.ClinicSerializer(info, data=request.data, partial=True, context={'request': request})
         form.is_valid(raise_exception=True)
         form.save()
         return Response(form.data)
-    return Response(s.ClinicSerializer(info).data)
+    return Response(s.ClinicSerializer(info, context={'request': request}).data)

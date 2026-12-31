@@ -2,7 +2,7 @@
 {% load i18n %}
 {% load static %}{% load payment_slips clinic %}
 
-{% block title %}User Dashboard | Professor's Vet & Pet Care{% endblock %}
+{% block title %}{% t 'My account' 'আমার অ্যাকাউন্ট' %} | Professor's Vet & Pet Care{% endblock %}
 
 {% block content %}
 <div class="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -138,9 +138,9 @@
                         </div>
                         <div>
                             <h4 class="font-semibold text-base text-slate-900 dark:text-white">{{ pet.name }}</h4>
-                            <p class="text-sm text-slate-500 dark:text-slate-400">{{ pet.species }} • {{ pet.breed|default:"Local / Mixed" }}</p>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">{{ pet.get_species_display|label }}{% if pet.breed %}, {{ pet.breed }}{% endif %}</p>
                             <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                                {{ pet.gender }} • {{ pet.age_years }}y {{ pet.age_months }}m
+                                {% if pet.gender != 'Unknown' %}{{ pet.get_gender_display|label }}, {% endif %}{{ pet.age_years }} {% t 'years' 'বছর' %}{% if pet.age_months %} {{ pet.age_months }} {% t 'months' 'মাস' %}{% endif %}
                             </span>
                         </div>
                     </div>
@@ -151,13 +151,24 @@
                         <p class="line-clamp-2">{{ pet.medical_history }}</p>
                     </div>
                     {% endif %}
+                    <div class="mb-4 text-sm">
+                        <p class="font-semibold">{% t 'Vaccines' 'টিকা' %}</p>
+                        {% for v in pet.vaccines.all %}<div class="mt-1 flex items-start justify-between gap-3 text-slate-600 dark:text-slate-300"><p>{{ v.name|say }}{% if v.given_on %}, {{ v.given_on|date:"j M Y" }}{% endif %}{% if v.next_due %}<br><span class="font-medium text-slate-900 dark:text-white">{% t 'Next on' 'পরের তারিখ' %} {{ v.next_due|date:"j M Y" }}</span>{% endif %}</p>
+                            {% if not v.by_clinic %}<form method="post" action="{% url 'delete_vaccine' v.pk %}">{% csrf_token %}<button class="underline text-slate-500">{% t 'Remove' 'বাদ দিন' %}</button></form>{% endif %}</div>{% empty %}<p class="mt-1 text-slate-500 dark:text-slate-400">{% t 'Write them down and we remind you before the next one' 'লিখে রাখুন, পরেরটির আগে মনে করিয়ে দেব' %}</p>{% endfor %}
+                        <details class="mt-2"><summary class="cursor-pointer font-medium text-brand-700 dark:text-brand-400">{% t 'Add a vaccine' 'টিকা যোগ করুন' %}</summary>
+                            <form method="post" action="{% url 'add_vaccine' %}" class="mt-2 grid grid-cols-2 gap-2">{% csrf_token %}<input type="hidden" name="pet" value="{{ pet.pk }}">
+                                <label class="col-span-2">{% t 'Which vaccine' 'কোন টিকা' %}<select name="name" class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">{% for x in common_vaccines %}<option value="{{ x }}">{{ x|say }}</option>{% endfor %}</select></label>
+                                <label>{% t 'Given on' 'দেওয়ার তারিখ' %}<input type="date" name="given_on" class="mt-1 w-full h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
+                                <label>{% t 'Next date' 'পরের তারিখ' %}<input type="date" name="next_due" class="mt-1 w-full h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
+                                <button class="col-span-2 h-10 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold">{% t 'Save' 'সেভ করুন' %}</button></form></details>
+                    </div>
                 </div>
 
                 <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
                     <a href="{% url 'book_appointment' %}?pet_id={{ pet.id }}" class="text-sm font-semibold text-brand-600 dark:text-brand-400 hover:underline">
                         {% t 'Book for' 'বুক করুন:' %} {{ pet.name }} →
                     </a>
-                    <a href="{% url 'delete_pet' pet.id %}" onclick="return confirm('Remove {{ pet.name }} from your profile?')" class="text-slate-400 hover:text-rose-500 text-sm transition-colors" title="Delete Pet">
+                    <a href="{% url 'delete_pet' pet.id %}" onclick="return confirm('{% t 'Remove' 'মুছে ফেলবেন:' %} {{ pet.name|escapejs }}?')" class="text-slate-400 hover:text-rose-500 text-sm transition-colors" title="{% t 'Delete' 'মুছুন' %}" aria-label="{% t 'Delete' 'মুছুন' %} {{ pet.name }}">
                         <i class="fa-regular fa-trash-can"></i>
                     </a>
                 </div>
@@ -273,8 +284,8 @@
                     {% for apt in appointments %}
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                         <td class="py-3.5 px-3 font-mono font-semibold text-slate-800 dark:text-slate-200">{{ apt.booking_id }}</td>
-                        <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white">{{ apt.pet_name }} <span class="text-xs text-slate-400 font-normal">({{ apt.pet_species }})</span></td>
-                        <td class="py-3.5 px-3 text-slate-600 dark:text-slate-300">{{ apt.service_type }}{% if apt.diagnosis %}<span class="block text-slate-500">{{ apt.diagnosis }}</span>{% endif %}</td>
+                        <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white">{{ apt.pet_name }} <span class="text-xs text-slate-400 font-normal">({{ apt.pet_species|say }})</span></td>
+                        <td class="py-3.5 px-3 text-slate-600 dark:text-slate-300">{{ apt.service_type|service }}{% if apt.diagnosis %}<span class="block text-slate-500">{{ apt.diagnosis }}</span>{% endif %}</td>
                         <td class="py-3.5 px-3 font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
                             {{ apt.appointment_date|date:"D, d M Y" }} <br>
                             <span class="text-xs text-brand-600 dark:text-brand-400 font-semibold">{{ apt.appointment_time|time:"h:i A" }}</span>
@@ -294,6 +305,7 @@
                             {{ apt.doctor_advice|default:"" }}
                             {% if apt.follow_up_date %}<span class="block font-medium text-slate-700 dark:text-slate-200">{% t 'Come again on' 'আবার আসবেন' %} {{ apt.follow_up_date|date:"j F Y" }}</span>{% endif %}
                             {% if apt|slip_url %}<a href="{{ apt|slip_url }}" target="_blank" rel="noopener" class="block underline text-brand-700 dark:text-brand-400">{% t 'Payment slip' 'পেমেন্ট স্লিপ' %}</a>{% endif %}
+                            {% if apt|prescription_url %}<a href="{{ apt|prescription_url }}?lang={% t 'en' 'bn' %}" target="_blank" rel="noopener" class="block underline text-brand-700 dark:text-brand-400">{% t 'Prescription (PDF)' 'প্রেসক্রিপশন (PDF)' %}</a>{% endif %}
                             {% if apt.can_change %}
                             <details class="mt-1"><summary class="cursor-pointer underline text-slate-700 dark:text-slate-200">{% t 'Move or cancel' 'সময় বদল বা বাতিল' %}</summary>
                                 <form method="post" action="{% url 'appointment_change' apt.booking_id 'reschedule' %}" class="flex flex-wrap gap-2 mt-2" data-move data-visit="{{ apt.booking_id }}">{% csrf_token %}
@@ -333,21 +345,21 @@
                         <div class="flex items-center gap-2">
                             <span class="font-mono font-semibold text-sm text-slate-900 dark:text-white">{{ order.order_number }}</span>
                             <span class="text-sm px-2 py-0.5 rounded-full font-semibold {% if order.status == 'DELIVERED' %}bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300{% elif order.status == 'CANCELLED' %}bg-rose-100 text-rose-800{% else %}bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300{% endif %}">
-                                {{ order.get_status_display }}
+                                {{ order.get_status_display|label }}
                             </span>
                         </div>
                         <p class="text-xs text-slate-400 mt-0.5">{{ order.created_at|date:"M d, Y • h:i A" }}</p>
                     </div>
                     <div class="text-left sm:text-right">
                         <span class="font-semibold text-base text-slate-900 dark:text-white">৳{{ order.total_amount|floatformat:0 }}</span>
-                        <p class="text-xs text-slate-500 font-medium">{{ order.get_payment_method_display }} ({{ order.get_payment_status_display }})</p>
+                        <p class="text-xs text-slate-500 font-medium">{{ order.get_payment_method_display|label }} ({{ order.get_payment_status_display|label }})</p>
                     </div>
                 </div>
 
                 <div class="space-y-2 mb-4">
                     {% for item in order.items.all %}
                     <div class="flex items-center justify-between text-sm">
-                        <span class="text-slate-700 dark:text-slate-300 font-medium">{{ item.product_name }} × {{ item.quantity }}</span>
+                        <span class="text-slate-700 dark:text-slate-300 font-medium">{{ item.shown_name }} × {{ item.quantity }}</span>
                         <span class="font-mono text-slate-900 dark:text-white">৳{{ item.total_price|floatformat:0 }}</span>
                     </div>
                     {% endfor %}
@@ -409,6 +421,16 @@
             </div>
         </form>
     </div>
+    <form method="post" action="{% url 'account_choices' %}" class="mt-6 max-w-xl p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm">{% csrf_token %}
+        <h3 class="font-semibold text-lg text-slate-900 dark:text-white">{% t 'Reminders and research' 'মনে করিয়ে দেওয়া ও গবেষণা' %}</h3>
+        <label class="mt-4 flex items-start gap-3"><input type="checkbox" name="reminders_on" {% if user.reminders_on %}checked{% endif %} class="mt-0.5 w-5 h-5"><span>{% t 'Remind me about bookings, vaccines and next visits' 'বুকিং, টিকা ও পরের ভিজিট মনে করিয়ে দিন' %}</span></label>
+        <label class="mt-3 flex items-start gap-3"><input type="checkbox" name="research_ok" {% if user.research_ok %}checked{% endif %} class="mt-0.5 w-5 h-5"><span>{% t "The clinic may use my pets' treatment records for research, without my name or phone" 'আমার নাম বা ফোন ছাড়া প্রাণীর চিকিৎসার তথ্য ক্লিনিক গবেষণায় ব্যবহার করতে পারে' %} <a href="{% url 'privacy' %}#research" class="underline">{% t 'Read more' 'বিস্তারিত' %}</a></span></label>
+        <button class="mt-5 h-11 px-5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">{% t 'Save' 'সেভ করুন' %}</button></form>
+    {% if not user.is_staff %}<details class="mt-6 max-w-xl p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm"><summary class="cursor-pointer font-semibold text-rose-700 dark:text-rose-300">{% t 'Delete my account' 'অ্যাকাউন্ট মুছুন' %}</summary>
+        <p class="mt-3 leading-6">{% t 'Your profile, pets, messages, reviews and files are deleted at once and cannot be brought back. Coming bookings are cancelled. The clinic keeps treatment and sales records without your name.' 'আপনার প্রোফাইল, প্রাণী, মেসেজ, রিভিউ ও ফাইল সাথে সাথে মুছে যাবে, আর ফেরানো যাবে না। সামনের বুকিং বাতিল হবে। চিকিৎসা ও বিক্রির হিসাব আপনার নাম ছাড়া ক্লিনিকে থাকবে।' %}</p>
+        <form method="post" action="{% url 'delete_account' %}" class="mt-4 space-y-3">{% csrf_token %}
+            <label class="block font-medium">{% if user.has_usable_password %}{% t 'Your password' 'আপনার পাসওয়ার্ড' %}{% else %}{% t 'Type the email or phone of this account' 'এই অ্যাকাউন্টের ইমেইল বা ফোন লিখুন' %}{% endif %}<input name="proof" required {% if user.has_usable_password %}type="password" autocomplete="current-password"{% endif %} class="mt-1.5 w-full px-4 h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
+            <button class="h-11 px-5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-semibold">{% t 'Delete for good' 'একেবারে মুছুন' %}</button></form></details>{% endif %}
     {% endif %}
 
 </div>

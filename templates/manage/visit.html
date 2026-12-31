@@ -58,10 +58,23 @@
         <div class="grid sm:grid-cols-2 gap-4">
             <label class="block font-medium">How it ended<select name="outcome" class="{{ INPUT }} mt-1.5"><option value="">Not known yet</option>{% for c, l in outcomes %}<option value="{{ c }}" {% if c == v.outcome %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
             <label class="block font-medium">Come again on<input type="date" name="follow_up_date" value="{{ v.follow_up_date }}" class="{{ INPUT }} mt-1.5"></label></div>
+        <div><input type="hidden" name="research_ok" value=""><label class="flex items-start gap-3"><input type="checkbox" name="research_ok" value="1" {% if v.research_ok and v.research_ok != 'False' %}checked{% endif %} class="mt-0.5 w-5 h-5"><span>The owner agrees that this record is used for research, without names</span></label></div>
         <p class="text-slate-500">Only completed visits count in the monthly results</p>
+        {% if prescription_url %}<p class="flex gap-4"><a class="underline font-medium" target="_blank" rel="noopener" href="{{ prescription_url }}?lang=bn">Prescription in Bangla (PDF)</a><a class="underline font-medium" target="_blank" rel="noopener" href="{{ prescription_url }}?lang=en">Prescription in English (PDF)</a></p>{% endif %}
         {% if visit.transaction_id %}<p>Paid by {{ visit.payment_method }}: <span class="font-semibold select-all">{{ visit.transaction_id }}</span></p>{% endif %}
         {% if visit %}{% include 'manage/_payment_history.html' %}{% endif %}
         <button class="px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Save</button>
     </section>
 </form>
+{% if visit %}<section class="mt-6 p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+    <h2 class="font-semibold">Vaccines given at this visit</h2>
+    <p class="mt-1 text-slate-500">The owner is reminded a week before the next date</p>
+    {% for x in visit.vaccines.all %}<form method="post" action="{% url 'manage_visit_vaccine' visit.pk %}" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">{% csrf_token %}<span class="font-medium">{{ x.name }}</span><span>{{ x.given_on|date:"j F Y" }}</span>{% if x.next_due %}<span>Next: {{ x.next_due|date:"j F Y" }}</span>{% endif %}<button name="remove" value="{{ x.pk }}" class="underline text-rose-700 dark:text-rose-300">Remove</button></form>{% endfor %}
+    <form method="post" action="{% url 'manage_visit_vaccine' visit.pk %}" class="mt-4 grid sm:grid-cols-[1fr_10rem_10rem_auto] gap-3 items-end">{% csrf_token %}
+        <label class="block font-medium">Vaccine<input name="name" list="vaccines" maxlength="100" required class="{{ INPUT }} mt-1.5"></label>
+        <datalist id="vaccines">{% for x in common_vaccines %}<option value="{{ x }}">{{ x }}</option>{% endfor %}</datalist>
+        <label class="block font-medium">Given on<input type="date" name="given_on" value="{{ v.date }}" class="{{ INPUT }} mt-1.5"></label>
+        <label class="block font-medium">Next date<input type="date" name="next_due" class="{{ INPUT }} mt-1.5"></label>
+        <button class="px-5 py-2.5 rounded-lg border border-brand-600 text-brand-700 dark:text-brand-400 font-medium">Add vaccine</button></form>
+</section>{% endif %}
 {% endblock %}

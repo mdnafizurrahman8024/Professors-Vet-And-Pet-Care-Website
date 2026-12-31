@@ -40,7 +40,7 @@
     <div class="part">
         <header>
             <img src="{% static 'images/logo.png' %}" alt="">
-            <div><h1>{{ clinic.clinic_name }}</h1><p class="soft">{{ clinic.clinic_physical_address }}</p><p class="soft">{{ clinic.cell_number }}</p></div>
+            <div><h1>{{ clinic.tr.clinic_name }}</h1><p class="soft">{{ clinic.tr.clinic_physical_address }}</p><p class="soft">{{ clinic.cell_number }}</p></div>
         </header>
         <div style="margin-top:24px">
             <p class="soft">Payment slip (পেমেন্ট স্লিপ) {{ slip_number }}</p>

@@ -30,3 +30,8 @@ def home(request):
 
 def location(request):
     return render(request, 'core/location.html')
+
+
+def privacy(request):
+    """Also the page Google Play asks for: what is kept, and how an account is deleted."""
+    return render(request, 'core/privacy.html')

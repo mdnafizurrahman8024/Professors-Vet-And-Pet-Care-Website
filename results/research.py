@@ -6,7 +6,7 @@ from django.utils.crypto import salted_hmac
 
 from appointments.models import Appointment
 
-COLUMNS = ['case', 'patient', 'month', 'kind', 'service', 'species', 'breed', 'sex', 'age', 'weight_kg',
+COLUMNS = ['case', 'patient', 'consent', 'month', 'kind', 'service', 'species', 'breed', 'sex', 'age', 'weight_kg',
            'temperature_c', 'vaccinated', 'problem', 'diagnosis', 'tests', 'medicines', 'advice', 'outcome',
            'follow_up', 'came_through']
 _NUMBERS = re.compile(r'[+(]?[\d০-৯][\d০-৯\s().-]{6,}[\d০-৯]')
@@ -35,11 +35,11 @@ def _cell(value):
 
 
 def rows():
-    visits = Appointment.objects.filter(status='COMPLETED').order_by('appointment_date', 'pk')
+    visits = Appointment.objects.filter(status='COMPLETED').select_related('user').order_by('appointment_date', 'pk')
     for v in visits.iterator(chunk_size=500):
         same_patient = f'pet-{v.pet_id}' if v.pet_id else f'visit-{v.pk}'
         yield [_cell(x) for x in (
-            _code('C', v.pk), _code('P', same_patient), f'{v.appointment_date:%Y-%m}', v.kind.lower(), v.service_type,
+            _code('C', v.pk), _code('P', same_patient), 'yes' if v.research_ok or (v.user and v.user.research_ok) else 'no', f'{v.appointment_date:%Y-%m}', v.kind.lower(), v.service_type,
             v.pet_species, scrub(v.pet_breed, v), v.pet_gender.lower(), scrub(v.pet_age, v), v.weight_kg, v.temperature_c,
             v.vaccinated.lower(), scrub(v.symptoms, v), v.diagnosis, scrub(v.tests, v), scrub(v.prescribed_medicines, v),
             scrub(v.doctor_advice, v), v.outcome.lower(), f'{v.follow_up_date:%Y-%m}' if v.follow_up_date else '',

@@ -2,6 +2,9 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from core.bangla import is_bangla, say, to_bangla
+from core.storages import private_storage
+
 
 class MessageQuerySet(models.QuerySet):
     def for_customer(self, user):
@@ -21,7 +24,7 @@ class Message(models.Model):
     (automatic) because something happened to a booking, an order or a payment.
     """
     TOPICS = [('MESSAGE', 'Message (মেসেজ)'), ('BOOKING', 'Booking (বুকিং)'), ('ORDER', 'Order (অর্ডার)'),
-              ('PAYMENT', 'Payment (পেমেন্ট)')]
+              ('PAYMENT', 'Payment (পেমেন্ট)'), ('REMINDER', 'Reminder (মনে করিয়ে দেওয়া)')]
 
     # Empty for alerts about someone who booked or ordered without an account.
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True,
@@ -29,8 +32,9 @@ class Message(models.Model):
     to_clinic = models.BooleanField(default=False)
     automatic = models.BooleanField(default=False)
     topic = models.CharField(max_length=10, choices=TOPICS, default='MESSAGE')
-    text = models.TextField()
+    text = models.TextField(blank=True)
     text_bn = models.TextField(blank=True, default='')
+    photo = models.ImageField(upload_to='messages/', storage=private_storage, blank=True, null=True)
     visit = models.ForeignKey('appointments.Appointment', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     order = models.ForeignKey('shop.Order', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
@@ -48,3 +52,22 @@ class Message(models.Model):
 
     def __str__(self):
         return self.text[:60]
+
+    @property
+    def shown(self):
+        """What the reader sees. What people typed is never translated."""
+        if is_bangla() and self.automatic:
+            return self.text_bn or to_bangla(self.text)
+        return self.text
+
+    @property
+    def preview(self):
+        return self.shown or say('Photo')
+
+
+class Device(models.Model):
+    """A phone that may be sent notifications. The token comes from Firebase and changes now and then."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='devices')
+    token = models.CharField(max_length=512, unique=True)
+    language = models.CharField(max_length=2, default='en')
+    updated_at = models.DateTimeField(auto_now=True)

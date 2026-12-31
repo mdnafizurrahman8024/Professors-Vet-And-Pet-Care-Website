@@ -29,17 +29,17 @@
             <div class="space-y-4 text-sm">
                 <div>
                     <span class="text-slate-400 font-semibold text-xs block">{% t 'Doctor' 'ডাক্তার' %}</span>
-                    <p class="font-semibold text-slate-900 dark:text-white text-sm">{{ clinic.doctor_name }}</p>
-                    <p class="text-xs text-emerald-600 font-medium">{{ clinic.doctor_degrees }}</p>
+                    <p class="font-semibold text-slate-900 dark:text-white text-sm">{{ clinic.tr.doctor_name }}</p>
+                    <p class="text-xs text-emerald-600 font-medium">{{ clinic.tr.doctor_degrees }}</p>
                 </div>
                 <div>
                     <span class="text-slate-400 font-semibold text-xs block">{% t 'Pet' 'প্রাণী' %}</span>
-                    <p class="font-semibold text-slate-800 dark:text-slate-200 text-sm">{{ appointment.pet_name }} ({{ appointment.pet_species }})</p>
+                    <p class="font-semibold text-slate-800 dark:text-slate-200 text-sm">{{ appointment.pet_name }} ({{ appointment.pet_species|say }})</p>
                     <p class="text-slate-500">{{ appointment.pet_breed|default:"Breed not specified" }} • Age: {{ appointment.pet_age|default:"N/A" }}</p>
                 </div>
                 <div>
                     <span class="text-slate-400 font-semibold text-xs block">{% t 'Service' 'সেবা' %}</span>
-                    <p class="font-semibold text-brand-600 dark:text-brand-400 text-sm">{{ appointment.service_type }}</p>
+                    <p class="font-semibold text-brand-600 dark:text-brand-400 text-sm">{{ appointment.service_type|service }}</p>
                 </div>
             </div>
 
@@ -58,7 +58,7 @@
                 </div>
                 <div>
                     <span class="text-slate-400 font-semibold text-xs block">{% t 'Clinic' 'ক্লিনিক' %}</span>
-                    <p class="font-semibold text-slate-800 dark:text-slate-200">{{ clinic.clinic_physical_address }}</p>
+                    <p class="font-semibold text-slate-800 dark:text-slate-200">{{ clinic.tr.clinic_physical_address }}</p>
                     <p class="text-xs text-slate-500">{% t 'Phone' 'ফোন' %} {{ clinic.cell_number }}</p>
                 </div>
             </div>

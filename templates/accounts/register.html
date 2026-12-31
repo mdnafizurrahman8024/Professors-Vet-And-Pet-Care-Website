@@ -10,6 +10,7 @@
     <div class="grid sm:grid-cols-2 gap-4">{% include 'accounts/_field.html' with field=form.email label_text=l_email type='email' auto='email' %}{% include 'accounts/_field.html' with field=form.phone label_text=l_phone type='tel' auto='tel' %}
     {% include 'accounts/_field.html' with field=form.password label_text=l_password type='password' auto='new-password' %}{% include 'accounts/_field.html' with field=form.confirm_password label_text=l_again type='password' auto='new-password' %}</div>
     <button class="press w-full h-12 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-base font-semibold">{% t 'Create account' 'অ্যাকাউন্ট খুলুন' %}</button>
+    <p class="text-slate-500 dark:text-slate-400">{% t 'What we keep about you is written on the' 'আপনার কোন তথ্য রাখি তা লেখা আছে' %} <a href="{% url 'privacy' %}" class="underline">{% t 'privacy page' 'গোপনীয়তা পাতায়' %}</a></p>
 </form>
 {% include 'accounts/_google.html' %}
 <p class="mt-6 pt-6 border-t border-slate-200 dark:border-slate-800">{% t 'Have an account?' 'অ্যাকাউন্ট আছে?' %} <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="font-semibold text-brand-700 dark:text-brand-400 hover:underline">{% t 'Log in' 'লগ ইন' %}</a></p>

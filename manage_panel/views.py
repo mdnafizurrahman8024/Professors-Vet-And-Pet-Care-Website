@@ -17,8 +17,10 @@ from accounts.admin_access import is_clinic_admin
 from api.staff import dashboard_numbers
 from accounts.models import CustomUser, Pet
 from appointments import services as booking
-from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service
-from appointments.services import local_now
+from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service, Vaccine
+from appointments.prescription import prescription_url
+from appointments.reminders import add_vaccine, due_soon
+from appointments.services import BookingError, local_now
 from community.models import Review
 from core.models import ClinicInfo, NoticeOffer
 from gallery.models import SurgeryCase, SurgeryCategory
@@ -121,6 +123,7 @@ def dashboard(request):
         'visits': Appointment.objects.filter(
             appointment_date=today, status__in=Appointment.ACTIVE_STATUSES).order_by('appointment_time'),
         'orders': Order.objects.filter(status='PENDING')[:8],
+        'due': due_soon(),
         'low_stock': Product.objects.filter(is_active=True, stock_quantity__lte=5).order_by('stock_quantity')[:8],
     })
 
@@ -136,6 +139,8 @@ def item_list(request, section):
         condition = Q()
         for name in search:
             condition |= Q(**{f'{name}__icontains': query})
+            if name in getattr(model, 'BANGLA', ()):
+                condition |= Q(**{f'bangla__{name}__icontains': query})
         items = items.filter(condition)
     page = Paginator(items, 30).get_page(request.GET.get('page'))
     rows = [{'pk': item.pk, 'image': getattr(item, 'image', None) or getattr(item, 'primary_image', None)
@@ -181,7 +186,7 @@ def item_delete(request, section, pk):
 
 @staff_only
 def clinic(request):
-    form = forms.ClinicForm(request.POST or None, instance=ClinicInfo.current())
+    form = forms.ClinicForm(request.POST or None, request.FILES or None, instance=ClinicInfo.current())
     if request.method == 'POST' and form.is_valid():
         form.save()
         messages.success(request, 'Clinic details saved.')
@@ -289,12 +294,12 @@ def visit_form(request, pk=None):
             saved = booking.staff_save(request.POST, request.user, visit)
             messages.success(request, 'Saved.')
             return redirect('manage_visit', pk=saved.pk)
-        except (PricingError, booking.BookingError) as error:
+        except (PricingError, BookingError) as error:
             messages.error(request, str(error))
             visit = get_object_or_404(Appointment, pk=pk) if pk else None
     elif visit:
         values = {key: getattr(visit, key) or '' for key in (*booking._STAFF_TEXT, 'status', 'payment_status', 'duration_minutes',
-                                                          *booking._STAFF_CHOICES, 'weight_kg', 'temperature_c')}
+                                                          *booking._STAFF_CHOICES, 'weight_kg', 'temperature_c', 'research_ok')}
         values |= {'date': visit.appointment_date.isoformat(), 'time': f'{visit.appointment_time:%H:%M}',
                    'fee': f'{visit.consultation_fee:.0f}',
                    'follow_up_date': visit.follow_up_date.isoformat() if visit.follow_up_date else ''}
@@ -308,9 +313,25 @@ def visit_form(request, pk=None):
         'service_names': [x.name for x in services], 'species': Pet.SPECIES_CHOICES,
         'genders': Appointment.GENDER_CHOICES, 'vaccinations': Appointment.VACCINATED_CHOICES,
         'outcomes': Appointment.OUTCOME_CHOICES, 'diagnoses': booking.diagnosis_choices(), 'clash': booking.overlapping(visit) if visit else [],
-        'slip_url': slip_url(visit) if visit else '',
+        'slip_url': slip_url(visit) if visit else '', 'prescription_url': prescription_url(visit) if visit else '',
+        'common_vaccines': Vaccine.COMMON,
         'events': visit.payment_events.select_related('staff') if visit else [],
         'statuses': Appointment.STATUS_CHOICES, 'payment_statuses': Appointment.PAYMENT_STATUS_CHOICES})
+
+
+@staff_only
+@require_POST
+def visit_vaccine(request, pk):
+    visit = get_object_or_404(Appointment, pk=pk)
+    try:
+        if request.POST.get('remove'):
+            visit.vaccines.filter(pk=request.POST['remove']).delete()
+        else:
+            add_vaccine(request.POST, visit=visit)
+        messages.success(request, 'Saved.')
+    except BookingError as error:
+        messages.error(request, str(error))
+    return redirect('manage_visit', pk=pk)
 
 
 @staff_only
@@ -331,7 +352,7 @@ def visit_answer(request, pk):
         messages.success(request, warning or done[action])
         if not visit.user_id and not visit.owner_email:
             messages.error(request, 'This person has no account or email. Please call them.')
-    except booking.BookingError as error:
+    except BookingError as error:
         messages.error(request, str(error))
     return redirect('manage_visit', pk=pk)
 
@@ -354,7 +375,7 @@ def talk(request, user_id):
     person = get_object_or_404(CustomUser, pk=user_id)
     if request.method == 'POST':
         try:
-            write_to_customer(person, request.POST.get('text'), request.user)
+            write_to_customer(person, request.POST.get('text'), request.user, request.FILES.get('photo'))
         except PricingError as error:
             messages.error(request, str(error))
         return redirect('manage_talk', user_id=user_id)

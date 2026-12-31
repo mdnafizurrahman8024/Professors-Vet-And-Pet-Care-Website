@@ -1,6 +1,7 @@
 from django.db import models
 from django.conf import settings
 from django.core.validators import MinValueValidator
+from core.bilingual import Bilingual
 from core.storages import private_storage
 from core.youtube import embed_url, validate_youtube
 import uuid
@@ -16,7 +17,8 @@ def unique_slug(model, name, pk=None):
     return slug
 
 
-class Category(models.Model):
+class Category(Bilingual):
+    BANGLA = ('name', 'description')
     NAME_CHOICES = [
         ('Pet Food', 'Pet Food (খাবার)'),
         ('Veterinary Medicine', 'Veterinary Medicine (ওষুধ)'),
@@ -45,7 +47,8 @@ class Category(models.Model):
         return self.name
 
 
-class Product(models.Model):
+class Product(Bilingual):
+    BANGLA = ('name', 'short_description', 'description', 'manufacturer')
     PET_CHOICES = [
         ('ALL', 'All Pets (সকল পোষা প্রাণী)'),
         ('DOG', 'Dogs (কুকুর)'),
@@ -142,8 +145,9 @@ class Product(models.Model):
         return 'in_stock'
 
 
-class PaymentMethod(models.Model):
+class PaymentMethod(Bilingual):
     """How customers can pay. Staff edit numbers and instructions without code."""
+    BANGLA = ('name', 'account_type', 'instructions')
     CODE_CHOICES = [
         ('COD', 'Cash on Delivery / at the chamber'),
         ('BKASH', 'bKash'),
@@ -262,6 +266,11 @@ class OrderItem(models.Model):
     price = models.DecimalField(max_digits=10, decimal_places=2)
     quantity = models.PositiveIntegerField(default=1)
     total_price = models.DecimalField(max_digits=10, decimal_places=2)
+
+    @property
+    def shown_name(self):
+        """The name when it was sold, in Bangla only while the product still has that name."""
+        return self.product.tr.name if self.product and self.product.name == self.product_name else self.product_name
 
     def __str__(self):
         return f"{self.product_name} x {self.quantity}"

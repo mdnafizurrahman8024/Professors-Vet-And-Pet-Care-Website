@@ -100,6 +100,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.PrivatePages',
+    'core.middleware.DailyReminders',
+    'core.middleware.Language',
 ]
 
 ROOT_URLCONF = 'vetcare.urls'
@@ -264,6 +266,16 @@ LOGOUT_REDIRECT_URL = 'home'
 
 # "Continue with Google". The buttons stay hidden until this is set. It is not a secret.
 GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '').strip()
+
+# Phone notifications (Firebase, free). The whole JSON of a service account, as one line, or the path of
+# that file on your own computer. It is a secret: never commit it.
+FIREBASE_SERVICE_ACCOUNT = os.environ.get('FIREBASE_SERVICE_ACCOUNT', '').strip()
+if FIREBASE_SERVICE_ACCOUNT and not FIREBASE_SERVICE_ACCOUNT.startswith('{'):
+    _file = Path(FIREBASE_SERVICE_ACCOUNT)
+    FIREBASE_SERVICE_ACCOUNT = _file.read_text(encoding='utf-8') if _file.is_file() else ''
+
+# Reminders go out once a day, started by the first visitor after eight in the morning.
+DAILY_REMINDERS = 'test' not in sys.argv
 
 # Alerts for the clinic, answers for customers and one-time codes go out by email.
 # Without EMAIL_HOST nothing is sent, and code log-in stays hidden.

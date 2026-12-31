@@ -23,13 +23,17 @@ from accounts.codes import check_code, email_proven, find_user, new_password, se
 from accounts.google import google_user
 from accounts.forms import UserRegistrationForm
 from accounts.models import CustomUser, Pet
+from accounts.privacy import delete_account, is_yes
 from accounts.views import customer_history
 from appointments import services as booking
-from appointments.models import Appointment
+from appointments.models import Appointment, Vaccine
+from appointments.reminders import add_vaccine
 from community.models import Review
 from community.services import add_review, toggle_like
 from core.models import ClinicInfo, NoticeOffer
+from core.words_bn import WORDS
 from inbox.mail import can_email
+from inbox.models import Device
 from gallery.models import SurgeryCase, SurgeryCategory
 from news.models import NewsPost
 from results.numbers import results as clinic_results
@@ -61,6 +65,7 @@ def profile(user, request):
         'full_name': user.get_full_name() or user.username, 'email': user.email or '', 'phone': user.phone or '',
         'address': user.address or '', 'city': user.city, 'is_staff': is_clinic_admin(user),
         'avatar': request.build_absolute_uri(user.avatar.url) if user.avatar else None,
+        'reminders_on': user.reminders_on, 'research_ok': user.research_ok,
         'history': customer_history(user), 'is_verified': user.is_verified, 'has_password': user.has_usable_password(),
     }
 
@@ -71,12 +76,12 @@ def bootstrap(request):
     """Everything the app shows without signing in, in one request."""
     next_slot = booking.next_free_slot()
     return Response({
-        'clinic': s.ClinicSerializer(ClinicInfo.current()).data,
+        'clinic': s.ClinicSerializer(ClinicInfo.current(), context={'request': request}).data,
         'is_open_now': booking.is_open_now(),
         'sign_in': {'google_client_id': settings.GOOGLE_CLIENT_ID, 'email_code': can_email()},
         'next_slot': next_slot,
         'services': [{'code': x.name, 'label': x.label, 'kind': x.kind, 'minutes': x.minutes, 'fee': x.fee,
-                      'note': x.note} for x in booking.active_services()],
+                      'note': x.note, 'name_bn': x.name_bn, 'bangla': x.bangla} for x in booking.active_services()],
         'community': Review.objects.public().summary(),
         'offers': many(s.OfferSerializer, NoticeOffer.objects.live().prefetch_related('products'), request),
         'categories': many(s.CategorySerializer, Category.objects.all(), request),
@@ -87,6 +92,8 @@ def bootstrap(request):
         'case_categories': many(s.CaseCategorySerializer, SurgeryCategory.objects.all(), request),
         'news': many(s.NewsSerializer, NewsPost.objects.visible()[:60], request),
         'payment_methods': many(s.PaymentMethodSerializer, PaymentMethod.objects.filter(is_active=True), request),
+        # Bangla names of the diseases and vaccines that are stored in English.
+        'words': {name: WORDS[name] for name in [*booking.COMMON_DIAGNOSES, *Vaccine.COMMON] if name in WORDS},
     })
 
 
@@ -206,6 +213,24 @@ def register(request):
 @api_view(['POST'])
 def logout(request):
     Token.objects.filter(user=request.user).delete()
+    Device.objects.filter(user=request.user).delete()  # every phone is signed out, so none gets notifications
+    return Response(status=204)
+
+
+@api_view(['POST'])
+def device(request):
+    """The phone says where notifications for this account go, and in which language."""
+    token = str(request.data.get('token') or '').strip()
+    if token and len(token) <= 512:
+        Device.objects.update_or_create(token=token, defaults={
+            'user': request.user, 'language': 'bn' if request.data.get('language') == 'bn' else 'en'})
+    return Response(status=204)
+
+
+@api_view(['POST'])
+@throttle('login')
+def delete_me(request):
+    delete_account(request.user, request.data.get('proof'))
     return Response(status=204)
 
 
@@ -250,6 +275,9 @@ def me(request):
             user.avatar = None
         user.address = str(data.get('address', user.address or ''))
         user.city = str(data.get('city', user.city))[:100] or 'Rajshahi'
+        for choice in ('reminders_on', 'research_ok'):
+            if choice in data:
+                setattr(user, choice, is_yes(data[choice]))
         user.save()
     return Response(profile(user, request))
 
@@ -276,6 +304,21 @@ def pet_detail(request, pk):
     return Response(form.data)
 
 
+@api_view(['GET', 'POST'])
+def vaccines(request):
+    if request.method == 'POST':
+        pet = get_object_or_404(Pet, pk=request.data.get('pet') or 0, owner=request.user)
+        return Response(s.VaccineSerializer(add_vaccine(request.data, user=request.user, pet=pet)).data, status=201)
+    return Response({'common': Vaccine.COMMON,
+                     'results': many(s.VaccineSerializer, Vaccine.objects.filter(user=request.user), request)})
+
+
+@api_view(['DELETE'])
+def vaccine_detail(request, pk):
+    get_object_or_404(Vaccine, pk=pk, user=request.user, by_clinic=False).delete()
+    return Response(status=204)
+
+
 # --- Booking -----------------------------------------------------------------
 
 def _signed_in(request):
@@ -284,7 +327,7 @@ def _signed_in(request):
 
 @api_view(['GET'])
 def my_appointments(request):
-    return Response(many(s.AppointmentSerializer, Appointment.objects.filter(user=request.user), request))
+    return Response(many(s.AppointmentSerializer, Appointment.objects.filter(user=request.user).prefetch_related('vaccines'), request))
 
 
 @api_view(['POST'])

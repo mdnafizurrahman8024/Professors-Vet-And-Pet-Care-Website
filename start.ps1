@@ -33,7 +33,7 @@ Write-Host ("  Python: " + (& $python --version 2>&1))
 
 # 2) Django + requirements installed? (auto-install if missing)
 $depsOk = $true
-try { & $python -c "import django, dotenv, whitenoise, dj_database_url, rest_framework, storages" 2>$null; if ($LASTEXITCODE -ne 0) { $depsOk = $false } } catch { $depsOk = $false }
+try { & $python -c "import django, dotenv, whitenoise, dj_database_url, rest_framework, storages, fpdf, uharfbuzz" 2>$null; if ($LASTEXITCODE -ne 0) { $depsOk = $false } } catch { $depsOk = $false }
 if (-not $depsOk) {
     Write-Host "  Installing dependencies from requirements.txt ..." -ForegroundColor Yellow
     & $python -m pip install -r requirements.txt

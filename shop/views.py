@@ -30,7 +30,7 @@ def shop_home(request):
 
     if search_query:
         products = products.filter(
-            Q(name__icontains=search_query) |
+            Q(name__icontains=search_query) | Q(bangla__name__icontains=search_query) |
             Q(description__icontains=search_query) |
             Q(sku__icontains=search_query) |
             Q(manufacturer__icontains=search_query)

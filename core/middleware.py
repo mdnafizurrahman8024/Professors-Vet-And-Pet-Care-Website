@@ -1,4 +1,50 @@
+import json
+
+from django.utils import translation
 from django.utils.cache import patch_cache_control
+
+from .bangla import is_bangla, say, translate_page
+
+
+class Language:
+    """
+    Finishes a Bangla page: fixed words that are not in the template twice, digits and times.
+    ?lang=bn opens one page in that language, for links from the app and from emails.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        asked = request.GET.get('lang')
+        if asked in ('en', 'bn'):
+            translation.activate(asked)
+            request.LANGUAGE_CODE = asked
+        response = self.get_response(request)
+        if response.streaming or not is_bangla() or request.path.startswith('/admin/'):
+            return response
+        kind = response.get('Content-Type', '')
+        if kind.startswith('text/html'):
+            response.content = translate_page(response.content.decode(response.charset))
+        elif kind.startswith('application/json') and len(response.content) < 4000:
+            data = json.loads(response.content)
+            if isinstance(data, dict):
+                texts = {key: say(data[key]) for key in ('message', 'warning', 'coupon_error') if isinstance(data.get(key), str) and data[key]}
+                if texts:
+                    response.content = json.dumps({**data, **texts}, ensure_ascii=False).encode()
+        return response
+
+
+class DailyReminders:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if not request.path.startswith(('/static/', '/media/')):
+            from appointments.reminders import run_once_a_day
+            run_once_a_day()
+        return response
 
 
 class PrivatePages:

@@ -227,6 +227,11 @@ WORDS = {
 _WHEN = r'(\w+day, \d+ \w+ at \d\d:\d\d [AP]M)'
 
 PATTERNS = [
+    # The age of a pet
+    (r'(\d+) (?:years?|yrs?)(?: old)?', '{1} বছর'),
+    (r'(\d+) months?(?: old)?', '{1} মাস'),
+    (r'(\d+) weeks?(?: old)?', '{1} সপ্তাহ'),
+    (r'(\d+ years?),? (?:and )?(\d+ months?)', '{1} {2}'),
     # Dates inside alerts
     (r'(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, (\d+) (\w+) at (\d\d:\d\d [AP]M)', '{day}, {2} {month}, {4}'),
     # Alerts for the clinic, line by line

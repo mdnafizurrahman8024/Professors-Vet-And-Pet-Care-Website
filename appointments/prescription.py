@@ -116,7 +116,7 @@ def build(visit, bangla):
         (t('Date', 'তারিখ'), date(visit.appointment_date)),
         (t('Kind', 'ধরন'), ', '.join(x for x in (label(kind), visit.pet_breed) if x)),
         (t('Reference', 'নম্বর'), visit.booking_id),
-        (t('Sex and age', 'লিঙ্গ ও বয়স'), ', '.join(x for x in (label(visit.get_pet_gender_display()), n(visit.pet_age or '')) if x)),
+        (t('Sex and age', 'লিঙ্গ ও বয়স'), ', '.join(x for x in (label(visit.get_pet_gender_display()), say(visit.pet_age or '')) if x)),
         (t('Owner', 'মালিক'), visit.owner_name),
         (t('Weight', 'ওজন'), f'{n(weight)} {t("kg", "কেজি")}' if weight else ''),
         (t('Temperature', 'তাপমাত্রা'), f'{n(visit.temperature_c)} °C' if visit.temperature_c else ''),

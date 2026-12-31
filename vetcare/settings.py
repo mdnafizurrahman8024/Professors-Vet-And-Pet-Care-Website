@@ -238,6 +238,11 @@ STORAGES = {
     },
 }
 
+if 'test' in sys.argv:  # tests keep their files in memory, never in the clinic's storage or on this disk
+    USE_SUPABASE_STORAGE = False
+    STORAGES['default'] = {'BACKEND': 'django.core.files.storage.InMemoryStorage'}
+    STORAGES['private'] = {'BACKEND': 'django.core.files.storage.InMemoryStorage', 'OPTIONS': {'base_url': '/manage/files/'}}
+
 # Media files (User avatars, surgery pictures, prescription uploads)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'

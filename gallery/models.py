@@ -41,5 +41,10 @@ class SurgeryCase(models.Model):
     class Meta:
         ordering = ['-is_featured', '-treatment_date', '-created_at']
 
+    @property
+    def youtube_embed(self):
+        from core.youtube import embed_url
+        return embed_url(self.video_url)
+
     def __str__(self):
         return f"{self.title} ({self.pet_species}) - {self.category.name}"

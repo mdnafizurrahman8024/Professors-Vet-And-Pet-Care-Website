@@ -1,5 +1,5 @@
 from django.shortcuts import render, get_object_or_404
-from django.db.models import Q
+from django.db.models import F, Q
 from .models import SurgeryCategory, SurgeryCase
 
 def gallery_list(request):
@@ -31,8 +31,7 @@ def gallery_list(request):
 def gallery_detail(request, case_id):
     case = get_object_or_404(SurgeryCase, id=case_id, is_published=True)
     # Increment view count
-    case.view_count += 1
-    case.save(update_fields=['view_count'])
+    SurgeryCase.objects.filter(pk=case.pk).update(view_count=F('view_count') + 1)
 
     related_cases = SurgeryCase.objects.filter(
         category=case.category, 

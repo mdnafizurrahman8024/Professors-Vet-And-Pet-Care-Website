@@ -40,7 +40,7 @@
                     {% endif %}
 
                     {% if product.has_discount %}
-                        <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500 text-white shadow-xs">
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-500 text-white shadow-xs">
                             -{{ product.discount_percentage }}% OFF
                         </span>
                     {% endif %}
@@ -66,10 +66,10 @@
             <!-- Right 6 cols: Pricing, Details, Add-to-cart -->
             <div class="lg:col-span-6 space-y-6">
                 <div>
-                    <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                    <span class="text-xs font-bold text-brand-600 dark:text-brand-400">
                         {{ product.category.name }}
                     </span>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1 leading-tight">
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1 leading-tight">
                         {{ product.name }}
                     </h1>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -79,7 +79,7 @@
 
                 <!-- Price Box -->
                 <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-baseline gap-3">
-                    <span class="text-3xl font-extrabold text-brand-600 dark:text-brand-400">
+                    <span class="text-3xl font-bold text-brand-600 dark:text-brand-400">
                         ৳{{ product.current_price|floatformat:0 }}
                     </span>
                     {% if product.has_discount %}
@@ -87,10 +87,13 @@
                             ৳{{ product.price|floatformat:0 }}
                         </span>
                         <span class="text-xs font-bold text-rose-500">
-                            Save ৳{{ product.price|add:"-"|add:product.current_price|floatformat:0 }}
+                            Save ৳{{ product.savings|floatformat:0 }}
                         </span>
                     {% endif %}
                 </div>
+
+                {% if product.active_offer %}<p class="text-sm text-emerald-700 dark:text-emerald-400">{{ product.active_offer.title }}{% if product.active_offer.end_date %}, until {{ product.active_offer.end_date|date:"j F, g:i A" }}{% endif %}</p>{% endif %}
+                {% if product.youtube_embed %}{% include '_video.html' with url=product.youtube_embed title=product.name %}{% endif %}
 
                 <!-- Prescription Warning if restricted -->
                 {% if product.is_prescription_required %}
@@ -107,7 +110,7 @@
 
                 <!-- Description -->
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-2">
-                    <h4 class="font-bold text-slate-900 dark:text-white uppercase text-xs">Product Details & Usage:</h4>
+                    <h4 class="font-bold text-slate-900 dark:text-white text-xs">Product Details & Usage:</h4>
                     <p class="leading-relaxed whitespace-pre-line">{{ product.description }}</p>
                 </div>
 
@@ -159,7 +162,7 @@
         <!-- Related Products Section -->
         {% if related_products %}
         <div class="mt-20 pt-10 border-t border-slate-200 dark:border-slate-800">
-            <h3 class="text-xl font-extrabold text-slate-900 dark:text-white mb-6">
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-6">
                 Related Products in {{ product.category.name }}
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">

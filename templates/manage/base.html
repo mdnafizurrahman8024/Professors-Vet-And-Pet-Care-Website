@@ -1,0 +1,55 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{% block title %}Staff panel{% endblock %} | Professor's Vet & Pet Care</title>
+    <link rel="icon" type="image/png" href="{% static 'images/logo.png' %}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {darkMode: 'media', theme: {extend: {
+            colors: {brand: {50: '#ecfdf5', 100: '#d1fae5', 600: '#047857', 700: '#065f46', 800: '#064e3b'}},
+            fontFamily: {sans: ['Plus Jakarta Sans', 'Hind Siliguri', 'system-ui', 'sans-serif']}}}}
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>body { font-variant-numeric: tabular-nums } a, button { transition: background-color .15s, color .15s }</style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm font-sans">
+<div class="lg:flex min-h-screen">
+    <aside class="lg:w-60 lg:min-h-screen bg-white dark:bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-3 px-4 h-16">
+            <img src="{% static 'images/logo.png' %}" alt="" class="w-8 h-8 object-contain">
+            <a href="{% url 'manage_home' %}" class="font-semibold">Staff panel</a>
+        </div>
+        <nav class="flex lg:block gap-1 overflow-x-auto px-2 pb-3 whitespace-nowrap" aria-label="Staff sections">
+            {% include 'manage/_link.html' with key='dashboard' href='/manage/' label='Overview' %}
+            {% include 'manage/_link.html' with key='orders' href='/manage/orders/' label='Orders' %}
+            {% include 'manage/_link.html' with key='visits' href='/manage/visits/' label='Visits' %}
+            <p class="hidden lg:block px-3 pt-6 pb-2 text-xs text-slate-500">Shop</p>
+            {% include 'manage/_link.html' with key='products' href='/manage/products/' label='Products' %}
+            {% include 'manage/_link.html' with key='categories' href='/manage/categories/' label='Categories' %}
+            {% include 'manage/_link.html' with key='offers' href='/manage/offers/' label='Offers and notices' %}
+            <p class="hidden lg:block px-3 pt-6 pb-2 text-xs text-slate-500">Content</p>
+            {% include 'manage/_link.html' with key='news' href='/manage/news/' label='News and videos' %}
+            {% include 'manage/_link.html' with key='cases' href='/manage/cases/' label='Surgery cases' %}
+            <p class="hidden lg:block px-3 pt-6 pb-2 text-xs text-slate-500">Clinic</p>
+            {% include 'manage/_link.html' with key='schedule' href='/manage/schedule/' label='Weekly schedule' %}
+            {% include 'manage/_link.html' with key='closed-days' href='/manage/closed-days/' label='Closed days' %}
+            {% include 'manage/_link.html' with key='payment-methods' href='/manage/payment-methods/' label='Payment methods' %}
+            {% include 'manage/_link.html' with key='clinic' href='/manage/clinic/' label='Details and fees' %}
+            <p class="hidden lg:block px-3 pt-6 pb-2 text-xs text-slate-500">{{ user.get_full_name|default:user.username }}</p>
+            {% include 'manage/_link.html' with key='site' href='/' label='View website' %}
+            {% if user.is_superuser %}{% include 'manage/_link.html' with key='users' href='/admin/accounts/customuser/' label='User accounts' %}{% endif %}
+            {% include 'manage/_link.html' with key='logout' href='/accounts/logout/' label='Log out' %}
+        </nav>
+    </aside>
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl">
+        {% for message in messages %}
+            <p role="status" class="mb-4 px-4 py-3 rounded-lg border {% if message.tags == 'error' %}border-rose-300 bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200{% else %}border-brand-600/30 bg-brand-50 text-brand-800 dark:bg-brand-800 dark:text-brand-50{% endif %}">{{ message }}</p>
+        {% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+</div>
+</body>
+</html>

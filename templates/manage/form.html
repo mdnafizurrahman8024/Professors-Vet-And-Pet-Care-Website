@@ -1,0 +1,33 @@
+{% extends 'manage/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% if section %}<a href="{% url 'manage_list' section %}" class="text-slate-500 underline">{{ title }}</a>{% endif %}
+<h1 class="text-xl font-semibold mt-1 mb-6">{% if item %}Edit {{ singular }}{% else %}Add {{ singular }}{% endif %}</h1>
+<form method="post" enctype="multipart/form-data" class="max-w-2xl space-y-5 p-5 sm:p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="px-4 py-3 rounded-lg bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200">{{ error }}</p>{% endfor %}
+    {% for field in form %}
+    <div>
+        {% if field.widget_type == 'checkbox' %}
+            <label class="flex items-center gap-3">{{ field }}<span class="font-medium">{{ field.label }}</span></label>
+        {% elif field.widget_type == 'checkboxselectmultiple' %}
+            <p class="font-medium mb-1.5">{{ field.label }}</p>
+            <div class="max-h-56 overflow-y-auto rounded-lg border border-slate-300 dark:border-slate-700 p-3 space-y-2">
+                {% for option in field %}<label class="flex items-start gap-3">{{ option.tag }}<span>{{ option.choice_label }}</span></label>{% empty %}Add products first{% endfor %}
+            </div>
+        {% else %}
+            <label for="{{ field.id_for_label }}" class="block font-medium mb-1.5">{{ field.label }}{% if field.field.required %} <span class="text-rose-600">*</span>{% endif %}</label>
+            {{ field }}
+        {% endif %}
+        {% if field.help_text %}<p class="mt-1 text-slate-500">{{ field.help_text }}</p>{% endif %}
+        {% for error in field.errors %}<p class="mt-1 text-rose-700 dark:text-rose-300">{{ error }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <button class="w-full sm:w-auto px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Save</button>
+</form>
+{% if item and editable %}
+<form method="post" action="{% url 'manage_delete' section item.pk %}" class="mt-6" onsubmit="return confirm('Delete this for good? It disappears from the website and the app.')">
+    {% csrf_token %}<button class="text-rose-700 dark:text-rose-300 underline">Delete this {{ singular }}</button>
+</form>
+{% endif %}
+{% endblock %}

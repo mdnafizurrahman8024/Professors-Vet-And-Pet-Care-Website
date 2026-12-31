@@ -19,7 +19,7 @@
         <!-- Case Header -->
         <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-10 border border-slate-200 dark:border-slate-800 shadow-lg mb-8">
             <div class="flex flex-wrap items-center gap-2 mb-3">
-                <span class="bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+                <span class="bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 px-3 py-1 rounded-full text-xs font-bold">
                     {{ case.category.name }}
                 </span>
                 <span class="bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
@@ -30,21 +30,21 @@
                 </span>
             </div>
 
-            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white leading-tight">
+            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 dark:text-white leading-tight">
                 {{ case.title }}
             </h1>
 
             <div class="flex flex-wrap items-center gap-4 sm:gap-8 mt-6 pt-6 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
                 <div>
-                    <span class="text-slate-400 font-bold uppercase text-[10px] block">Chief Surgeon</span>
+                    <span class="text-slate-400 font-bold text-[10px] block">Chief Surgeon</span>
                     <strong class="text-slate-900 dark:text-white">{{ case.chief_surgeon }}</strong>
                 </div>
                 <div>
-                    <span class="text-slate-400 font-bold uppercase text-[10px] block">Patient Pet</span>
+                    <span class="text-slate-400 font-bold text-[10px] block">Patient Pet</span>
                     <strong class="text-slate-900 dark:text-white">{{ case.pet_species }} ({{ case.pet_name }})</strong>
                 </div>
                 <div>
-                    <span class="text-slate-400 font-bold uppercase text-[10px] block">Procedure Date</span>
+                    <span class="text-slate-400 font-bold text-[10px] block">Procedure Date</span>
                     <strong class="text-slate-900 dark:text-white">{{ case.treatment_date|date:"F d, Y" }}</strong>
                 </div>
             </div>
@@ -53,7 +53,7 @@
         <!-- Before & After Comparison or Media Showcase -->
         {% if case.before_image and case.after_image %}
         <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-lg mb-8">
-            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
                 <i class="fa-solid fa-code-compare text-rose-500"></i> Pre-Op vs Post-Op Healing
             </h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -82,13 +82,13 @@
         {% endif %}
 
         <!-- Video Walkthrough if present -->
-        {% if case.video_url %}
+        {% if case.youtube_embed %}
         <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-lg mb-8">
-            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
                 <i class="fa-solid fa-circle-play text-rose-500"></i> Procedure Video Documentation
             </h2>
             <div class="aspect-video w-full rounded-2xl overflow-hidden bg-black">
-                <iframe src="{{ case.video_url }}" title="{{ case.title }}" class="w-full h-full" frameborder="0" allowfullscreen></iframe>
+                <iframe src="{{ case.youtube_embed }}" title="{{ case.title }}" class="w-full h-full" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
             </div>
         </div>
         {% endif %}
@@ -99,7 +99,7 @@
             <div class="lg:col-span-2 space-y-6">
                 <!-- 1. Diagnosis -->
                 <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h3 class="font-extrabold text-base text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+                    <h3 class="font-bold text-base text-slate-900 dark:text-white mb-2 flex items-center gap-2">
                         <i class="fa-solid fa-notes-medical text-brand-500"></i> Clinical Diagnosis & Presentation
                     </h3>
                     <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
@@ -109,7 +109,7 @@
 
                 <!-- 2. Procedure Details -->
                 <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h3 class="font-extrabold text-base text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+                    <h3 class="font-bold text-base text-slate-900 dark:text-white mb-2 flex items-center gap-2">
                         <i class="fa-solid fa-scalpel-path text-rose-500"></i> Surgical Intervention & Technique
                     </h3>
                     <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
@@ -119,7 +119,7 @@
 
                 <!-- 3. Recovery Outcome -->
                 <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h3 class="font-extrabold text-base text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+                    <h3 class="font-bold text-base text-slate-900 dark:text-white mb-2 flex items-center gap-2">
                         <i class="fa-solid fa-shield-heart text-emerald-500"></i> Post-Op Care & Outcome
                     </h3>
                     <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
@@ -130,11 +130,11 @@
 
             <!-- Right 1 col: Doctor Consultation Callout -->
             <div class="space-y-6">
-                <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-3xl p-6 shadow-xl space-y-4">
+                <div class="bg-brand-600 text-white rounded-3xl p-6 shadow-xl space-y-4">
                     <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-2xl">
                         <i class="fa-solid fa-user-doctor"></i>
                     </div>
-                    <h4 class="font-extrabold text-lg text-white">Does Your Pet Need Surgical Care?</h4>
+                    <h4 class="font-bold text-lg text-white">Does Your Pet Need Surgical Care?</h4>
                     <p class="text-xs text-emerald-100 leading-relaxed">
                         Book a thorough clinical examination with Dr. Abdulla Al Mamun Bhuyan for fracture repairs, tumor removal, or preventative care.
                     </p>
@@ -145,9 +145,9 @@
 
                 <!-- Clinic Helpline -->
                 <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm text-center">
-                    <p class="text-xs text-slate-400 font-bold uppercase mb-1">Clinic Hotline (Rajshahi)</p>
-                    <a href="tel:+8801316254500" class="text-base font-extrabold text-slate-900 dark:text-white hover:text-brand-600 flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-phone-volume text-brand-500"></i> +8801316254500
+                    <p class="text-xs text-slate-400 font-bold mb-1">Clinic Hotline (Rajshahi)</p>
+                    <a href="tel:{{ clinic.cell_number }}" class="text-base font-bold text-slate-900 dark:text-white hover:text-brand-600 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-phone-volume text-brand-500"></i> {{ clinic.cell_number }}
                     </a>
                     <p class="text-[11px] text-slate-400 mt-2">138 Debishing Para, Madrashar More</p>
                 </div>

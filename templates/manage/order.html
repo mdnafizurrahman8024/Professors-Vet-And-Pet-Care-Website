@@ -1,0 +1,28 @@
+{% extends 'manage/base.html' %}
+{% block title %}{{ order.order_number }}{% endblock %}
+{% block content %}
+<a href="{% url 'manage_orders' %}" class="text-slate-500 underline">Orders</a>
+<h1 class="text-xl font-semibold mt-1 mb-6">{{ order.order_number }}</h1>
+<div class="grid lg:grid-cols-2 gap-6">
+    <section class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+        <div><p class="font-semibold">{{ order.full_name }}</p><p><a class="underline" href="tel:{{ order.phone }}">{{ order.phone }}</a> {{ order.email }}</p><p>{{ order.shipping_address }}, {{ order.city }}</p>{% if order.order_notes %}<p class="mt-2 text-slate-500">Note: {{ order.order_notes }}</p>{% endif %}</div>
+        <div class="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-2">
+            {% for i in order.items.all %}<p class="flex justify-between gap-4"><span>{{ i.product_name }} × {{ i.quantity }}</span><span>৳{{ i.total_price|floatformat:"0g" }}</span></p>{% endfor %}
+        </div>
+        <div class="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-1">
+            {% if order.discount_amount %}<p class="flex justify-between"><span>Coupon {{ order.coupon_code }}</span><span>-৳{{ order.discount_amount|floatformat:"0g" }}</span></p>{% endif %}
+            <p class="flex justify-between"><span>Delivery</span><span>৳{{ order.delivery_fee|floatformat:"0g" }}</span></p>
+            <p class="flex justify-between text-base font-semibold"><span>Total</span><span>৳{{ order.total_amount|floatformat:"0g" }}</span></p>
+        </div>
+    </section>
+    <form method="post" class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">{% csrf_token %}
+        <div class="p-4 rounded-lg bg-slate-50 dark:bg-slate-800"><p>{{ order.get_payment_method_display }}</p>
+            {% if order.transaction_id %}<p class="font-semibold text-base select-all">{{ order.transaction_id }}</p><p class="text-slate-500">Find this ID in the clinic's bKash, Nagad or bank account before choosing Paid</p>{% endif %}
+            <p class="flex gap-4 mt-1">{% if order.payment_proof %}<a class="underline" target="_blank" href="{% url 'manage_order_file' order.pk 'proof' %}">Payment screenshot</a>{% endif %}{% if order.prescription_file %}<a class="underline" target="_blank" href="{% url 'manage_order_file' order.pk 'prescription' %}">Prescription</a>{% endif %}</p></div>
+        <label class="block"><span class="font-medium">Payment</span><select name="payment_status" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{% for c, l in payment_statuses %}<option value="{{ c }}" {% if c == order.payment_status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+        <label class="block"><span class="font-medium">Order status</span><select name="status" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{% for c, l in statuses %}<option value="{{ c }}" {% if c == order.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select><span class="text-slate-500">Cancelling puts the items back in stock and cannot be undone</span></label>
+        <label class="block"><span class="font-medium">Message to the customer</span><input name="staff_note" maxlength="255" value="{{ order.staff_note }}" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></label>
+        <button class="px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Save</button>
+    </form>
+</div>
+{% endblock %}

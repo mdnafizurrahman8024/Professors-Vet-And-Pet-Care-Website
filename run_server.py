@@ -63,7 +63,7 @@ def port_is_free(port):
 
 def ensure_dependencies():
     missing = []
-    for module in ("django", "dotenv", "whitenoise", "dj_database_url", "PIL"):
+    for module in ("django", "dotenv", "whitenoise", "dj_database_url", "PIL", "rest_framework", "storages", "boto3"):
         try:
             __import__(module)
         except ImportError:
@@ -125,7 +125,7 @@ def main():
 
     print("")
     print("  Local site  ->  http://127.0.0.1:{}/".format(port))
-    print("  Admin panel ->  http://127.0.0.1:{}/admin/   (admin / admin)".format(port))
+    print("  Admin panel ->  http://127.0.0.1:{}/manage/".format(port))
     print("  Press CTRL+C to stop.")
     print("")
 

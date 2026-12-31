@@ -15,17 +15,17 @@
             <div class="flex items-center gap-3">
                 <img src="{% static 'images/logo.png' %}" alt="Logo" class="w-14 h-14 object-contain rounded-2xl bg-brand-50 p-1 border border-brand-200">
                 <div>
-                    <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Professor's Vet & Pet Care</h2>
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white">Professor's Vet & Pet Care</h2>
                     <p class="text-xs text-slate-500">138 Debishing Para, Madrashar More, Rajshahi</p>
-                    <p class="text-[11px] text-brand-600 font-bold">Hotline: +8801316254500</p>
+                    <p class="text-[11px] text-brand-600 font-bold">Hotline: {{ clinic.cell_number }}</p>
                 </div>
             </div>
 
             <div class="text-center sm:text-right">
-                <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full {% if order.payment_status == 'PAID' %}bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300{% else %}bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300{% endif %}">
-                    {{ order.payment_status }}
+                <span class="text-xs font-bold px-3 py-1 rounded-full {% if order.payment_status == 'PAID' %}bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300{% else %}bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300{% endif %}">
+                    {{ order.get_payment_status_display }}
                 </span>
-                <p class="font-mono font-extrabold text-lg text-slate-900 dark:text-white mt-1">{{ order.order_number }}</p>
+                <p class="font-mono font-bold text-lg text-slate-900 dark:text-white mt-1">{{ order.order_number }}</p>
                 <p class="text-[11px] text-slate-400">{{ order.created_at|date:"F d, Y • h:i A" }}</p>
             </div>
         </div>
@@ -33,15 +33,15 @@
         <!-- Billing & Shipping Information -->
         <div class="py-6 grid grid-cols-1 sm:grid-cols-2 gap-6 border-b border-slate-100 dark:border-slate-800 text-xs">
             <div>
-                <span class="text-slate-400 font-bold uppercase text-[10px] block mb-1">Delivering To</span>
-                <p class="font-extrabold text-sm text-slate-900 dark:text-white">{{ order.full_name }}</p>
+                <span class="text-slate-400 font-bold text-[10px] block mb-1">Delivering To</span>
+                <p class="font-bold text-sm text-slate-900 dark:text-white">{{ order.full_name }}</p>
                 <p class="text-slate-600 dark:text-slate-300 mt-0.5">{{ order.shipping_address }}, {{ order.city }}</p>
                 <p class="text-slate-500 font-mono mt-0.5">{{ order.phone }}</p>
                 <p class="text-slate-400">{{ order.email }}</p>
             </div>
 
             <div>
-                <span class="text-slate-400 font-bold uppercase text-[10px] block mb-1">Payment & Order Details</span>
+                <span class="text-slate-400 font-bold text-[10px] block mb-1">Payment & Order Details</span>
                 <p class="text-slate-700 dark:text-slate-300 font-semibold">
                     Method: <strong class="text-slate-900 dark:text-white">{{ order.get_payment_method_display }}</strong>
                 </p>
@@ -60,7 +60,7 @@
         <div class="py-6 border-b border-slate-100 dark:border-slate-800 overflow-x-auto">
             <table class="w-full min-w-[480px] text-left text-xs">
                 <thead>
-                    <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold uppercase text-[10px]">
+                    <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold text-[10px]">
                         <th class="py-2">Item Description</th>
                         <th class="py-2 text-center">Unit Price</th>
                         <th class="py-2 text-center">Qty</th>
@@ -73,7 +73,7 @@
                         <td class="py-3 font-semibold text-slate-800 dark:text-slate-200">{{ item.product_name }}</td>
                         <td class="py-3 text-center text-slate-600 dark:text-slate-400 font-mono">৳{{ item.price|floatformat:0 }}</td>
                         <td class="py-3 text-center text-slate-800 dark:text-slate-200 font-bold">{{ item.quantity }}</td>
-                        <td class="py-3 text-right font-extrabold text-slate-900 dark:text-white font-mono">৳{{ item.total_price|floatformat:0 }}</td>
+                        <td class="py-3 text-right font-bold text-slate-900 dark:text-white font-mono">৳{{ item.total_price|floatformat:0 }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -87,13 +87,14 @@
                     <span>Subtotal:</span>
                     <span class="font-bold font-mono">৳{{ order.subtotal|floatformat:0 }}</span>
                 </div>
+                {% if order.discount_amount %}<div class="flex justify-between"><span>Coupon {{ order.coupon_code }}:</span><span class="font-bold font-mono">-৳{{ order.discount_amount|floatformat:0 }}</span></div>{% endif %}
                 <div class="flex justify-between">
                     <span>Delivery (Rajshahi):</span>
                     <span class="font-bold font-mono">৳{{ order.delivery_fee|floatformat:0 }}</span>
                 </div>
                 <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-between text-sm">
-                    <span class="font-extrabold text-slate-900 dark:text-white">Total Amount:</span>
-                    <span class="font-extrabold text-brand-600 dark:text-brand-400 font-mono text-base">৳{{ order.total_amount|floatformat:0 }}</span>
+                    <span class="font-bold text-slate-900 dark:text-white">Total Amount:</span>
+                    <span class="font-bold text-brand-600 dark:text-brand-400 font-mono text-base">৳{{ order.total_amount|floatformat:0 }}</span>
                 </div>
             </div>
         </div>
@@ -101,10 +102,18 @@
         <!-- Footer Advice -->
         <div class="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 text-center">
             <p>Thank you for shopping with Professor's Vet & Pet Care.</p>
-            <p class="mt-0.5">For delivery inquiries, contact our Rajshahi chamber at <strong>+8801316254500</strong> or email <strong>bhuyan@ru.ac.bd</strong>.</p>
+            <p class="mt-0.5">For delivery inquiries, contact our Rajshahi chamber at <strong>{{ clinic.cell_number }}</strong> or email <strong>bhuyan@ru.ac.bd</strong>.</p>
         </div>
 
     </div>
+
+    {% if order.staff_note %}<p class="mt-6 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950 text-sm">Message from the clinic: {{ order.staff_note }}</p>{% endif %}
+    {% if can_pay and payment_methods %}
+    <form method="post" action="{% url 'order_payment' order.order_number %}" enctype="multipart/form-data" class="mt-6 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">{% csrf_token %}
+        <h2 class="font-semibold">Pay for this order now</h2>
+        {% include 'shop/_payment_fields.html' with amount=order.total_amount show_proof=True %}
+        <button class="px-6 py-3 rounded-xl bg-brand-700 text-white text-sm font-semibold">Send payment details</button></form>
+    {% endif %}
 
     <!-- Actions -->
     <div class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">

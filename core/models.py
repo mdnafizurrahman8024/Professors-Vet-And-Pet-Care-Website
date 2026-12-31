@@ -1,6 +1,30 @@
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models import Q
+from django.utils import timezone
+
+from .youtube import embed_url, validate_youtube
+
+
+class NoticeOfferQuerySet(models.QuerySet):
+    def live(self, at=None):
+        """Active items whose start/end window contains the given moment."""
+        at = at or timezone.now()
+        return self.filter(
+            Q(start_date__isnull=True) | Q(start_date__lte=at),
+            Q(end_date__isnull=True) | Q(end_date__gte=at),
+            is_active=True,
+        )
+
 
 class NoticeOffer(models.Model):
+    """
+    A notice, or an offer that changes prices.
+
+    With a coupon code the discount applies when the customer enters the code.
+    Without one it applies automatically to the chosen products or category.
+    """
     BADGE_TYPES = [
         ('OFFER', 'Special Offer (অফার)'),
         ('NOTICE', 'Clinic Notice (বিজ্ঞপ্তি)'),
@@ -15,16 +39,64 @@ class NoticeOffer(models.Model):
     is_marquee = models.BooleanField(default=True, help_text="Show in the top moving announcement ticker")
     is_banner = models.BooleanField(default=True, help_text="Show in the hero offer cards")
     discount_code = models.CharField(max_length=50, blank=True, null=True, help_text="e.g. VETCARE20")
-    discount_percentage = models.PositiveIntegerField(blank=True, null=True, help_text="e.g. 15 for 15% off")
+    discount_percentage = models.PositiveIntegerField(
+        blank=True, null=True, validators=[MinValueValidator(1), MaxValueValidator(100)], help_text="e.g. 15 for 15% off")
     link_url = models.CharField(max_length=255, blank=True, null=True, default="/shop/")
     is_active = models.BooleanField(default=True)
     priority = models.IntegerField(default=0, help_text="Higher priority items appear first")
     start_date = models.DateTimeField(null=True, blank=True)
     end_date = models.DateTimeField(null=True, blank=True)
+    image = models.ImageField(upload_to='offers/', blank=True, null=True)
+    video_url = models.URLField(blank=True, default='', validators=[validate_youtube], help_text="YouTube link (optional)")
+    discount_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(1)],
+        help_text="Fixed amount off in BDT")
+    offer_price = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(1)],
+        help_text="Special price in BDT for each selected product")
+    min_order_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)],
+        help_text="Coupon works only when the eligible items reach this amount")
+    products = models.ManyToManyField('shop.Product', blank=True, related_name='offers')
+    category = models.ForeignKey(
+        'shop.Category', on_delete=models.SET_NULL, null=True, blank=True, related_name='offers')
     created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = NoticeOfferQuerySet.as_manager()
 
     class Meta:
         ordering = ['-priority', '-created_at']
+
+    def clean(self):
+        kinds = [v for v in (self.discount_percentage, self.discount_amount, self.offer_price) if v]
+        if len(kinds) > 1:
+            raise ValidationError('Choose only one: percentage, amount off, or offer price.')
+        if self.start_date and self.end_date and self.end_date <= self.start_date:
+            raise ValidationError({'end_date': 'The end must be after the start.'})
+        if self.discount_code:
+            self.discount_code = self.discount_code.strip().upper()
+            clash = NoticeOffer.objects.filter(discount_code__iexact=self.discount_code).exclude(pk=self.pk)
+            if clash.exists():
+                raise ValidationError({'discount_code': 'Another offer already uses this code.'})
+            if self.offer_price:
+                raise ValidationError({'offer_price': 'An offer price cannot be combined with a coupon code.'})
+            if not kinds:
+                raise ValidationError({'discount_code': 'Set a percentage or amount for this code.'})
+
+    @property
+    def schedule_state(self):
+        now = timezone.now()
+        if not self.is_active:
+            return 'off'
+        if self.start_date and self.start_date > now:
+            return 'upcoming'
+        if self.end_date and self.end_date < now:
+            return 'ended'
+        return 'live'
+
+    @property
+    def youtube_embed(self):
+        return embed_url(self.video_url)
 
     def __str__(self):
         return f"[{self.badge_text}] {self.title}"
@@ -58,6 +130,12 @@ class ClinicInfo(models.Model):
     )
     operating_hours = models.CharField(max_length=255, default="Sat - Thu: 04:00 PM - 09:30 PM | Friday: 10:00 AM - 08:00 PM")
     emergency_contact = models.CharField(max_length=50, default="+8801316254500")
+    delivery_fee = models.DecimalField(max_digits=8, decimal_places=2, default=60, validators=[MinValueValidator(0)])
+    consultation_fee = models.DecimalField(max_digits=8, decimal_places=2, default=500, validators=[MinValueValidator(0)])
+
+    @classmethod
+    def current(cls):
+        return cls.objects.order_by('id').first() or cls()
 
     def __str__(self):
         return self.clinic_name

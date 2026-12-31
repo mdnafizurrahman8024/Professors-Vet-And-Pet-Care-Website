@@ -1,0 +1,17 @@
+from django.urls import path, re_path
+
+from . import views
+
+urlpatterns = [
+    path('', views.dashboard, name='manage_home'),
+    path('clinic/', views.clinic, name='manage_clinic'),
+    path('orders/', views.orders, name='manage_orders'),
+    path('orders/<int:pk>/', views.order_detail, name='manage_order'),
+    re_path(r'^orders/(?P<pk>\d+)/(?P<kind>prescription|proof)/$', views.order_file, name='manage_order_file'),
+    path('visits/', views.visits, name='manage_visits'),
+    path('visits/<int:pk>/', views.visit_detail, name='manage_visit'),
+    path('<slug:section>/', views.item_list, name='manage_list'),
+    path('<slug:section>/new/', views.item_form, name='manage_new'),
+    path('<slug:section>/<int:pk>/', views.item_form, name='manage_edit'),
+    path('<slug:section>/<int:pk>/delete/', views.item_delete, name='manage_delete'),
+]

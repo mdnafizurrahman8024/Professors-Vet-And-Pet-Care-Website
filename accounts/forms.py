@@ -1,6 +1,8 @@
 from django import forms
 from django.contrib.auth import authenticate
 from django.core.exceptions import ValidationError
+from django.contrib.auth.password_validation import validate_password
+from .backends import phone_variants
 from .models import CustomUser, Pet
 
 class UserRegistrationForm(forms.ModelForm):
@@ -51,7 +53,7 @@ class UserRegistrationForm(forms.ModelForm):
 
     def clean_phone(self):
         phone = self.cleaned_data.get('phone').strip()
-        if CustomUser.objects.filter(phone=phone).exists():
+        if CustomUser.objects.filter(phone__in=phone_variants(phone)).exists():
             raise ValidationError("An account with this phone number already exists.")
         return phone
 
@@ -61,6 +63,11 @@ class UserRegistrationForm(forms.ModelForm):
         p2 = cleaned_data.get('confirm_password')
         if p1 and p2 and p1 != p2:
             self.add_error('confirm_password', "Passwords do not match.")
+        elif p1:
+            try:
+                validate_password(p1)
+            except ValidationError as error:
+                self.add_error('password', error)
         return cleaned_data
 
 

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}News and videos | Professor's Vet & Pet Care{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <h1 class="text-3xl font-semibold text-slate-900 dark:text-white">News and videos</h1>
+    <div class="flex gap-2 overflow-x-auto mt-6 mb-8 text-sm whitespace-nowrap">
+        <a href="?" class="px-4 py-2 rounded-lg {% if not selected_kind %}bg-brand-700 text-white{% else %}border border-slate-200 dark:border-slate-700{% endif %}">All</a>
+        {% for code, label in kinds %}<a href="?kind={{ code }}" class="px-4 py-2 rounded-lg {% if selected_kind == code %}bg-brand-700 text-white{% else %}border border-slate-200 dark:border-slate-700{% endif %}">{{ label }}</a>{% endfor %}
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">{% for post in posts %}{% include 'news/_card.html' %}{% empty %}<p class="text-slate-500 py-12">Nothing published here yet</p>{% endfor %}</div>
+</div>
+{% endblock %}

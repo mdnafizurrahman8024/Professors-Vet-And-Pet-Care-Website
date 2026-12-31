@@ -1,20 +1,13 @@
-from .models import NoticeOffer, ClinicInfo
+from .models import ClinicInfo, NoticeOffer
+
 
 def global_context(request):
-    try:
-        clinic = ClinicInfo.objects.first()
-        if not clinic:
-            clinic = ClinicInfo()
-            
-        marquee_notices = NoticeOffer.objects.filter(is_active=True, is_marquee=True)
-        banner_offers = NoticeOffer.objects.filter(is_active=True, is_banner=True)
-    except Exception:
-        clinic = None
-        marquee_notices = []
-        banner_offers = []
-
+    # The staff panel and the API do not show the public header.
+    if request.path.startswith(('/manage/', '/api/', '/admin/')):
+        return {}
+    live = list(NoticeOffer.objects.live())
     return {
-        'clinic': clinic,
-        'marquee_notices': marquee_notices,
-        'banner_offers': banner_offers,
+        'clinic': ClinicInfo.current(),
+        'marquee_notices': [n for n in live if n.is_marquee],
+        'banner_offers': [n for n in live if n.is_banner],
     }

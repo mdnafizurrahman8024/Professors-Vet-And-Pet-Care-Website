@@ -1,0 +1,130 @@
+"""Order and payment rules shared by the website, the app API and both admin panels."""
+import re
+import uuid
+
+from django.db import transaction
+from django.db.models import F
+from PIL import Image
+
+from appointments.models import Appointment
+
+from .models import Order, OrderItem, PaymentMethod, Product
+from .pricing import PricingError, build_quote
+
+_TRX = re.compile(r'^[A-Z0-9-]{6,40}$')
+
+
+def check_upload(upload, allow_pdf=False):
+    """Accept only photos (and PDFs for prescriptions) up to 8 MB."""
+    if not upload:
+        return None
+    if upload.size > 8 * 1024 * 1024:
+        raise PricingError('The file is too large. Please use one under 8 MB.')
+    head = upload.read(12)
+    upload.seek(0)
+    if allow_pdf and head.startswith(b'%PDF'):
+        extension = '.pdf'
+    else:
+        try:
+            with Image.open(upload) as image:
+                extension = {'JPEG': '.jpg', 'PNG': '.png', 'WEBP': '.webp'}.get(image.format)
+        except Exception:
+            extension = None
+        upload.seek(0)
+    if not extension:
+        raise PricingError('Please attach a JPG, PNG or WEBP photo' + (' or a PDF.' if allow_pdf else '.'))
+    # A random name keeps the original file name private and the type honest.
+    upload.name = f'{uuid.uuid4().hex}{extension}'
+    return upload
+
+
+def check_payment(method_code, transaction_id, exclude=None):
+    """Validate a payment choice. Returns (method code, clean transaction id, payment status)."""
+    method = PaymentMethod.objects.filter(code=method_code, is_active=True).first()
+    if not method:
+        raise PricingError('This payment method is not available right now.')
+    if not method.needs_transaction:
+        return method.code, '', 'UNPAID'
+    trx = (transaction_id or '').strip().upper()
+    if not _TRX.match(trx):
+        raise PricingError('Enter the transaction ID from your payment message.')
+    orders = Order.objects.filter(transaction_id__iexact=trx)
+    visits = Appointment.objects.filter(transaction_id__iexact=trx)
+    if isinstance(exclude, Order):
+        orders = orders.exclude(pk=exclude.pk)
+    elif isinstance(exclude, Appointment):
+        visits = visits.exclude(pk=exclude.pk)
+    if orders.exists() or visits.exists():
+        raise PricingError('This transaction ID was already used.')
+    # Staff confirm the money arrived before anything is marked as paid.
+    return method.code, trx, 'SUBMITTED'
+
+
+@transaction.atomic
+def place_order(*, items, customer, payment_method, transaction_id='', coupon_code='',
+                prescription=None, payment_proof=None, user=None, source='WEB', expected_total=None):
+    """items: {product_id: quantity}. Raises PricingError with a message for the customer."""
+    if not items:
+        raise PricingError('Your cart is empty.')
+    prescription = check_upload(prescription, allow_pdf=True)
+    payment_proof = check_upload(payment_proof)
+    # Lock in id order so two simultaneous orders cannot deadlock or oversell.
+    products = {p.id: p for p in Product.objects.select_for_update().filter(
+        id__in=items, is_active=True).order_by('id')}
+    pairs = []
+    for product_id, quantity in items.items():
+        product = products.get(product_id)
+        if not product:
+            raise PricingError('An item in your cart is no longer available. Please review your cart.')
+        if quantity < 1 or product.stock_quantity < quantity:
+            raise PricingError(f"Only {product.stock_quantity} of '{product.name}' left. Please adjust your cart.")
+        pairs.append((product, quantity))
+
+    quote = build_quote(pairs, coupon_code, fresh=True)
+    if expected_total is not None and quote.total != expected_total:
+        raise PricingError(f'Prices changed. The new total is ৳{quote.total:.0f}. Please check and confirm again.')
+    if quote.needs_prescription and not prescription:
+        raise PricingError('Please attach a prescription. An item in your cart requires it.')
+    method, trx, payment_status = check_payment(payment_method, transaction_id)
+
+    order = Order.objects.create(
+        user=user, subtotal=quote.subtotal, discount_amount=quote.discount, coupon_code=quote.coupon_code,
+        delivery_fee=quote.delivery_fee, total_amount=quote.total, payment_method=method,
+        payment_status=payment_status, transaction_id=trx or None, prescription_file=prescription,
+        payment_proof=payment_proof, source=source, **customer)
+    for line in quote.lines:
+        OrderItem.objects.create(
+            order=order, product=line['product'], product_name=line['product'].name,
+            price=line['price'], quantity=line['quantity'], total_price=line['total'])
+        Product.objects.filter(pk=line['product'].pk).update(stock_quantity=F('stock_quantity') - line['quantity'])
+    return order
+
+
+@transaction.atomic
+def set_order_status(order, status):
+    """Change an order's status, returning stock once when it is cancelled."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if status not in dict(Order.STATUS_CHOICES):
+        raise PricingError('Unknown order status.')
+    if order.status == status:
+        return order
+    if order.status == 'CANCELLED':
+        raise PricingError('A cancelled order cannot be reopened. Please create a new order.')
+    if status == 'CANCELLED':
+        for item in order.items.exclude(product=None):
+            Product.objects.filter(pk=item.product_id).update(stock_quantity=F('stock_quantity') + item.quantity)
+    order.status = status
+    order.save(update_fields=['status', 'updated_at'])
+    return order
+
+
+def resubmit_payment(target, method_code, transaction_id, proof=None):
+    """Let a customer send payment details again for an unpaid order or visit."""
+    if target.status == 'CANCELLED' or target.payment_status not in ('UNPAID', 'REJECTED'):
+        raise PricingError('Payment details cannot be changed now.')
+    method, trx, status = check_payment(method_code, transaction_id, exclude=target)
+    target.payment_method, target.transaction_id, target.payment_status = method, trx, status
+    if isinstance(target, Order) and proof:
+        target.payment_proof = check_upload(proof)
+    target.save()
+    return target

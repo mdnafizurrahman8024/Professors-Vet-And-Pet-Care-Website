@@ -2,14 +2,28 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.utils.crypto import get_random_string
+from django.conf import settings
+from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.core.mail import send_mail
+from django.utils.encoding import force_bytes
+from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_encode
 from django.db.models import Q
 from django.urls import reverse
 from .models import CustomUser, Pet
 from .forms import UserRegistrationForm, UserLoginForm, UserProfileForm, PetForm
-from .backends import EmailOrPhoneBackend
+from .backends import EmailOrPhoneBackend, phone_variants
 from appointments.models import Appointment
 from shop.models import Order
+
+def safe_next(request, fallback):
+    """Only follow ?next= links that stay on this site."""
+    url = request.GET.get('next', '')
+    if url.startswith('/') and url_has_allowed_host_and_scheme(url, {request.get_host()}, request.is_secure()):
+        return url
+    return fallback
+
 
 def register_view(request):
     if request.user.is_authenticated:
@@ -45,7 +59,7 @@ def register_view(request):
             messages.success(request, f"Welcome to Professor's Vet & Pet Care, {first_name}! Your account has been registered.")
             
             # If user came from checkout or appointment, redirect back
-            next_url = request.GET.get('next') or 'user_dashboard'
+            next_url = safe_next(request, 'user_dashboard')
             return redirect(next_url)
     else:
         form = UserRegistrationForm()
@@ -57,7 +71,7 @@ def login_view(request):
     if request.user.is_authenticated:
         return redirect('user_dashboard')
 
-    next_url = request.GET.get('next', 'user_dashboard')
+    next_url = safe_next(request, 'user_dashboard')
 
     if request.method == 'POST':
         form = UserLoginForm(request.POST)
@@ -101,44 +115,8 @@ def dashboard_view(request):
 
     # Fetch user data
     pets = Pet.objects.filter(owner=user).order_by('-created_at')
-    appointments = Appointment.objects.filter(Q(user=user) | Q(owner_email=user.email) | Q(owner_phone=user.phone)).distinct().order_by('-appointment_date', '-appointment_time')
-    orders = Order.objects.filter(Q(user=user) | Q(email=user.email)).distinct().order_by('-created_at')
-    history = []
-    for appointment in appointments:
-        history.append({
-            'timestamp': appointment.created_at,
-            'icon': 'fa-calendar-check',
-            'color': 'blue',
-            'title': 'Doctor appointment booked',
-            'description': f'{appointment.service_type} for {appointment.pet_name}',
-            'status': appointment.get_status_display(),
-            'reference': appointment.booking_id,
-            'url': reverse('user_dashboard') + '?tab=appointments',
-        })
-    for order in orders:
-        history.append({
-            'timestamp': order.created_at,
-            'icon': 'fa-bag-shopping',
-            'color': 'amber',
-            'title': 'Pet store order placed',
-            'description': f'{order.order_number} · {order.get_status_display()}',
-            'status': f'{order.payment_status} · ৳{order.total_amount:.0f}',
-            'reference': order.order_number,
-            'url': reverse('user_dashboard') + '?tab=orders',
-        })
-        if order.payment_status == 'PAID':
-            history.append({
-                'timestamp': order.updated_at,
-                'icon': 'fa-credit-card',
-                'color': 'emerald',
-                'title': 'Payment recorded',
-                'description': f'{order.get_payment_method_display()} for {order.order_number}',
-                'status': f'Paid · ৳{order.total_amount:.0f}',
-                'reference': order.transaction_id or order.order_number,
-                'url': reverse('order_confirmation', kwargs={'order_number': order.order_number}),
-            })
-    history.sort(key=lambda item: item['timestamp'], reverse=True)
-
+    appointments = Appointment.objects.filter(user=user).order_by('-appointment_date', '-appointment_time')
+    orders = Order.objects.filter(user=user).prefetch_related('items').order_by('-created_at')
     # Profile Update handling
     if request.method == 'POST' and 'update_profile' in request.POST:
         profile_form = UserProfileForm(request.POST, request.FILES, instance=user)
@@ -157,10 +135,10 @@ def dashboard_view(request):
 
         if not user.check_password(current_p):
             messages.error(request, "Current password was incorrect.")
-        elif len(new_p) < 6:
-            messages.error(request, "New password must be at least 6 characters.")
         elif new_p != confirm_p:
             messages.error(request, "New passwords do not match.")
+        elif password_problem(new_p, user):
+            messages.error(request, password_problem(new_p, user))
         else:
             user.set_password(new_p)
             user.save()
@@ -176,7 +154,6 @@ def dashboard_view(request):
         'pets': pets,
         'appointments': appointments,
         'orders': orders,
-        'history': history,
         'active_tab': active_tab,
     })
 
@@ -204,36 +181,31 @@ def delete_pet_view(request, pet_id):
     return redirect('/accounts/dashboard/?tab=pets')
 
 
+def password_problem(password, user):
+    try:
+        validate_password(password or '', user)
+    except ValidationError as error:
+        return error.messages[0]
+    return ''
+
+
 def password_reset_view(request):
-    """Secure account recovery simulation"""
-    step = 'request'
-    if request.method == 'POST':
-        if 'request_reset' in request.POST:
-            credential = request.POST.get('credential', '').strip()
-            user = CustomUser.objects.filter(Q(email__iexact=credential) | Q(phone=credential)).first()
-            if user:
-                # In production, send email/SMS token. For seamless usability, generate temporary secure reset link
-                token = get_random_string(32)
-                request.session['reset_user_id'] = user.id
-                request.session['reset_token'] = token
-                messages.success(request, f"Password reset instructions have been generated for {user.email or user.phone}.")
-                return render(request, 'accounts/password_reset.html', {'step': 'confirm', 'target_user': user})
-            else:
-                messages.error(request, "No account was found with that email or phone number.")
-        elif 'confirm_reset' in request.POST:
-            user_id = request.session.get('reset_user_id')
-            new_password = request.POST.get('new_password')
-            confirm_password = request.POST.get('confirm_password')
-
-            if user_id and new_password and new_password == confirm_password and len(new_password) >= 6:
-                user = CustomUser.objects.get(id=user_id)
-                user.set_password(new_password)
-                user.save()
-                del request.session['reset_user_id']
-                messages.success(request, "Your password has been reset successfully! You can now log in.")
-                return redirect('login')
-            else:
-                messages.error(request, "Passwords must match and have at least 6 characters.")
-                return render(request, 'accounts/password_reset.html', {'step': 'confirm'})
-
-    return render(request, 'accounts/password_reset.html', {'step': step})
+    """Email a one-time link. The account only changes for someone who can read that inbox."""
+    can_email = bool(settings.EMAIL_HOST)
+    if request.method == 'POST' and can_email:
+        credential = request.POST.get('credential', '').strip()
+        user = CustomUser.objects.filter(
+            Q(email__iexact=credential) | Q(phone__in=phone_variants(credential)), is_active=True).first()
+        if user and user.email:
+            link = request.build_absolute_uri(reverse('password_reset_confirm', kwargs={
+                'uidb64': urlsafe_base64_encode(force_bytes(user.pk)),
+                'token': default_token_generator.make_token(user)}))
+            send_mail(
+                "Reset your password - Professor's Vet & Pet Care",
+                f'Open this link to choose a new password:\n\n{link}\n\n'
+                'If you did not ask for this, ignore this email.',
+                None, [user.email], fail_silently=True)
+        # Same answer either way, so nobody can find out who has an account.
+        messages.success(request, 'If an account matches, we have emailed a reset link.')
+        return redirect('login')
+    return render(request, 'accounts/password_reset.html', {'can_email': can_email})

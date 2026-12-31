@@ -1,6 +1,20 @@
 from django.db import models
 from django.conf import settings
+from django.core.validators import MinValueValidator
+from core.storages import private_storage
+from core.youtube import embed_url, validate_youtube
 import uuid
+from django.utils.text import slugify
+
+
+def unique_slug(model, name, pk=None):
+    """Web address from the name. Bangla names have no ASCII letters, so fall back to a short code."""
+    base = slugify(name)[:40] or f'item-{uuid.uuid4().hex[:6]}'
+    slug, n = base, 2
+    while model.objects.filter(slug=slug).exclude(pk=pk).exists():
+        slug, n = f'{base}-{n}', n + 1
+    return slug
+
 
 class Category(models.Model):
     NAME_CHOICES = [
@@ -8,11 +22,12 @@ class Category(models.Model):
         ('Veterinary Medicine', 'Veterinary Medicine (ওষুধ)'),
         ('Toys', 'Toys & Play (খেলনা)'),
         ('Accessories', 'Accessories & Collars (এক্সেসরিজ)'),
+        ('Gadgets', 'Gadgets (গ্যাজেট)'),
         ('Grooming & Hygiene', 'Grooming & Hygiene (পরিচর্যা)'),
     ]
 
     name = models.CharField(max_length=100)
-    slug = models.SlugField(unique=True)
+    slug = models.SlugField(unique=True, blank=True, help_text="Leave empty to create it from the name")
     icon = models.CharField(max_length=50, default="package", help_text="Lucide icon name")
     description = models.TextField(blank=True)
     image = models.ImageField(upload_to='categories/', blank=True, null=True)
@@ -20,6 +35,11 @@ class Category(models.Model):
     class Meta:
         verbose_name_plural = "Categories"
         ordering = ['name']
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = unique_slug(Category, self.name, self.pk)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name
@@ -35,16 +55,16 @@ class Product(models.Model):
     ]
 
     name = models.CharField(max_length=200)
-    slug = models.SlugField(unique=True)
-    sku = models.CharField(max_length=50, unique=True, help_text="Unique Stock Keeping Unit")
-    category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name='products')
+    slug = models.SlugField(unique=True, blank=True, help_text="Leave empty to create it from the name")
+    sku = models.CharField(max_length=50, unique=True, blank=True, help_text="Stock code. Leave empty to create one")
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='products')
     target_pet = models.CharField(max_length=20, choices=PET_CHOICES, default='ALL')
     
     short_description = models.CharField(max_length=255, help_text="Brief highlight shown in product card")
     description = models.TextField(help_text="Detailed product specification and usage instructions")
     
-    price = models.DecimalField(max_digits=10, decimal_places=2, help_text="Regular price in BDT")
-    discount_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, help_text="Discounted price in BDT")
+    price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0)], help_text="Regular price in BDT")
+    discount_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)], help_text="Discounted price in BDT")
     
     stock_quantity = models.PositiveIntegerField(default=10, help_text="Units available in clinic inventory")
     is_prescription_required = models.BooleanField(
@@ -53,6 +73,7 @@ class Product(models.Model):
     )
     
     image = models.ImageField(upload_to='products/', blank=True, null=True)
+    video_url = models.URLField(blank=True, default='', validators=[validate_youtube], help_text="YouTube link (optional)")
     manufacturer = models.CharField(max_length=150, blank=True, default="Professor's Vet Care & Pharma")
     expiry_date = models.DateField(null=True, blank=True, help_text="Important for veterinary medicines")
     
@@ -64,25 +85,49 @@ class Product(models.Model):
     class Meta:
         ordering = ['-is_featured', '-created_at']
 
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.discount_price is not None and self.price is not None and self.discount_price >= self.price:
+            raise ValidationError({'discount_price': 'The sale price must be lower than the regular price.'})
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = unique_slug(Product, self.name, self.pk)
+        if not self.sku:
+            self.sku = f'PV-{uuid.uuid4().hex[:8].upper()}'
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.name} ({self.category.name}) - Stock: {self.stock_quantity}"
 
     @property
+    def active_offer(self):
+        """The live automatic offer that gives this product its lowest price, if any."""
+        from .pricing import best_offer
+        return best_offer(self)[1]
+
+    @property
     def current_price(self):
-        if self.discount_price and self.discount_price < self.price:
-            return self.discount_price
-        return self.price
+        from .pricing import best_offer
+        return best_offer(self)[0]
 
     @property
     def has_discount(self):
-        return bool(self.discount_price and self.discount_price < self.price)
+        return self.current_price < self.price
+
+    @property
+    def savings(self):
+        return self.price - self.current_price
 
     @property
     def discount_percentage(self):
         if self.has_discount and self.price > 0:
-            pct = int(((self.price - self.discount_price) / self.price) * 100)
-            return pct
+            return int(self.savings / self.price * 100)
         return 0
+
+    @property
+    def youtube_embed(self):
+        return embed_url(self.video_url)
 
     @property
     def is_in_stock(self):
@@ -95,6 +140,39 @@ class Product(models.Model):
         elif self.stock_quantity <= 5:
             return 'low_stock'
         return 'in_stock'
+
+
+class PaymentMethod(models.Model):
+    """How customers can pay. Staff edit numbers and instructions without code."""
+    CODE_CHOICES = [
+        ('COD', 'Cash on Delivery / at the chamber'),
+        ('BKASH', 'bKash'),
+        ('NAGAD', 'Nagad'),
+        ('ROCKET', 'Rocket'),
+        ('BANK', 'Bank transfer'),
+    ]
+    code = models.CharField(max_length=20, choices=CODE_CHOICES, unique=True)
+    name = models.CharField(max_length=60)
+    account_number = models.CharField(max_length=60, blank=True)
+    account_type = models.CharField(max_length=40, blank=True, help_text="Personal, Merchant, Agent...")
+    instructions = models.CharField(max_length=255, blank=True)
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['sort_order', 'name']
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.is_active and self.needs_transaction and not self.account_number.strip():
+            raise ValidationError({'account_number': 'Add the account number before turning this method on.'})
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def needs_transaction(self):
+        return self.code != 'COD'
 
 
 class Order(models.Model):
@@ -111,11 +189,15 @@ class Order(models.Model):
         ('COD', 'Cash on Delivery (ক্যাশ অন ডেলিভারি)'),
         ('BKASH', 'bKash Online / Send Money (বিকাশ)'),
         ('NAGAD', 'Nagad Online (নগদ)'),
+        ('ROCKET', 'Rocket (রকেট)'),
+        ('BANK', 'Bank transfer (ব্যাংক)'),
         ('CARD', 'Debit / Credit Card (ভিসা / মাস্টারকার্ড)'),
     ]
 
     PAYMENT_STATUS_CHOICES = [
         ('UNPAID', 'Unpaid (অপরিশোধিত)'),
+        ('SUBMITTED', 'Payment being checked (যাচাই চলছে)'),
+        ('REJECTED', 'Payment not found (পেমেন্ট পাওয়া যায়নি)'),
         ('PAID', 'Paid (পরিশোধিত)'),
         ('REFUNDED', 'Refunded (ফেরত)'),
     ]
@@ -139,17 +221,22 @@ class Order(models.Model):
     order_notes = models.TextField(blank=True, null=True)
 
     # Prescription for restricted meds
-    prescription_file = models.FileField(upload_to='order_prescriptions/', blank=True, null=True)
+    prescription_file = models.FileField(upload_to='order_prescriptions/', storage=private_storage, blank=True, null=True)
 
     # Financials
     subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     delivery_fee = models.DecimalField(max_digits=10, decimal_places=2, default=60.00) # Inside Rajshahi
+    discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    coupon_code = models.CharField(max_length=50, blank=True, default='')
     total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
 
     # Payment
     payment_method = models.CharField(max_length=20, choices=PAYMENT_METHOD_CHOICES, default='COD')
     payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='UNPAID')
     transaction_id = models.CharField(max_length=100, blank=True, null=True, help_text="bKash/Nagad TrxID")
+    payment_proof = models.ImageField(upload_to='payment_proofs/', storage=private_storage, blank=True, null=True)
+    staff_note = models.CharField(max_length=255, blank=True, default='', help_text="Shown to the customer")
+    source = models.CharField(max_length=10, default='WEB', editable=False)
     
     # Order Lifecycle
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')

@@ -16,6 +16,9 @@ urlpatterns = [
     path('appointments/', include('appointments.urls')),
     path('gallery/', include('gallery.urls')),
     path('shop/', include('shop.urls')),
+    path('news/', include('news.urls')),
+    path('manage/', include('manage_panel.urls')),
+    path('api/v1/', include('api.urls')),
     
     # Serve the root-scoped service worker so it can control the full website.
     re_path(r'^(?P<path>sw\.js)$', serve, {'document_root': settings.BASE_DIR / 'static'}),

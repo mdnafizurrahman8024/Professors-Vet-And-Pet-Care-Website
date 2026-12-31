@@ -12,7 +12,11 @@ class CustomUserManager(BaseUserManager):
         
         # Ensure a username is assigned if not provided
         if not extra_fields.get('username'):
-            extra_fields['username'] = email.split('@')[0] if email else f"user_{phone}"
+            base = (email.split('@')[0] if email else f"user_{phone}")[:140]
+            username, n = base, 2
+            while self.filter(username__iexact=username).exists():
+                username, n = f'{base}{n}', n + 1
+            extra_fields['username'] = username
             
         user = self.model(email=email, phone=phone, **extra_fields)
         user.set_password(password)

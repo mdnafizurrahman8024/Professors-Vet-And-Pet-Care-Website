@@ -1,0 +1,372 @@
+import io
+from datetime import time, timedelta
+from decimal import Decimal
+
+from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.db import connection
+from django.test import TestCase, override_settings
+from django.utils import timezone
+from PIL import Image
+from rest_framework.authtoken.models import Token
+from rest_framework.test import APIClient
+
+from accounts.models import CustomUser
+from appointments.models import Appointment, ClosedDate, DoctorSchedule
+from appointments.services import get_slots, local_now
+from core.models import ClinicInfo, NoticeOffer
+from core.youtube import youtube_id
+from news.models import NewsPost
+from shop.models import Category, Order, Product
+
+
+def photo(name='p.png'):
+    data = io.BytesIO()
+    Image.new('RGB', (4, 4), 'green').save(data, 'PNG')
+    return SimpleUploadedFile(name, data.getvalue(), 'image/png')
+
+
+class Base(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_data', stdout=io.StringIO())
+        cls.staff = CustomUser.objects.get(email='bhuyan@ru.ac.bd')
+        cls.user = CustomUser.objects.create_user(email='rima@example.com', phone='01711000001', password='pass-Rima-77')
+        cls.food = Product.objects.get(sku='RC-MAXI-4K')      # 4200, on sale for 3850, stock 18
+        cls.toy = Product.objects.get(sku='TOY-LSR-AUTO')     # 890, on sale for 780, stock 4
+        cls.rx = Product.objects.get(sku='MED-CFP-200')
+
+    def setUp(self):
+        cache.clear()
+        self.api = APIClient()
+
+    def sign_in(self, user):
+        token, _ = Token.objects.get_or_create(user=user)
+        self.api.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+
+    def order(self, items=None, **extra):
+        data = {'items': items or [{'product_id': self.toy.id, 'quantity': 1}], 'full_name': 'Rima',
+                'phone': '01711000001', 'shipping_address': 'Kazihata', 'payment_method': 'COD', **extra}
+        return self.api.post('/api/v1/orders/', data, format='json')
+
+    def next_open_day(self):
+        day = local_now().date() + timedelta(days=1)
+        return day
+
+
+class YoutubeTests(TestCase):
+    def test_link_forms(self):
+        for url in ('https://youtu.be/dQw4w9WgXcQ?si=abc', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3',
+                    'https://m.youtube.com/shorts/dQw4w9WgXcQ', 'youtube.com/live/dQw4w9WgXcQ?feature=share'):
+            self.assertEqual(youtube_id(url), 'dQw4w9WgXcQ', url)
+        for url in ('https://evil.com/watch?v=dQw4w9WgXcQ', 'https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ',
+                    'javascript:alert(1)', ''):
+            self.assertEqual(youtube_id(url), '', url)
+
+
+class OfferTests(Base):
+    def offer(self, **kw):
+        now = timezone.now()
+        products = kw.pop('products', [])
+        offer = NoticeOffer.objects.create(**{
+            'title': 'Eid', 'content': 'x', 'start_date': now - timedelta(days=1),
+            'end_date': now + timedelta(days=1), **kw})
+        offer.products.set(products)
+        return offer
+
+    def price(self, product):
+        return Product.objects.get(pk=product.pk).current_price
+
+    def test_offer_changes_price_only_inside_its_dates(self):
+        offer = self.offer(offer_price=500, products=[self.toy])
+        self.assertEqual(self.price(self.toy), 500)
+        self.assertEqual(self.price(self.food), 3850)
+        offer.end_date = timezone.now() - timedelta(minutes=1)
+        offer.save()
+        self.assertEqual(self.price(self.toy), 780)
+        offer.start_date, offer.end_date = timezone.now() + timedelta(hours=1), None
+        offer.save()
+        self.assertEqual(self.price(self.toy), 780)
+
+    def test_category_percentage_and_lowest_price_wins(self):
+        self.offer(discount_percentage=50, category=self.food.category)
+        self.offer(discount_percentage=5, products=[self.food])
+        self.assertEqual(self.price(self.food), 2100)
+
+    def test_coupon_applies_only_to_its_category(self):
+        items = [{'product_id': self.food.id, 'quantity': 1}, {'product_id': self.toy.id, 'quantity': 1}]
+        data = self.api.post('/api/v1/quote/', {'items': items, 'coupon_code': 'petfood15'}, format='json').data
+        self.assertEqual(data['discount'], Decimal('577.50'))
+        self.assertEqual(data['total'], Decimal('4630') - Decimal('577.50') + 60)
+        only_toy = self.api.post('/api/v1/quote/', {'items': items[1:], 'coupon_code': 'PETFOOD15'}, format='json').data
+        self.assertIn('does not apply', only_toy['coupon_error'])
+
+    def test_ended_coupon_is_refused(self):
+        NoticeOffer.objects.filter(discount_code='PETFOOD15').update(end_date=timezone.now() - timedelta(days=1))
+        data = self.api.post('/api/v1/quote/', {
+            'items': [{'product_id': self.food.id, 'quantity': 1}], 'coupon_code': 'PETFOOD15'}, format='json').data
+        self.assertTrue(data['coupon_error'])
+        self.assertEqual(data['discount'], 0)
+
+
+class OrderTests(Base):
+    def test_order_uses_server_prices_and_takes_stock(self):
+        result = self.order([{'product_id': self.toy.id, 'quantity': 2, 'price': 1}])
+        self.assertEqual(result.status_code, 201, result.data)
+        self.assertEqual(Decimal(result.data['total_amount']), 780 * 2 + 60)
+        self.toy.refresh_from_db()
+        self.assertEqual(self.toy.stock_quantity, 2)
+
+    def test_cannot_oversell_or_use_negative_quantity(self):
+        for quantity in (5, 0, -3):
+            self.assertEqual(self.order([{'product_id': self.toy.id, 'quantity': quantity}]).status_code, 400)
+        self.assertEqual(Order.objects.count(), 0)
+
+    def test_changed_total_is_not_charged_silently(self):
+        result = self.order(expected_total='1')
+        self.assertEqual(result.status_code, 400)
+        self.assertIn('Prices changed', result.data['message'])
+
+    def test_typed_transaction_id_is_never_paid_until_staff_confirm(self):
+        self.sign_in(self.user)
+        first = self.order(payment_method='BKASH', transaction_id='9j4k28dm01')
+        self.assertEqual(first.data['payment_status'], 'SUBMITTED')
+        self.assertIn('already used', self.order(payment_method='NAGAD', transaction_id='9J4K28DM01').data['message'])
+        self.assertEqual(self.order(payment_method='BKASH').status_code, 400)
+        self.sign_in(self.staff)
+        done = self.api.post(f"/api/v1/staff/orders/{first.data['id']}/manage/", {'payment_status': 'PAID'}, format='json')
+        self.assertEqual(done.data['payment_status'], 'PAID')
+
+    def test_prescription_is_required_and_private(self):
+        items = f'[{{"product_id": {self.rx.id}, "quantity": 1}}]'
+        base = {'items': items, 'full_name': 'R', 'phone': '01711000001', 'shipping_address': 'K', 'payment_method': 'COD'}
+        self.assertEqual(self.api.post('/api/v1/orders/', base).status_code, 400)
+        bad = self.api.post('/api/v1/orders/', {**base, 'prescription': SimpleUploadedFile('x.pdf', b'<script>')})
+        self.assertEqual(bad.status_code, 400)
+        good = self.api.post('/api/v1/orders/', {**base, 'prescription': photo()})
+        self.assertEqual(good.status_code, 201, good.data)
+        order = Order.objects.get()
+        url = f'/manage/orders/{order.pk}/prescription/'
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.assertEqual(self.client.get(f'/media/{order.prescription_file.name}').status_code, 404)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(self.staff)
+        self.assertEqual(b''.join(self.client.get(url).streaming_content)[:4], b'\x89PNG')
+        order.prescription_file.delete()
+
+    def test_cancelling_returns_stock_once(self):
+        order = self.order([{'product_id': self.toy.id, 'quantity': 3}]).data
+        self.sign_in(self.staff)
+        url = f"/api/v1/staff/orders/{order['id']}/manage/"
+        self.api.post(url, {'status': 'CANCELLED'}, format='json')
+        self.api.post(url, {'status': 'CANCELLED'}, format='json')
+        self.assertEqual(self.api.post(url, {'status': 'CONFIRMED'}, format='json').status_code, 400)
+        self.toy.refresh_from_db()
+        self.assertEqual(self.toy.stock_quantity, 4)
+
+    def test_guest_tracking_needs_matching_phone(self):
+        number = self.order().data['order_number']
+        wrong = self.api.post('/api/v1/track/', {'reference': number, 'phone': '01700000000'}, format='json')
+        right = self.api.post('/api/v1/track/', {'reference': number, 'phone': '+8801711000001'}, format='json')
+        self.assertEqual((wrong.status_code, right.status_code), (404, 200))
+
+
+class BookingTests(Base):
+    def book(self, day, at='17:00', **extra):
+        return self.api.post('/api/v1/appointments/', {
+            'date': day.isoformat(), 'time': at, 'owner_name': 'Rima', 'owner_phone': '01711000001', 'pet_name': 'Mini',
+            'pet_species': 'Cat', 'service_type': 'General Health Checkup', 'symptoms': 'Fever', **extra}, format='json')
+
+    def test_slot_is_taken_once_and_capacity_is_respected(self):
+        day = self.next_open_day()
+        self.assertEqual(self.book(day).status_code, 201)
+        self.assertIn('just taken', self.book(day).data['message'])
+        DoctorSchedule.objects.filter(day_of_week=day.weekday()).update(max_patients_per_slot=2)
+        self.assertEqual(self.book(day).status_code, 201)
+
+    def test_invalid_times_and_closed_days(self):
+        day = self.next_open_day()
+        self.assertEqual(self.book(day, '03:00').status_code, 400)
+        self.assertEqual(self.book(day - timedelta(days=2)).status_code, 400)
+        ClosedDate.objects.create(date=day, reason='Eid holiday')
+        self.assertEqual(get_slots(day), [])
+        self.assertEqual(self.book(day).data['message'], 'Eid holiday')
+
+    def test_owner_can_move_and_cancel_but_others_cannot(self):
+        self.sign_in(self.user)
+        day = self.next_open_day()
+        ref = self.book(day).data['booking_id']
+        moved = self.api.post(f'/api/v1/me/appointments/{ref}/reschedule/', {
+            'date': day.isoformat(), 'time': '17:20'}, format='json')
+        self.assertEqual(moved.data['appointment_time'], '17:20')
+        self.sign_in(self.staff)
+        self.assertEqual(self.api.post(f'/api/v1/me/appointments/{ref}/cancel/').status_code, 404)
+        self.sign_in(self.user)
+        self.assertEqual(self.api.post(f'/api/v1/me/appointments/{ref}/cancel/').data['status'], 'CANCELLED')
+        self.assertEqual(self.book(day, '17:20').status_code, 201)
+
+
+class StaffTests(Base):
+    def test_customers_and_guests_are_kept_out(self):
+        for user in (None, self.user):
+            if user:
+                self.sign_in(user)
+                self.client.force_login(user)
+            for path in ('summary/', 'products/', 'orders/', 'appointments/', 'clinic/'):
+                self.assertIn(self.api.get(f'/api/v1/staff/{path}').status_code, (401, 403), path)
+            self.assertIn(self.client.get('/manage/').status_code, (302, 403))
+            self.assertIn(self.client.get('/manage/products/new/').status_code, (302, 403))
+
+    def test_product_added_in_app_shows_on_website_and_app(self):
+        self.sign_in(self.staff)
+        made = self.api.post('/api/v1/staff/products/', {
+            'name': 'স্মার্ট ফিডার', 'category': Category.objects.get(slug='gadgets').id, 'price': '2500',
+            'short_description': 'Feeds on time', 'description': 'Details', 'stock_quantity': 3}, format='json')
+        self.assertEqual(made.status_code, 201, made.data)
+        pic = self.api.patch(f"/api/v1/staff/products/{made.data['id']}/", {'image': photo()})
+        self.assertEqual(pic.status_code, 200, pic.data)
+        self.assertContains(self.client.get('/shop/?category=gadgets'), 'স্মার্ট ফিডার')
+        names = [p['name'] for p in APIClient().get('/api/v1/bootstrap/').data['products']]
+        self.assertIn('স্মার্ট ফিডার', names)
+        Product.objects.get(pk=made.data['id']).image.delete()
+
+    def test_offer_and_news_added_on_website_show_in_app(self):
+        self.client.force_login(self.staff)
+        now = timezone.localtime()
+        made = self.client.post('/manage/offers/new/', {
+            'title': 'Toy week', 'content': 'All week', 'badge_type': 'OFFER', 'badge_text': 'Sale',
+            'offer_price': '600', 'products': [self.toy.id], 'min_order_amount': 0, 'priority': 1,
+            'is_active': 'on', 'is_banner': 'on',
+            'start_date': (now - timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M'),
+            'end_date': (now + timedelta(days=7)).strftime('%Y-%m-%dT%H:%M')})
+        self.assertRedirects(made, '/manage/offers/')
+        self.client.post('/manage/news/new/', {
+            'title': 'Vaccine day', 'kind': 'VIDEO', 'summary': 'Watch', 'is_published': 'on',
+            'video_url': 'https://youtu.be/dQw4w9WgXcQ', 'published_at': (now - timedelta(minutes=5)).strftime('%Y-%m-%dT%H:%M')})
+        data = APIClient().get('/api/v1/bootstrap/').data
+        toy = next(p for p in data['products'] if p['id'] == self.toy.id)
+        self.assertEqual(Decimal(toy['current_price']), 600)
+        self.assertIn('Toy week', [o['title'] for o in data['offers']])
+        self.assertEqual(data['news'][0]['youtube_id'], 'dQw4w9WgXcQ')
+        self.assertContains(self.client.get(f"/news/{data['news'][0]['id']}/"), 'youtube-nocookie.com/embed/dQw4w9WgXcQ')
+
+    def test_bad_offers_are_refused_by_the_api(self):
+        self.sign_in(self.staff)
+        base = {'title': 'T', 'content': 'c'}
+        for bad in ({'discount_percentage': 10, 'offer_price': 5}, {'discount_code': 'VACCINE10', 'discount_percentage': 5},
+                    {'start_date': '2027-02-02T00:00', 'end_date': '2027-02-01T00:00'}, {'video_url': 'https://vimeo.com/1'}):
+            self.assertEqual(self.api.post('/api/v1/staff/offers/', {**base, **bad}, format='json').status_code, 400, bad)
+        method = self.api.get('/api/v1/staff/payment-methods/').data[3]
+        self.assertEqual(self.api.patch(
+            f"/api/v1/staff/payment-methods/{method['id']}/", {'is_active': True}, format='json').status_code, 400)
+
+    def test_scheduled_and_hidden_news_stay_private(self):
+        NewsPost.objects.create(title='Later', summary='s', published_at=timezone.now() + timedelta(days=1))
+        NewsPost.objects.create(title='Hidden', summary='s', is_published=False)
+        self.assertEqual(APIClient().get('/api/v1/bootstrap/').data['news'], [])
+
+    def test_seed_never_overwrites_staff_edits(self):
+        ClinicInfo.objects.update(cell_number='0170')
+        self.rx.delete()
+        call_command('seed_data', stdout=io.StringIO())
+        self.assertEqual(ClinicInfo.current().cell_number, '0170')
+        self.assertFalse(Product.objects.filter(sku='MED-CFP-200').exists())
+
+    def test_every_panel_page_opens(self):
+        self.client.force_login(self.staff)
+        self.order()
+        visit = Appointment.objects.create(
+            owner_name='A', owner_phone='1', pet_name='P', service_type='General Health Checkup', symptoms='s',
+            appointment_date=local_now().date(), appointment_time=time(17))
+        sections = ['products', 'categories', 'offers', 'news', 'cases', 'payment-methods', 'schedule', 'closed-days']
+        pages = ['', 'clinic/', 'orders/', 'visits/', f'orders/{Order.objects.get().pk}/', f'visits/{visit.pk}/',
+                 f'schedule/{DoctorSchedule.objects.first().pk}/', f'products/{self.toy.pk}/', *[f'{s}/' for s in sections],
+                 *[f'{s}/new/' for s in sections if s != 'schedule']]
+        for page in pages:
+            self.assertEqual(self.client.get(f'/manage/{page}').status_code, 200, page)
+
+
+class AccountTests(Base):
+    def test_register_login_and_password_change(self):
+        made = self.api.post('/api/v1/auth/register/', {
+            'full_name': 'Karim Ali', 'email': 'rima@other.com', 'phone': '01811000002', 'password': 'karim-Pass-9'}, format='json')
+        self.assertEqual(made.status_code, 201, made.data)
+        self.assertFalse(made.data['user']['is_staff'])
+        login = self.api.post('/api/v1/auth/login/', {'credential': '+8801811000002', 'password': 'karim-Pass-9'}, format='json')
+        self.assertEqual(login.status_code, 200)
+        self.api.credentials(HTTP_AUTHORIZATION=f"Token {login.data['token']}")
+        self.api.patch('/api/v1/me/', {'is_staff': True, 'city': 'Dhaka'}, format='json')
+        user = CustomUser.objects.get(email='rima@other.com')
+        self.assertEqual((user.is_staff, user.city), (False, 'Dhaka'))
+        changed = self.api.post('/api/v1/auth/password/', {
+            'current_password': 'karim-Pass-9', 'new_password': 'another-Pass-9'}, format='json')
+        self.assertEqual(changed.status_code, 200)
+        self.assertEqual(self.api.get('/api/v1/me/').status_code, 401)
+
+    def test_password_cannot_be_reset_without_the_emailed_link(self):
+        self.client.post('/accounts/password-reset/', {'request_reset': 1, 'credential': 'bhuyan@ru.ac.bd'})
+        self.client.post('/accounts/password-reset/', {
+            'confirm_reset': 1, 'new_password': 'hacked1', 'confirm_password': 'hacked1'})
+        self.staff.refresh_from_db()
+        self.assertFalse(self.staff.check_password('hacked1'))
+
+    @override_settings(EMAIL_HOST='smtp.test', EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_emailed_link_works(self):
+        from django.core import mail
+        self.client.post('/accounts/password-reset/', {'credential': '+8801711000001'})
+        path = mail.outbox[0].body.split('testserver')[1].split()[0]
+        page = self.client.get(path, follow=True)
+        self.client.post(page.redirect_chain[0][0], {'new_password1': 'brand-New-88', 'new_password2': 'brand-New-88'})
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('brand-New-88'))
+
+
+class WebsiteTests(Base):
+    def test_public_pages_open(self):
+        for page in ('/', '/shop/', f'/shop/product/{self.toy.slug}/', '/news/', '/gallery/', '/location/',
+                     '/appointments/book/', '/shop/cart/', '/accounts/login/', '/accounts/password-reset/'):
+            self.assertEqual(self.client.get(page).status_code, 200, page)
+
+    def test_cart_coupon_and_checkout(self):
+        self.client.force_login(self.user)
+        self.client.post('/shop/cart/add/', {'product_id': self.food.id}, content_type='application/json')
+        self.client.post('/shop/cart/', {'coupon': 'petfood15'})
+        page = self.client.get('/shop/checkout/')
+        total = page.context['quote'].total
+        self.assertEqual(total, Decimal('3332.50'))
+        done = self.client.post('/shop/checkout/', {
+            'full_name': 'Rima', 'phone': '017', 'shipping_address': 'K', 'payment_method': 'BKASH',
+            'transaction_id': 'ABC1234567', 'expected_total': str(total)}, follow=True)
+        order = Order.objects.get()
+        self.assertEqual((order.payment_status, order.total_amount, order.source), ('SUBMITTED', total, 'WEB'))
+        self.assertContains(done, order.order_number)
+        self.assertEqual(APIClient().get('/api/v1/me/orders/').status_code, 401)
+        self.sign_in(self.user)
+        self.assertEqual(self.api.get('/api/v1/me/orders/').data[0]['order_number'], order.order_number)
+        for tab in ('profile', 'pets', 'appointments', 'orders', 'security'):
+            self.assertEqual(self.client.get(f'/accounts/dashboard/?tab={tab}').status_code, 200)
+
+    def test_website_booking(self):
+        day = self.next_open_day()
+        done = self.client.post('/appointments/book/', {
+            'appointment_date': day.isoformat(), 'appointment_time': '17:00', 'owner_name': 'A', 'owner_phone': '017',
+            'pet_name': 'P', 'service_type': 'General Health Checkup', 'symptoms': 's', 'payment_method': 'COD'}, follow=True)
+        self.assertEqual(done.status_code, 200)
+        self.assertEqual(Appointment.objects.get().consultation_fee, 500)
+
+    def test_login_does_not_redirect_to_other_sites(self):
+        done = self.client.post('/accounts/login/?next=//evil.com', {
+            'login_credential': 'rima@example.com', 'password': 'pass-Rima-77'})
+        self.assertEqual(done.url, '/accounts/dashboard/')
+
+
+class SupabaseTests(TestCase):
+    def test_every_table_is_closed_to_the_supabase_web_api(self):
+        if connection.vendor != 'postgresql':
+            self.skipTest('PostgreSQL only')
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+                           "WHERE nspname = 'public' AND relkind = 'r' AND NOT relrowsecurity")
+            self.assertEqual(cursor.fetchall(), [])

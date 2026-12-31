@@ -1,0 +1,334 @@
+"""Endpoints the app uses for everyone: browsing, booking, ordering and the customer's own account."""
+import json
+from decimal import Decimal, InvalidOperation
+
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
+from django.shortcuts import get_object_or_404
+from django.utils.dateparse import parse_date
+from rest_framework.authtoken.models import Token
+from rest_framework.decorators import (
+    api_view, permission_classes, throttle_classes)
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+
+from accounts.backends import EmailOrPhoneBackend, phone_variants
+from accounts.forms import UserRegistrationForm
+from accounts.models import CustomUser, Pet
+from appointments import services as booking
+from appointments.models import Appointment
+from core.models import ClinicInfo, NoticeOffer
+from gallery.models import SurgeryCase, SurgeryCategory
+from news.models import NewsPost
+from shop.models import Category, Order, PaymentMethod, Product
+from shop.pricing import PricingError, build_quote
+from shop.services import place_order, resubmit_payment
+
+from . import serializers as s
+
+
+def throttle(scope):
+    """A throttle class for one function-based view."""
+    class Throttle(ScopedRateThrottle):
+        def allow_request(self, request, view):
+            self.scope = scope
+            self.rate = self.get_rate()
+            self.num_requests, self.duration = self.parse_rate(self.rate)
+            return super(ScopedRateThrottle, self).allow_request(request, view)
+    return throttle_classes([Throttle])
+
+
+def many(serializer, queryset, request):
+    return serializer(queryset, many=True, context={'request': request}).data
+
+
+def profile(user, request):
+    return {
+        'id': user.id, 'first_name': user.first_name, 'last_name': user.last_name,
+        'full_name': user.get_full_name() or user.username, 'email': user.email or '', 'phone': user.phone or '',
+        'address': user.address or '', 'city': user.city, 'is_staff': user.is_staff,
+        'avatar': request.build_absolute_uri(user.avatar.url) if user.avatar else None,
+    }
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def bootstrap(request):
+    """Everything the app shows without signing in, in one request."""
+    next_slot = booking.next_free_slot()
+    return Response({
+        'clinic': s.ClinicSerializer(ClinicInfo.current()).data,
+        'is_open_now': booking.is_open_now(),
+        'next_slot': next_slot,
+        'services': [{'code': code, 'label': label} for code, label in Appointment.SERVICE_CHOICES],
+        'offers': many(s.OfferSerializer, NoticeOffer.objects.live().prefetch_related('products'), request),
+        'categories': many(s.CategorySerializer, Category.objects.all(), request),
+        'products': many(s.ProductSerializer,
+                         Product.objects.filter(is_active=True).select_related('category'), request),
+        'cases': many(s.CaseSerializer,
+                      SurgeryCase.objects.filter(is_published=True).select_related('category')[:100], request),
+        'case_categories': many(s.CaseCategorySerializer, SurgeryCategory.objects.all(), request),
+        'news': many(s.NewsSerializer, NewsPost.objects.visible()[:60], request),
+        'payment_methods': many(s.PaymentMethodSerializer, PaymentMethod.objects.filter(is_active=True), request),
+    })
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def slots(request):
+    day = _day(request.query_params.get('date'))
+    if day < booking.local_now().date():
+        return Response({'slots': [], 'message': 'Please choose today or a future date.'})
+    found = booking.get_slots(day)
+    message = '' if found else (booking.closed_reason(day) or 'The chamber is closed on this day.')
+    return Response({'slots': found, 'message': message})
+
+
+def _day(text):
+    try:
+        day = parse_date(text or '')
+    except ValueError:
+        day = None
+    if not day:
+        raise ValidationError('Please choose a valid date.')
+    return day
+
+
+# --- Account -----------------------------------------------------------------
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@throttle('login')
+def login(request):
+    user = EmailOrPhoneBackend().authenticate(
+        request, username=str(request.data.get('credential', '')), password=str(request.data.get('password', '')))
+    if not user:
+        return Response({'message': 'Wrong email/phone or password.'}, status=400)
+    token, _ = Token.objects.get_or_create(user=user)
+    return Response({'token': token.key, 'user': profile(user, request)})
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@throttle('login')
+def register(request):
+    data = {key: request.data.get(key, '') for key in ('full_name', 'email', 'phone', 'password')}
+    form = UserRegistrationForm({**data, 'confirm_password': data['password']})
+    if not form.is_valid():
+        raise ValidationError({'detail': next(iter(form.errors.values()))[0]})
+    first, _, last = form.cleaned_data['full_name'].strip().partition(' ')
+    user = CustomUser.objects.create_user(
+        email=form.cleaned_data['email'], phone=form.cleaned_data['phone'],
+        password=form.cleaned_data['password'], first_name=first, last_name=last)
+    return Response({'token': Token.objects.create(user=user).key, 'user': profile(user, request)}, status=201)
+
+
+@api_view(['POST'])
+def logout(request):
+    Token.objects.filter(user=request.user).delete()
+    return Response(status=204)
+
+
+@api_view(['POST'])
+@throttle('login')
+def change_password(request):
+    user = request.user
+    if not user.check_password(str(request.data.get('current_password', ''))):
+        raise ValidationError({'detail': 'The current password is wrong.'})
+    new = str(request.data.get('new_password', ''))
+    try:
+        validate_password(new, user)
+    except DjangoValidationError as error:
+        raise ValidationError({'detail': error.messages[0]})
+    user.set_password(new)
+    user.save()
+    Token.objects.filter(user=user).delete()  # signs out every other device
+    return Response({'token': Token.objects.create(user=user).key})
+
+
+@api_view(['GET', 'PATCH'])
+def me(request):
+    user = request.user
+    if request.method == 'PATCH':
+        data = request.data
+        if 'full_name' in data:
+            user.first_name, _, user.last_name = str(data['full_name']).strip().partition(' ')
+        if 'email' in data:
+            email = str(data['email']).strip().lower()
+            try:
+                validate_email(email)
+            except DjangoValidationError:
+                raise ValidationError({'detail': 'Enter a valid email address.'})
+            if CustomUser.objects.filter(email__iexact=email).exclude(pk=user.pk).exists():
+                raise ValidationError({'detail': 'Another account uses this email.'})
+            user.email = email
+        if 'phone' in data:
+            phone = str(data['phone']).strip()
+            if phone and CustomUser.objects.filter(phone__in=phone_variants(phone)).exclude(pk=user.pk).exists():
+                raise ValidationError({'detail': 'Another account uses this phone number.'})
+            user.phone = phone[:20] or None
+        user.address = str(data.get('address', user.address or ''))
+        user.city = str(data.get('city', user.city))[:100] or 'Rajshahi'
+        user.save()
+    return Response(profile(user, request))
+
+
+@api_view(['GET', 'POST'])
+def pets(request):
+    if request.method == 'POST':
+        form = s.PetSerializer(data=request.data, context={'request': request})
+        form.is_valid(raise_exception=True)
+        form.save(owner=request.user)
+        return Response(form.data, status=201)
+    return Response(many(s.PetSerializer, Pet.objects.filter(owner=request.user).order_by('-created_at'), request))
+
+
+@api_view(['PATCH', 'DELETE'])
+def pet_detail(request, pk):
+    pet = get_object_or_404(Pet, pk=pk, owner=request.user)
+    if request.method == 'DELETE':
+        pet.delete()
+        return Response(status=204)
+    form = s.PetSerializer(pet, data=request.data, partial=True, context={'request': request})
+    form.is_valid(raise_exception=True)
+    form.save()
+    return Response(form.data)
+
+
+# --- Booking -----------------------------------------------------------------
+
+def _signed_in(request):
+    return request.user if request.user.is_authenticated else None
+
+
+@api_view(['GET'])
+def my_appointments(request):
+    return Response(many(s.AppointmentSerializer, Appointment.objects.filter(user=request.user), request))
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@throttle('submit')
+def book(request):
+    data = request.data
+    user = _signed_in(request)
+    fields = {
+        'owner_name': 150, 'owner_phone': 20, 'owner_email': 254, 'owner_address': 255, 'pet_name': 100,
+        'pet_species': 50, 'pet_breed': 100, 'pet_age': 50, 'service_type': 150, 'symptoms': 3000,
+    }
+    details = {key: str(data.get(key) or '').strip()[:limit] for key, limit in fields.items()}
+    for key, label in (('owner_name', 'your name'), ('owner_phone', 'your phone number'),
+                       ('pet_name', "your pet's name"), ('symptoms', 'the reason for the visit')):
+        if not details[key]:
+            raise ValidationError({'detail': f'Please enter {label}.'})
+    pet = Pet.objects.filter(pk=data.get('pet_id') or 0, owner=user).first() if user else None
+    appointment = booking.book(
+        day=_day(data.get('date')), time_text=str(data.get('time', '')), details=details, user=user, pet=pet,
+        payment_method=data.get('payment_method') or 'COD', transaction_id=str(data.get('transaction_id') or ''),
+        source='APP')
+    return Response(s.AppointmentSerializer(appointment).data, status=201)
+
+
+@api_view(['POST'])
+def appointment_action(request, booking_id, action):
+    appointment = get_object_or_404(Appointment, booking_id=booking_id, user=request.user)
+    if action == 'cancel':
+        booking.cancel(appointment, str(request.data.get('reason', '')))
+    elif action == 'reschedule':
+        booking.reschedule(appointment, _day(request.data.get('date')), str(request.data.get('time', '')))
+    else:
+        resubmit_payment(appointment, request.data.get('payment_method'), str(request.data.get('transaction_id', '')))
+    return Response(s.AppointmentSerializer(appointment).data)
+
+
+# --- Orders ------------------------------------------------------------------
+
+def _items(raw):
+    """[{product_id, quantity}] -> {id: quantity}. Multipart requests send it as a JSON string."""
+    try:
+        rows = json.loads(raw) if isinstance(raw, str) else (raw or [])
+        items = {}
+        for row in rows:
+            product_id = int(row['product_id'])
+            items[product_id] = items.get(product_id, 0) + int(row['quantity'])
+        return items
+    except (ValueError, KeyError, TypeError):
+        raise ValidationError({'detail': 'The cart could not be read. Please try again.'})
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def quote(request):
+    items = _items(request.data.get('items'))
+    products = {p.id: p for p in Product.objects.filter(id__in=items, is_active=True).select_related('category')}
+    pairs = [(products[pid], qty) for pid, qty in items.items() if pid in products and qty > 0]
+    coupon_error = ''
+    try:
+        result = build_quote(pairs, str(request.data.get('coupon_code') or ''))
+    except PricingError as error:
+        coupon_error = str(error)
+        result = build_quote(pairs)
+    return Response({
+        'lines': [{'product_id': line['product'].id, 'price': line['price'], 'quantity': line['quantity'],
+                   'total': line['total'], 'stock': line['product'].stock_quantity} for line in result.lines],
+        'missing': [pid for pid in items if pid not in products],
+        'subtotal': result.subtotal, 'discount': result.discount, 'delivery_fee': result.delivery_fee,
+        'total': result.total, 'coupon_code': result.coupon_code, 'coupon_error': coupon_error,
+        'needs_prescription': result.needs_prescription,
+    })
+
+
+@api_view(['GET'])
+def my_orders(request):
+    return Response(many(s.OrderSerializer, Order.objects.filter(user=request.user).prefetch_related('items'), request))
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@throttle('submit')
+def create_order(request):
+    data = request.data
+    limits = {'full_name': 150, 'email': 254, 'phone': 20, 'shipping_address': 1000, 'city': 100, 'order_notes': 1000}
+    customer = {key: str(data.get(key) or '').strip()[:limit] for key, limit in limits.items()}
+    for key, label in (('full_name', 'your name'), ('phone', 'your phone number'),
+                       ('shipping_address', 'the delivery address')):
+        if not customer[key]:
+            raise ValidationError({'detail': f'Please enter {label}.'})
+    customer['city'] = customer['city'] or 'Rajshahi'
+    try:
+        expected = Decimal(str(data['expected_total'])) if data.get('expected_total') else None
+    except InvalidOperation:
+        expected = None
+    order = place_order(
+        items=_items(data.get('items')), customer=customer, payment_method=str(data.get('payment_method') or ''),
+        transaction_id=str(data.get('transaction_id') or ''), coupon_code=str(data.get('coupon_code') or ''),
+        prescription=request.FILES.get('prescription'), payment_proof=request.FILES.get('payment_proof'),
+        user=_signed_in(request), source='APP', expected_total=expected)
+    return Response(s.OrderSerializer(order).data, status=201)
+
+
+@api_view(['POST'])
+def order_payment(request, order_number):
+    order = get_object_or_404(Order, order_number=order_number, user=request.user)
+    resubmit_payment(order, request.data.get('payment_method'), str(request.data.get('transaction_id', '')),
+                     request.FILES.get('payment_proof'))
+    return Response(s.OrderSerializer(order).data)
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@throttle('lookup')
+def track(request):
+    """Guests check an order or visit with its reference and the phone number they used."""
+    reference = str(request.data.get('reference', '')).strip().upper()
+    phones = phone_variants(str(request.data.get('phone', '')))
+    order = Order.objects.filter(order_number=reference, phone__in=phones).first()
+    if order:
+        return Response({'order': s.OrderSerializer(order).data})
+    visit = Appointment.objects.filter(booking_id=reference, owner_phone__in=phones).first()
+    if visit:
+        return Response({'appointment': s.AppointmentSerializer(visit).data})
+    return Response({'message': 'Nothing matches this reference and phone number.'}, status=404)

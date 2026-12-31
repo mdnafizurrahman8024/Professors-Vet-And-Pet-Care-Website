@@ -1,0 +1,48 @@
+{% extends 'manage/base.html' %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<h1 class="text-xl font-semibold mb-6">{% now "l, j F" %}</h1>
+<dl class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <a href="/manage/visits/?scope=today" class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Visits today</dt><dd class="text-2xl font-semibold mt-1">{{ numbers.visits_today }}</dd></a>
+    <a href="/manage/orders/?status=PENDING" class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">New orders</dt><dd class="text-2xl font-semibold mt-1">{{ numbers.orders_pending }}</dd></a>
+    <a href="/manage/orders/?status=PAYMENT" class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Payments to check</dt><dd class="text-2xl font-semibold mt-1">{{ numbers.payments_to_check }}</dd></a>
+    <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><dt class="text-slate-500">Paid orders this month</dt><dd class="text-2xl font-semibold mt-1">৳{{ numbers.paid_this_month|floatformat:"0g" }}</dd></div>
+</dl>
+<div class="flex flex-wrap gap-2 mb-8">
+    <a href="/manage/products/new/" class="px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Add product</a>
+    <a href="/manage/offers/new/" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Add offer</a>
+    <a href="/manage/news/new/" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Add news or video</a>
+</div>
+<div class="grid lg:grid-cols-3 gap-6">
+    <section class="lg:col-span-2">
+        <h2 class="font-semibold mb-3">Today at the chamber</h2>
+        <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+            {% for v in visits %}
+            <a href="{% url 'manage_visit' v.pk %}" class="flex items-center gap-4 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800">
+                <span class="w-20 font-semibold">{{ v.appointment_time|time:"h:i A" }}</span>
+                <span class="flex-1 min-w-0 truncate">{{ v.pet_name }} ({{ v.pet_species }}), {{ v.service_type }}</span>
+                {% include 'manage/_status.html' with code=v.status label=v.get_status_display %}
+            </a>
+            {% empty %}<p class="px-4 py-6 text-slate-500">No visits booked for today</p>{% endfor %}
+        </div>
+        <h2 class="font-semibold mt-8 mb-3">New orders</h2>
+        <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+            {% for o in orders %}
+            <a href="{% url 'manage_order' o.pk %}" class="flex items-center gap-4 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800">
+                <span class="flex-1 min-w-0 truncate">{{ o.full_name }}, {{ o.city }}</span>
+                <span class="font-semibold">৳{{ o.total_amount|floatformat:"0g" }}</span>
+                {% include 'manage/_status.html' with code=o.payment_status label=o.get_payment_status_display %}
+            </a>
+            {% empty %}<p class="px-4 py-6 text-slate-500">No new orders</p>{% endfor %}
+        </div>
+    </section>
+    <section>
+        <h2 class="font-semibold mb-3">Low stock</h2>
+        <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+            {% for p in low_stock %}
+            <a href="/manage/products/{{ p.pk }}/" class="flex justify-between gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800"><span class="truncate">{{ p.name }}</span><span class="font-semibold">{{ p.stock_quantity }}</span></a>
+            {% empty %}<p class="px-4 py-6 text-slate-500">Everything is stocked</p>{% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

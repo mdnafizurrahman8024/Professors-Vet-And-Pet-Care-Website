@@ -33,7 +33,7 @@ Write-Host ("  Python: " + (& $python --version 2>&1))
 
 # 2) Django + requirements installed? (auto-install if missing)
 $depsOk = $true
-try { & $python -c "import django, dotenv, whitenoise, dj_database_url" 2>$null; if ($LASTEXITCODE -ne 0) { $depsOk = $false } } catch { $depsOk = $false }
+try { & $python -c "import django, dotenv, whitenoise, dj_database_url, rest_framework, storages" 2>$null; if ($LASTEXITCODE -ne 0) { $depsOk = $false } } catch { $depsOk = $false }
 if (-not $depsOk) {
     Write-Host "  Installing dependencies from requirements.txt ..." -ForegroundColor Yellow
     & $python -m pip install -r requirements.txt
@@ -82,7 +82,7 @@ if ($LASTEXITCODE -ne 0) { Fail "Database migration failed." }
 
 Write-Host ""
 Write-Host ("  Local site  ->  http://127.0.0.1:$Port/") -ForegroundColor Green
-Write-Host ("  Admin panel ->  http://127.0.0.1:$Port/admin/   (admin / admin)") -ForegroundColor Green
+Write-Host ("  Admin panel ->  http://127.0.0.1:$Port/manage/") -ForegroundColor Green
 Write-Host "  Press CTRL+C to stop." -ForegroundColor DarkGray
 Write-Host ""
 

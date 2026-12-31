@@ -1,0 +1,24 @@
+{% extends 'manage/base.html' %}
+{% block title %}{{ visit.booking_id }}{% endblock %}
+{% block content %}
+<a href="{% url 'manage_visits' %}" class="text-slate-500 underline">Visits</a>
+<h1 class="text-xl font-semibold mt-1 mb-6">{{ visit.pet_name }}, {{ visit.appointment_date|date:"l j F" }} at {{ visit.appointment_time|time:"h:i A" }}</h1>
+<div class="grid lg:grid-cols-2 gap-6">
+    <section class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+        <p class="font-semibold">{{ visit.service_type }}</p>
+        <p>{{ visit.pet_species }} {{ visit.pet_breed|default:"" }} {{ visit.pet_age|default:"" }}</p>
+        <p class="whitespace-pre-line">{{ visit.symptoms }}</p>
+        <p class="border-t border-slate-100 dark:border-slate-800 pt-3">{{ visit.owner_name }}<br><a class="underline" href="tel:{{ visit.owner_phone }}">{{ visit.owner_phone }}</a><br>{{ visit.owner_address|default:"" }}</p>
+        <p>Fee ৳{{ visit.consultation_fee|floatformat:"0g" }} by {{ visit.payment_method }}{% if visit.transaction_id %}<br><span class="font-semibold select-all">{{ visit.transaction_id }}</span>{% endif %}</p>
+        {% if visit.cancel_reason %}<p>Cancelled because: {{ visit.cancel_reason }}</p>{% endif %}
+        <p class="text-slate-500">{{ visit.booking_id }}</p>
+    </section>
+    <form method="post" class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">{% csrf_token %}
+        <label class="block"><span class="font-medium">Visit status</span><select name="status" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{% for c, l in statuses %}<option value="{{ c }}" {% if c == visit.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+        <label class="block"><span class="font-medium">Fee</span><select name="payment_status" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{% for c, l in payment_statuses %}<option value="{{ c }}" {% if c == visit.payment_status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+        <label class="block"><span class="font-medium">Doctor's advice</span><textarea name="doctor_advice" rows="4" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{{ visit.doctor_advice|default:"" }}</textarea></label>
+        <label class="block"><span class="font-medium">Prescribed medicines</span><textarea name="prescribed_medicines" rows="3" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{{ visit.prescribed_medicines|default:"" }}</textarea></label>
+        <button class="px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Save</button>
+    </form>
+</div>
+{% endblock %}

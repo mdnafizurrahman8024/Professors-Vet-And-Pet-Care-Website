@@ -39,8 +39,7 @@ veterinary clinic in **Rajshahi, Bangladesh**. It unifies the two halves of a mo
 - **Retail operations** — a bilingual pet-supply storefront with a session-based cart, live stock
   checks, prescription-gated medicines, and bKash / Nagad / card / cash-on-delivery checkout.
 
-Everything is driven from a **customised Django admin panel** titled *"Clinic & E-Commerce
-Management"*, where staff manage products, appointments, surgery cases, notice-board offers and
+Everything is driven from a **staff panel at `/manage/`**, where staff manage products, appointments, surgery cases, notice-board offers and
 clinic contact information without touching code.
 
 > 🎯 **Design goal** — a clinic owner should be able to deploy this in minutes and run their entire
@@ -265,10 +264,24 @@ Visit **http://127.0.0.1:8000/** in your browser.
 
 ---
 
-## 🔑 Default Superuser & Demo Credentials
+## 🔑 First admin account
 
-| Field | Value |
-| :--- | :--- |
+`python manage.py seed_data` creates the doctor's staff account (`bhuyan@ru.ac.bd`) once. Its password is
+whatever you set in the `ADMIN_PASSWORD` environment variable; if that is empty, a random one is printed.
+Older versions of this project shipped with a public default password, so change it on any existing site.
+
+## 🧰 Staff panel and mobile app
+
+- **`/manage/`** is the staff panel: products with photos, categories, offers with start and end dates, news and
+  YouTube videos, surgery cases, orders, visits, payment methods, weekly schedule, closed days and fees.
+- **`/api/v1/`** is the JSON API used by the Flutter app. Both write to the same database, so anything added
+  in one place shows in the other.
+- bKash, Nagad and bank payments are checked by staff: the customer enters the TrxID, the order shows
+  *Submitted*, and staff mark it *Paid*.
+- **[Supabase setup in Bangla](docs/SUPABASE_SETUP_BN.md)** covers the database and image storage.
+- Run the tests with `python manage.py test`.
+
+--- | :--- |
 | **Admin URL** | `/admin/` |
 | **Username** | `admin` |
 | **Password** | `admin` |

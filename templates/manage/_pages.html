@@ -1,0 +1,9 @@
+{% if page.paginator.num_pages > 1 %}
+<div class="flex items-center justify-between mt-4 text-slate-600 dark:text-slate-300">
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    <span class="flex gap-4">
+        {% if page.has_previous %}<a class="underline" href="?page={{ page.previous_page_number }}&q={{ query|urlencode }}&status={{ status }}&scope={{ scope }}">Previous</a>{% endif %}
+        {% if page.has_next %}<a class="underline" href="?page={{ page.next_page_number }}&q={{ query|urlencode }}&status={{ status }}&scope={{ scope }}">Next</a>{% endif %}
+    </span>
+</div>
+{% endif %}

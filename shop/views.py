@@ -1,12 +1,15 @@
 import json
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
 from django.contrib import messages
-from django.db import transaction
+from django.contrib.auth.decorators import login_required
 from django.db.models import Q
-from .models import Category, Product, Order, OrderItem
+from django.views.decorators.http import require_POST
+from .models import Category, PaymentMethod, Product, Order
 from .cart import Cart
+from .pricing import PricingError, find_coupon
+from .services import place_order, resubmit_payment
 
 def shop_home(request):
     categories = Category.objects.all()
@@ -15,7 +18,7 @@ def shop_home(request):
     search_query = request.GET.get('q')
     sort_by = request.GET.get('sort', 'featured')
 
-    products = Product.objects.filter(is_active=True)
+    products = Product.objects.filter(is_active=True).select_related('category')
 
     if selected_category:
         products = products.filter(category__slug=selected_category)
@@ -32,9 +35,10 @@ def shop_home(request):
         )
 
     if sort_by == 'price_low':
-        products = products.order_by('price')
+        # Offers change prices by the minute, so sort by what the customer really pays.
+        products = sorted(products, key=lambda p: p.current_price)
     elif sort_by == 'price_high':
-        products = products.order_by('-price')
+        products = sorted(products, key=lambda p: p.current_price, reverse=True)
     elif sort_by == 'newest':
         products = products.order_by('-created_at')
     else:
@@ -63,113 +67,72 @@ def product_detail(request, slug):
     })
 
 
+def _json_body(request):
+    data = json.loads(request.body)
+    return int(data.get('product_id')), data
+
+
+@require_POST
 def cart_add_ajax(request):
-    if request.method != 'POST':
-        return JsonResponse({'status': 'error', 'message': 'Invalid request method'}, status=405)
-
     try:
-        data = json.loads(request.body)
-        product_id = data.get('product_id')
-        quantity = int(data.get('quantity', 1))
-
-        product = get_object_or_404(Product, id=product_id, is_active=True)
-
-        if product.stock_quantity <= 0:
-            return JsonResponse({
-                'status': 'error', 
-                'message': f"Sorry, '{product.name}' is currently out of stock."
-            })
-
-        cart = Cart(request)
-        current_in_cart = cart.cart.get(str(product.id), {}).get('quantity', 0)
-        
-        if current_in_cart + quantity > product.stock_quantity:
-            allowed_more = max(0, product.stock_quantity - current_in_cart)
-            if allowed_more == 0:
-                return JsonResponse({
-                    'status': 'error',
-                    'message': f"You already have the maximum available stock ({product.stock_quantity}) of '{product.name}' in your cart."
-                })
-            quantity = allowed_more
-
-        success, new_qty = cart.add(product=product, quantity=quantity)
-
-        remaining = product.stock_quantity - new_qty
-
+        product_id, data = _json_body(request)
+        quantity = max(1, int(data.get('quantity', 1)))
+    except (ValueError, TypeError):
+        return JsonResponse({'status': 'error', 'message': 'Invalid request.'}, status=400)
+    product = get_object_or_404(Product, id=product_id, is_active=True)
+    cart = Cart(request)
+    before = cart.quantity_of(product.id)
+    if product.stock_quantity <= 0:
+        return JsonResponse({'status': 'error', 'message': f"Sorry, '{product.name}' is out of stock."})
+    if before >= product.stock_quantity:
         return JsonResponse({
-            'status': 'success',
-            'message': f"Added '{product.name}' to cart!",
-            'cart_count': len(cart),
-            'cart_subtotal': str(cart.get_subtotal()),
-            'quantity_in_cart': new_qty,
-            'remaining_stock': remaining,
-        })
-    except Exception as e:
-        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+            'status': 'error', 'message': f"All {product.stock_quantity} available are already in your cart."})
+    now = cart.set_quantity(product, before + quantity)
+    return JsonResponse({
+        'status': 'success', 'message': f"Added '{product.name}' to the cart", 'cart_count': len(cart),
+        'quantity_in_cart': now, 'remaining_stock': product.stock_quantity - now,
+    })
 
 
+@require_POST
 def cart_update_ajax(request):
-    if request.method != 'POST':
-        return JsonResponse({'status': 'error', 'message': 'Invalid request method'}, status=405)
-
     try:
-        data = json.loads(request.body)
-        product_id = data.get('product_id')
-        action = data.get('action') # 'increase', 'decrease', or 'remove'
-        
-        cart = Cart(request)
-        item = cart.cart.get(str(product_id))
-
-        if not item:
-            return JsonResponse({'status': 'error', 'message': 'Item not in cart'}, status=404)
-
-        product = get_object_or_404(Product, id=product_id)
-
-        if action == 'increase':
-            if item['quantity'] < product.stock_quantity:
-                cart.update_quantity(product_id, item['quantity'] + 1)
-            else:
-                return JsonResponse({
-                    'status': 'error', 
-                    'message': f"Cannot add more than available stock ({product.stock_quantity})."
-                })
-        elif action == 'decrease':
-            new_qty = item['quantity'] - 1
-            if new_qty > 0:
-                cart.update_quantity(product_id, new_qty)
-            else:
-                cart.remove(product)
-        elif action == 'remove':
-            cart.remove(product)
-
-        delivery_fee = Decimal('60.00') if len(cart) > 0 else Decimal('0.00')
-        subtotal = cart.get_subtotal()
-        total = subtotal + delivery_fee
-
+        product_id, data = _json_body(request)
+    except (ValueError, TypeError):
+        return JsonResponse({'status': 'error', 'message': 'Invalid request.'}, status=400)
+    cart = Cart(request)
+    current = cart.quantity_of(product_id)
+    if not current:
+        return JsonResponse({'status': 'error', 'message': 'Item not in cart'}, status=404)
+    product = get_object_or_404(Product, id=product_id)
+    action = data.get('action')
+    if action == 'increase' and current >= product.stock_quantity:
         return JsonResponse({
-            'status': 'success',
-            'cart_count': len(cart),
-            'cart_subtotal': str(subtotal),
-            'delivery_fee': str(delivery_fee),
-            'total': str(total),
-        })
-    except Exception as e:
-        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+            'status': 'error', 'message': f"Only {product.stock_quantity} available."})
+    cart.set_quantity(product, {'increase': current + 1, 'decrease': current - 1}.get(action, 0))
+    quote, _ = cart.quote()
+    return JsonResponse({
+        'status': 'success', 'cart_count': len(cart), 'cart_subtotal': str(quote.subtotal),
+        'delivery_fee': str(quote.delivery_fee), 'total': str(quote.total),
+    })
 
 
 def cart_detail(request):
     cart = Cart(request)
-    subtotal = cart.get_subtotal()
-    delivery_fee = Decimal('60.00') if len(cart) > 0 else Decimal('0.00')
-    total = subtotal + delivery_fee
-
-    return render(request, 'shop/cart.html', {
-        'cart': cart,
-        'subtotal': subtotal,
-        'delivery_fee': delivery_fee,
-        'total': total,
-        'has_prescription_items': cart.has_prescription_items(),
-    })
+    if request.method == 'POST':
+        code = request.POST.get('coupon', '').strip().upper()
+        cart.coupon = ''
+        if code:
+            try:
+                find_coupon(code)
+                cart.coupon = code
+            except PricingError as error:
+                messages.error(request, str(error))
+        return redirect('cart_detail')
+    quote, problem = cart.quote()
+    if problem:
+        messages.error(request, problem)
+    return render(request, 'shop/cart.html', {'cart': cart, 'quote': quote})
 
 
 def check_stock_api(request, product_id):
@@ -185,104 +148,63 @@ def check_stock_api(request, product_id):
 
 def checkout_view(request):
     cart = Cart(request)
-    if len(cart) == 0:
+    quote, problem = cart.quote()
+    if problem:
+        messages.error(request, problem)
+    if not quote.lines:
         messages.warning(request, "Your shopping cart is currently empty.")
         return redirect('shop_home')
 
-    is_guest = request.GET.get('guest') == '1' or not request.user.is_authenticated
-
-    subtotal = cart.get_subtotal()
-    delivery_fee = Decimal('60.00')
-    total_amount = subtotal + delivery_fee
-
     if request.method == 'POST':
-        full_name = request.POST.get('full_name')
-        email = request.POST.get('email')
-        phone = request.POST.get('phone')
-        shipping_address = request.POST.get('shipping_address')
-        city = request.POST.get('city', 'Rajshahi')
-        postal_code = request.POST.get('postal_code', '6205')
-        order_notes = request.POST.get('order_notes', '')
-        payment_method = request.POST.get('payment_method', 'COD')
-        transaction_id = request.POST.get('transaction_id', '')
-        prescription_file = request.FILES.get('prescription_file')
-
-        # Prescription check
-        if cart.has_prescription_items() and not prescription_file:
-            messages.error(request, "One or more items in your cart require a veterinary prescription upload.")
-            return render(request, 'shop/checkout.html', {
-                'cart': cart,
-                'subtotal': subtotal,
-                'delivery_fee': delivery_fee,
-                'total_amount': total_amount,
-                'is_guest': is_guest,
-            })
-
-        # Atomic transaction to guarantee stock consistency
-        with transaction.atomic():
-            # 1. Real-time stock verification & lock check
-            for item in cart:
-                prod = Product.objects.select_for_update().get(id=item['product'].id)
-                if prod.stock_quantity < item['quantity']:
-                    messages.error(
-                        request, 
-                        f"Sorry! '{prod.name}' only has {prod.stock_quantity} units available now. Please adjust your cart."
-                    )
-                    return redirect('cart_detail')
-
-            # 2. Determine initial payment status
-            payment_status = 'PAID' if payment_method in ['BKASH', 'NAGAD', 'CARD'] and transaction_id else 'UNPAID'
-
-            # 3. Create Order
-            order = Order.objects.create(
-                user=request.user if request.user.is_authenticated else None,
-                full_name=full_name,
-                email=email,
-                phone=phone,
-                shipping_address=shipping_address,
-                city=city,
-                postal_code=postal_code,
-                order_notes=order_notes,
-                subtotal=subtotal,
-                delivery_fee=delivery_fee,
-                total_amount=total_amount,
-                payment_method=payment_method,
-                payment_status=payment_status,
-                transaction_id=transaction_id if transaction_id else None,
-                prescription_file=prescription_file,
-                status='PENDING'
-            )
-
-            # 4. Create OrderItems & Decrement Inventory
-            for item in cart:
-                prod = Product.objects.select_for_update().get(id=item['product'].id)
-                OrderItem.objects.create(
-                    order=order,
-                    product=prod,
-                    product_name=prod.name,
-                    price=item['price'],
-                    quantity=item['quantity'],
-                    total_price=item['total_price']
-                )
-                # Decrement stock in database
-                prod.stock_quantity = max(0, prod.stock_quantity - item['quantity'])
-                prod.save(update_fields=['stock_quantity', 'updated_at'])
-
-            # 5. Clear session cart
+        customer = {key: request.POST.get(key, '').strip() for key in (
+            'full_name', 'email', 'phone', 'shipping_address', 'city', 'order_notes')}
+        customer['city'] = customer['city'] or 'Rajshahi'
+        try:
+            expected = Decimal(request.POST.get('expected_total', ''))
+        except InvalidOperation:
+            expected = None
+        try:
+            if not (customer['full_name'] and customer['phone'] and customer['shipping_address']):
+                raise PricingError('Please enter your name, phone number and delivery address.')
+            order = place_order(
+                items={product.id: quantity for product, quantity in cart.pairs()}, customer=customer,
+                payment_method=request.POST.get('payment_method', ''),
+                transaction_id=request.POST.get('transaction_id', ''), coupon_code=cart.coupon,
+                prescription=request.FILES.get('prescription_file'),
+                payment_proof=request.FILES.get('payment_proof'),
+                user=request.user if request.user.is_authenticated else None, expected_total=expected)
+        except PricingError as error:
+            messages.error(request, str(error))
+            quote, _ = cart.quote()
+        else:
             cart.clear()
-
-        messages.success(request, f"Order #{order.order_number} has been placed successfully!")
-        return redirect('order_confirmation', order_number=order.order_number)
+            messages.success(request, f"Order {order.order_number} received")
+            return redirect('order_confirmation', order_number=order.order_number)
 
     return render(request, 'shop/checkout.html', {
-        'cart': cart,
-        'subtotal': subtotal,
-        'delivery_fee': delivery_fee,
-        'total_amount': total_amount,
-        'is_guest': is_guest,
+        'cart': cart, 'quote': quote, 'form': request.POST,
+        'payment_methods': PaymentMethod.objects.filter(is_active=True),
     })
 
 
 def order_confirmation_view(request, order_number):
     order = get_object_or_404(Order, order_number=order_number)
-    return render(request, 'shop/confirmation.html', {'order': order})
+    return render(request, 'shop/confirmation.html', {
+        'order': order,
+        'payment_methods': [m for m in PaymentMethod.objects.filter(is_active=True) if m.needs_transaction],
+        'can_pay': (order.user_id and order.user_id == request.user.id and order.status != 'CANCELLED'
+                    and order.payment_status in ('UNPAID', 'REJECTED')),
+    })
+
+
+@login_required
+@require_POST
+def order_payment_view(request, order_number):
+    order = get_object_or_404(Order, order_number=order_number, user=request.user)
+    try:
+        resubmit_payment(order, request.POST.get('payment_method'), request.POST.get('transaction_id', ''),
+                         request.FILES.get('payment_proof'))
+        messages.success(request, 'Payment details sent. We will confirm soon.')
+    except PricingError as error:
+        messages.error(request, str(error))
+    return redirect('order_confirmation', order_number=order_number)

@@ -1,93 +1,69 @@
-from decimal import Decimal
 from .models import Product
+from .pricing import PricingError, build_quote
+
 
 class Cart:
+    """Keeps only product ids and quantities in the session. Prices are always read live."""
+
     def __init__(self, request):
         self.session = request.session
-        cart = self.session.get('cart')
-        if not cart:
-            cart = self.session['cart'] = {}
-        self.cart = cart
-
-    def add(self, product, quantity=1, override_quantity=False):
-        product_id = str(product.id)
-        if product_id not in self.cart:
-            self.cart[product_id] = {
-                'quantity': 0,
-                'price': str(product.current_price),
-                'name': product.name,
-                'image_url': product.image.url if product.image else '',
-                'stock': product.stock_quantity,
-                'prescription_required': product.is_prescription_required,
-                'sku': product.sku,
-            }
-
-        # Check stock limits
-        max_allowed = product.stock_quantity
-        if override_quantity:
-            new_qty = min(quantity, max_allowed)
-        else:
-            new_qty = min(self.cart[product_id]['quantity'] + quantity, max_allowed)
-
-        if new_qty > 0:
-            self.cart[product_id]['quantity'] = new_qty
-            self.cart[product_id]['price'] = str(product.current_price)
-            self.cart[product_id]['stock'] = product.stock_quantity
-            self.save()
-            return True, new_qty
-        else:
-            return False, 0
-
-    def remove(self, product):
-        product_id = str(product.id)
-        if product_id in self.cart:
-            del self.cart[product_id]
-            self.save()
-
-    def update_quantity(self, product_id, quantity):
-        product_id = str(product_id)
-        if product_id in self.cart:
-            if quantity > 0:
-                try:
-                    product = Product.objects.get(id=int(product_id))
-                    qty = min(quantity, product.stock_quantity)
-                    self.cart[product_id]['quantity'] = qty
-                    self.cart[product_id]['stock'] = product.stock_quantity
-                    self.cart[product_id]['price'] = str(product.current_price)
-                except Product.DoesNotExist:
-                    self.cart[product_id]['quantity'] = quantity
-            else:
-                del self.cart[product_id]
-            self.save()
+        stored = self.session.get('cart')
+        # Carts saved by the previous version held a dict per product.
+        self.items = {
+            str(pid): int(row['quantity'] if isinstance(row, dict) else row)
+            for pid, row in (stored or {}).items()
+        }
+        self._products = None
 
     def save(self):
+        self.session['cart'] = self.items
         self.session.modified = True
+        self._products = None
+
+    @property
+    def coupon(self):
+        return self.session.get('coupon', '')
+
+    @coupon.setter
+    def coupon(self, code):
+        self.session['coupon'] = code
+
+    def quantity_of(self, product_id):
+        return self.items.get(str(product_id), 0)
+
+    def set_quantity(self, product, quantity):
+        quantity = min(quantity, product.stock_quantity)
+        if quantity > 0:
+            self.items[str(product.id)] = quantity
+        else:
+            self.items.pop(str(product.id), None)
+        self.save()
+        return max(quantity, 0)
 
     def clear(self):
-        del self.session['cart']
-        self.save()
+        self.items = {}
+        self.session.pop('cart', None)
+        self.session.pop('coupon', None)
+        self.session.modified = True
 
-    def __iter__(self):
-        product_ids = self.cart.keys()
-        products = Product.objects.filter(id__in=product_ids)
-        cart = self.cart.copy()
+    def pairs(self):
+        if self._products is None:
+            self._products = {
+                str(p.id): p for p in Product.objects.filter(
+                    id__in=self.items, is_active=True).select_related('category')}
+            gone = set(self.items) - set(self._products)
+            if gone:  # deleted or hidden by staff since it was added
+                self.items = {pid: qty for pid, qty in self.items.items() if pid not in gone}
+                self.session['cart'] = self.items
+        return [(self._products[pid], qty) for pid, qty in self.items.items() if pid in self._products]
 
-        for product in products:
-            cart[str(product.id)]['product'] = product
-
-        for item in cart.values():
-            item['price'] = Decimal(item['price'])
-            item['total_price'] = item['price'] * item['quantity']
-            yield item
+    def quote(self):
+        """Return (quote, coupon problem). A coupon that stopped working is dropped, never an error page."""
+        try:
+            return build_quote(self.pairs(), self.coupon), ''
+        except PricingError as error:
+            self.coupon = ''
+            return build_quote(self.pairs()), str(error)
 
     def __len__(self):
-        return sum(item['quantity'] for item in self.cart.values())
-
-    def get_subtotal(self):
-        return sum(Decimal(item['price']) * item['quantity'] for item in self.cart.values())
-
-    def has_prescription_items(self):
-        for item in self.cart.values():
-            if item.get('prescription_required'):
-                return True
-        return False
+        return sum(self.items.values())

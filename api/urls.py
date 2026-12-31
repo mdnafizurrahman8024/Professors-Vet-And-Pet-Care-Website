@@ -1,0 +1,37 @@
+from django.urls import include, path, re_path
+from rest_framework.routers import SimpleRouter
+
+from . import public, staff
+
+router = SimpleRouter()
+for name, view in {
+    'products': staff.ProductViewSet, 'categories': staff.CategoryViewSet, 'offers': staff.OfferViewSet,
+    'news': staff.NewsViewSet, 'cases': staff.CaseViewSet, 'payment-methods': staff.PaymentMethodViewSet,
+    'closed-dates': staff.ClosedDateViewSet, 'schedule': staff.ScheduleViewSet, 'orders': staff.OrderViewSet,
+    'appointments': staff.AppointmentViewSet,
+}.items():
+    router.register(name, view, basename=f'staff-{name}')
+
+urlpatterns = [
+    path('bootstrap/', public.bootstrap),
+    path('slots/', public.slots),
+    path('auth/login/', public.login),
+    path('auth/register/', public.register),
+    path('auth/logout/', public.logout),
+    path('auth/password/', public.change_password),
+    path('me/', public.me),
+    path('me/pets/', public.pets),
+    path('me/pets/<int:pk>/', public.pet_detail),
+    path('me/appointments/', public.my_appointments),
+    path('me/orders/', public.my_orders),
+    path('me/orders/<str:order_number>/payment/', public.order_payment),
+    re_path(r'^me/appointments/(?P<booking_id>[^/]+)/(?P<action>cancel|reschedule|payment)/$',
+            public.appointment_action),
+    path('appointments/', public.book),
+    path('quote/', public.quote),
+    path('orders/', public.create_order),
+    path('track/', public.track),
+    path('staff/summary/', staff.summary),
+    path('staff/clinic/', staff.clinic),
+    path('staff/', include(router.urls)),
+]

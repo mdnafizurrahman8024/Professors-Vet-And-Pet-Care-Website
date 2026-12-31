@@ -1,4 +1,4 @@
-const CACHE_NAME = 'professors-vet-care-v1';
+const CACHE_NAME = 'professors-vet-care-v2';
 const APP_SHELL = ['/', '/static/manifest.json', '/static/images/logo.png'];
 
 self.addEventListener('install', (event) => {
@@ -23,6 +23,16 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') {
+        return;
+    }
+
+    // Only files under /static/ and public pages may be cached. Prices, free times,
+    // accounts and the staff panel must always come from the server.
+    const url = new URL(event.request.url);
+    const isStatic = url.origin === self.location.origin && url.pathname.startsWith('/static/');
+    const isPublicPage = event.request.mode === 'navigate'
+        && !/^\/(manage|admin|accounts|api|media|shop\/(cart|checkout|order)|appointments)\//.test(url.pathname);
+    if (!isStatic && !isPublicPage) {
         return;
     }
 

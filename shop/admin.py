@@ -1,6 +1,14 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import Category, Product, Order, OrderItem
+from .models import Category, Product, Order, OrderItem, PaymentMethod
+from .pricing import PricingError
+from .services import set_order_status
+
+
+@admin.register(PaymentMethod)
+class PaymentMethodAdmin(admin.ModelAdmin):
+    list_display = ('name', 'account_number', 'account_type', 'is_active', 'sort_order')
+
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
@@ -48,17 +56,36 @@ class OrderAdmin(admin.ModelAdmin):
     date_hierarchy = 'created_at'
     actions = ['mark_confirmed', 'mark_shipped', 'mark_delivered', 'mark_paid']
 
+    def save_model(self, request, obj, form, change):
+        """Send status changes through the shared rule so cancelled stock is returned."""
+        if change and 'status' in form.changed_data:
+            wanted, obj.status = obj.status, form.initial['status']
+            super().save_model(request, obj, form, change)
+            try:
+                obj.status = set_order_status(obj, wanted).status
+            except PricingError as error:
+                self.message_user(request, str(error), level='ERROR')
+            return
+        super().save_model(request, obj, form, change)
+
+    def _set_status(self, request, queryset, status):
+        for order in queryset:
+            try:
+                set_order_status(order, status)
+            except PricingError as error:
+                self.message_user(request, f'{order.order_number}: {error}', level='ERROR')
+
     @admin.action(description="Mark selected orders as Confirmed")
     def mark_confirmed(self, request, queryset):
-        queryset.update(status='CONFIRMED')
+        self._set_status(request, queryset, 'CONFIRMED')
 
     @admin.action(description="Mark selected orders as Shipped")
     def mark_shipped(self, request, queryset):
-        queryset.update(status='SHIPPED')
+        self._set_status(request, queryset, 'SHIPPED')
 
     @admin.action(description="Mark selected orders as Delivered")
     def mark_delivered(self, request, queryset):
-        queryset.update(status='DELIVERED')
+        self._set_status(request, queryset, 'DELIVERED')
 
     @admin.action(description="Mark selected orders as Paid")
     def mark_paid(self, request, queryset):

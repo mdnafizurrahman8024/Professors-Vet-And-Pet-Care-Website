@@ -1,13 +1,15 @@
 from django.shortcuts import render
 from shop.models import Product
 from gallery.models import SurgeryCase
-from .models import NoticeOffer, ClinicInfo
+from appointments.services import is_open_now, next_free_slot
+from news.models import NewsPost
 
 def home(request):
-    featured_products = Product.objects.filter(is_active=True, is_featured=True)[:8]
+    active = Product.objects.filter(is_active=True).select_related('category')
+    featured_products = active.filter(is_featured=True)[:8]
     if not featured_products.exists():
         # Fallback to any active products if none marked featured
-        featured_products = Product.objects.filter(is_active=True)[:8]
+        featured_products = active[:8]
 
     featured_cases = SurgeryCase.objects.filter(is_published=True, is_featured=True)[:3]
     if not featured_cases.exists():
@@ -16,6 +18,9 @@ def home(request):
     return render(request, 'core/home.html', {
         'featured_products': featured_products,
         'featured_cases': featured_cases,
+        'latest_news': NewsPost.objects.visible()[:3],
+        'is_open_now': is_open_now(),
+        'next_slot': next_free_slot(),
     })
 
 

@@ -1,5 +1,8 @@
 from django.contrib import admin
-from .models import DoctorSchedule, Appointment
+from .models import Appointment, ClosedDate, DoctorSchedule
+
+admin.site.register(ClosedDate)
+
 
 @admin.register(DoctorSchedule)
 class DoctorScheduleAdmin(admin.ModelAdmin):
@@ -12,12 +15,13 @@ class DoctorScheduleAdmin(admin.ModelAdmin):
 class AppointmentAdmin(admin.ModelAdmin):
     list_display = (
         'booking_id', 'pet_name', 'pet_species', 'owner_name', 'owner_phone', 
-        'service_type', 'appointment_date', 'appointment_time', 'status', 'is_paid'
+        'service_type', 'appointment_date', 'appointment_time', 'status', 'payment_status'
     )
-    list_editable = ('status', 'is_paid')
+    list_editable = ('status', 'payment_status')
     list_filter = ('status', 'appointment_date', 'service_type', 'is_paid', 'pet_species')
     search_fields = ('booking_id', 'pet_name', 'owner_name', 'owner_phone', 'owner_email', 'symptoms')
     date_hierarchy = 'appointment_date'
+    exclude = ('is_paid',)
     actions = ['mark_confirmed', 'mark_completed', 'mark_cancelled']
 
     @admin.action(description="Mark selected appointments as Confirmed")

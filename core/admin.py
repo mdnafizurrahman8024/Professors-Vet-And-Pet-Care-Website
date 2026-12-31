@@ -7,6 +7,7 @@ class NoticeOfferAdmin(admin.ModelAdmin):
     list_editable = ('is_marquee', 'is_banner', 'is_active', 'priority')
     list_filter = ('badge_type', 'is_active', 'is_marquee', 'is_banner')
     search_fields = ('title', 'content', 'discount_code')
+    filter_horizontal = ('products',)
 
 
 @admin.register(ClinicInfo)

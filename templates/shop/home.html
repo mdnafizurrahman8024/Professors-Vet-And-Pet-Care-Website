@@ -9,19 +9,13 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         <!-- Store Header Banner -->
-        <div class="rounded-3xl bg-gradient-to-r from-emerald-800 via-teal-800 to-slate-900 text-white p-8 sm:p-12 mb-10 shadow-xl relative overflow-hidden">
-            <div class="absolute right-6 top-1/2 -translate-y-1/2 opacity-10 text-9xl pointer-events-none hidden sm:block">
-                <i class="fa-solid fa-basket-shopping"></i>
-            </div>
+        <div class="rounded-3xl bg-brand-900 text-white p-6 sm:p-10 mb-8 relative overflow-hidden">
             <div class="max-w-2xl relative z-10 space-y-3">
-                <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-900 text-xs font-bold uppercase tracking-wider">
-                    Genuine Veterinary Pharmacy & Pet Supplies
-                </span>
-                <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-                    Premium Pet Food, Authentic Medicines & Toys
+                <h1 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                    Food, medicine and toys for your pet
                 </h1>
                 <p class="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
-                    Prescribed by Dr. Abdulla Al Mamun Bhuyan. Guaranteed 100% authentic cold-chain storage vaccines, clinical diets, and high-quality accessories delivered right to your doorstep in Rajshahi.
+                    Chosen by Dr. Abdulla Al Mamun Bhuyan and delivered in Rajshahi. Prescription medicine needs a photo of the prescription.
                 </p>
             </div>
         </div>
@@ -46,7 +40,7 @@
                 
                 <!-- Target Pet Filter Pills -->
                 <div class="md:col-span-5 flex items-center gap-1.5 overflow-x-auto text-xs">
-                    <span class="text-slate-400 font-bold uppercase text-[10px] mr-1">Pet:</span>
+                    <span class="text-slate-400 font-bold text-[10px] mr-1">Pet:</span>
                     <a href="{% url 'shop_home' %}{% if selected_category %}?category={{ selected_category }}{% endif %}" class="px-2.5 py-1 rounded-lg transition font-semibold {% if not selected_pet %}bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white{% else %}text-slate-500 hover:bg-slate-100{% endif %}">
                         All
                     </a>

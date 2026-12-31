@@ -1,0 +1,7 @@
+<a href="{% url 'news_detail' post.pk %}" class="block rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-500 transition-colors">
+    {% if post.cover_url %}<div class="relative aspect-video bg-slate-100 dark:bg-slate-800"><img src="{{ post.cover_url }}" alt="" loading="lazy" class="w-full h-full object-cover">
+        {% if post.youtube_embed %}<span class="absolute inset-0 flex items-center justify-center"><span class="w-12 h-12 rounded-full bg-slate-900/80 text-white flex items-center justify-center"><i class="fa-solid fa-play"></i></span></span>{% endif %}</div>{% endif %}
+    <div class="p-5"><p class="text-xs text-slate-500">{{ post.get_kind_display }}, {{ post.published_at|date:"j M Y" }}</p>
+        <h3 class="font-semibold text-base mt-1 text-slate-900 dark:text-white">{{ post.title }}</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-300 mt-1 line-clamp-2">{{ post.summary }}</p></div>
+</a>

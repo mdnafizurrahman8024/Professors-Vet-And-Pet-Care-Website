@@ -8,7 +8,7 @@
 <div class="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     
     <!-- User Overview Banner -->
-    <div class="rounded-3xl bg-gradient-to-r from-emerald-700 via-teal-700 to-slate-900 text-white p-6 sm:p-8 mb-8 shadow-xl relative overflow-hidden">
+    <div class="rounded-3xl bg-brand-600 to-slate-900 text-white p-6 sm:p-8 mb-8 shadow-xl relative overflow-hidden">
         <div class="absolute right-0 bottom-0 opacity-10 text-9xl pointer-events-none translate-x-10 translate-y-6">
             <i class="fa-solid fa-paw"></i>
         </div>
@@ -17,14 +17,14 @@
                 {% if user.avatar %}
                     <img src="{{ user.avatar.url }}" alt="{{ user.get_full_name }}" class="w-full h-full object-cover rounded-xl">
                 {% else %}
-                    <span class="text-3xl font-extrabold text-emerald-300 uppercase">
+                    <span class="text-3xl font-bold text-emerald-300">
                         {{ user.first_name|default:user.username|slice:":1" }}
                     </span>
                 {% endif %}
             </div>
             <div class="flex-1 text-center sm:text-left">
                 <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                    <h1 class="text-2xl sm:text-3xl font-extrabold text-white">{{ user.get_full_name|default:user.username }}</h1>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-white">{{ user.get_full_name|default:user.username }}</h1>
                     <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/30 border border-emerald-400/40 text-[11px] font-semibold text-emerald-200 self-center sm:self-auto">
                         Pet Parent
                     </span>
@@ -60,9 +60,6 @@
         <a href="?tab=orders" class="px-4 py-3 rounded-t-xl transition flex items-center gap-2 whitespace-nowrap {% if active_tab == 'orders' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
             <i class="fa-solid fa-box"></i> {% trans "Orders & Invoices" %} ({{ orders.count }})
         </a>
-        <a href="?tab=history" class="px-4 py-3 rounded-t-xl transition flex items-center gap-2 whitespace-nowrap {% if active_tab == 'history' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
-            <i class="fa-solid fa-clock-rotate-left"></i> {% trans "History Log" %}
-        </a>
         <a href="?tab=security" class="px-4 py-3 rounded-t-xl transition flex items-center gap-2 whitespace-nowrap {% if active_tab == 'security' %}bg-white dark:bg-slate-900 border-t-2 border-brand-500 text-brand-600 dark:text-brand-400 shadow-xs{% else %}text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200{% endif %}">
             <i class="fa-solid fa-shield-halved"></i> {% trans "Privacy & Security" %}
         </a>
@@ -72,7 +69,7 @@
     {% if active_tab == 'profile' %}
     <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm max-w-3xl">
         <div class="border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
-            <h3 class="font-extrabold text-lg text-slate-900 dark:text-white">Personal & Contact Information</h3>
+            <h3 class="font-bold text-lg text-slate-900 dark:text-white">Personal & Contact Information</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">Keep your delivery address and contact phone updated for clinic notifications.</p>
         </div>
 
@@ -82,37 +79,37 @@
             
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">First Name</label>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">First Name</label>
                     {{ profile_form.first_name }}
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Last Name</label>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Last Name</label>
                     {{ profile_form.last_name }}
                 </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Email Address</label>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Email Address</label>
                     {{ profile_form.email }}
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Mobile Number</label>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Mobile Number</label>
                     {{ profile_form.phone }}
                 </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Delivery & Clinic Address</label>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Delivery & Clinic Address</label>
                     {{ profile_form.address }}
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">City / District</label>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">City / District</label>
                     {{ profile_form.city }}
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Profile Photo</label>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Profile Photo</label>
                     {{ profile_form.avatar }}
                 </div>
             </div>
@@ -131,7 +128,7 @@
     <div class="space-y-6">
         <div class="flex items-center justify-between">
             <div>
-                <h3 class="font-extrabold text-xl text-slate-900 dark:text-white">Registered Pets</h3>
+                <h3 class="font-bold text-xl text-slate-900 dark:text-white">Registered Pets</h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Save pet profiles for instant appointment booking with Dr. Bhuyan.</p>
             </div>
             <button onclick="document.getElementById('add-pet-modal').classList.remove('hidden')" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition">
@@ -166,7 +163,7 @@
 
                     {% if pet.medical_history %}
                     <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-300 mb-4">
-                        <p class="font-bold text-[10px] text-slate-400 uppercase mb-0.5">Medical History</p>
+                        <p class="font-bold text-[10px] text-slate-400 mb-0.5">Medical History</p>
                         <p class="line-clamp-2">{{ pet.medical_history }}</p>
                     </div>
                     {% endif %}
@@ -199,48 +196,48 @@
                 <button onclick="document.getElementById('add-pet-modal').classList.add('hidden')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
-                <h3 class="font-extrabold text-lg text-slate-900 dark:text-white mb-4">Add Pet Profile</h3>
+                <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-4">Add Pet Profile</h3>
                 
                 <form action="{% url 'add_pet' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
                     {% csrf_token %}
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Pet Name *</label>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Pet Name *</label>
                         {{ pet_form.name }}
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Species *</label>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Species *</label>
                             {{ pet_form.species }}
                         </div>
                         <div>
-                            <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Gender</label>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Gender</label>
                             {{ pet_form.gender }}
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Breed</label>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Breed</label>
                         {{ pet_form.breed }}
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Age (Years)</label>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Age (Years)</label>
                             {{ pet_form.age_years }}
                         </div>
                         <div>
-                            <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Age (Months)</label>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Age (Months)</label>
                             {{ pet_form.age_months }}
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Weight (kg)</label>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Weight (kg)</label>
                         {{ pet_form.weight_kg }}
                     </div>
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Medical Notes & History</label>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Medical Notes & History</label>
                         {{ pet_form.medical_history }}
                     </div>
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Pet Photo</label>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Pet Photo</label>
                         {{ pet_form.photo }}
                     </div>
                     <div class="pt-2 flex justify-end gap-2">
@@ -258,7 +255,7 @@
     <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
             <div>
-                <h3 class="font-extrabold text-lg text-slate-900 dark:text-white">Doctor Appointment Bookings</h3>
+                <h3 class="font-bold text-lg text-slate-900 dark:text-white">Your visits</h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Dr. Abdulla Al Mamun Bhuyan's clinical schedule and your consultations.</p>
             </div>
             <a href="{% url 'book_appointment' %}" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold shadow-sm">
@@ -269,7 +266,7 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead>
-                    <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold uppercase text-[10px]">
+                    <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold text-[10px]">
                         <th class="py-3 px-3">Booking ID</th>
                         <th class="py-3 px-3">Pet</th>
                         <th class="py-3 px-3">Service</th>
@@ -299,8 +296,16 @@
                                 <span class="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-bold text-[10px]">Pending Approval</span>
                             {% endif %}
                         </td>
-                        <td class="py-3.5 px-3 text-slate-500 dark:text-slate-400 max-w-xs truncate">
-                            {{ apt.doctor_advice|default:"Awaiting clinical checkup." }}
+                        <td class="py-3.5 px-3 text-slate-500 dark:text-slate-400 max-w-xs">
+                            {{ apt.doctor_advice|default:"" }}
+                            {% if apt.can_change %}
+                            <details class="mt-1"><summary class="cursor-pointer underline text-slate-700 dark:text-slate-200">Move or cancel</summary>
+                                <form method="post" action="{% url 'appointment_change' apt.booking_id 'reschedule' %}" class="flex flex-wrap gap-2 mt-2" data-move>{% csrf_token %}
+                                    <input type="date" name="date" required class="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                                    <select name="time" required class="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"><option value="">Pick a date first</option></select>
+                                    <button class="px-3 rounded-lg bg-brand-700 text-white">Move</button></form>
+                                <form method="post" action="{% url 'appointment_change' apt.booking_id 'cancel' %}" class="mt-2" onsubmit="return confirm('Cancel this visit?')">{% csrf_token %}<button class="underline text-rose-700 dark:text-rose-300">Cancel visit</button></form>
+                            </details>{% endif %}
                         </td>
                     </tr>
                     {% empty %}
@@ -316,41 +321,11 @@
     </div>
     {% endif %}
 
-    {% if active_tab == 'history' %}
-    <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
-        <div class="border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
-            <h3 class="font-extrabold text-lg text-slate-900 dark:text-white">{% trans "Your Activity History" %}</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Appointments, purchases, and payment records in one chronological timeline.</p>
-        </div>
-        <div class="space-y-4">
-            {% for item in history %}
-            <a href="{{ item.url }}" class="flex items-start gap-4 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-brand-300 dark:hover:border-brand-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                <span class="w-10 h-10 rounded-xl bg-{{ item.color }}-100 dark:bg-{{ item.color }}-950/50 text-{{ item.color }}-600 dark:text-{{ item.color }}-400 flex items-center justify-center flex-shrink-0">
-                    <i class="fa-solid {{ item.icon }}"></i>
-                </span>
-                <span class="min-w-0 flex-1">
-                    <span class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                        <strong class="text-sm text-slate-900 dark:text-white">{{ item.title }}</strong>
-                        <time class="text-[11px] text-slate-400">{{ item.timestamp|date:"M d, Y • h:i A" }}</time>
-                    </span>
-                    <span class="block text-xs text-slate-600 dark:text-slate-300 mt-1">{{ item.description }}</span>
-                    <span class="block text-[11px] text-brand-600 dark:text-brand-400 font-semibold mt-1">{{ item.status }} · {{ item.reference }}</span>
-                </span>
-            </a>
-            {% empty %}
-            <div class="py-10 text-center text-sm text-slate-400">
-                No activity yet. <a href="{% url 'book_appointment' %}" class="text-brand-600 font-bold">Book an appointment</a> or visit the <a href="{% url 'shop_home' %}" class="text-brand-600 font-bold">pet store</a>.
-            </div>
-            {% endfor %}
-        </div>
-    </div>
-    {% endif %}
-
     <!-- TAB 4: ORDERS & INVOICES -->
     {% if active_tab == 'orders' %}
     <div class="space-y-6">
         <div>
-            <h3 class="font-extrabold text-xl text-slate-900 dark:text-white">Order History & Invoices</h3>
+            <h3 class="font-bold text-xl text-slate-900 dark:text-white">Order History & Invoices</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">Track medicine, pet food, and supplies orders dispatched from our Rajshahi hub.</p>
         </div>
 
@@ -368,8 +343,8 @@
                         <p class="text-[11px] text-slate-400 mt-0.5">{{ order.created_at|date:"M d, Y • h:i A" }}</p>
                     </div>
                     <div class="text-left sm:text-right">
-                        <span class="font-extrabold text-base text-slate-900 dark:text-white">৳{{ order.total_amount|floatformat:0 }}</span>
-                        <p class="text-[10px] text-slate-500 font-medium">{{ order.get_payment_method_display }} ({{ order.payment_status }})</p>
+                        <span class="font-bold text-base text-slate-900 dark:text-white">৳{{ order.total_amount|floatformat:0 }}</span>
+                        <p class="text-[10px] text-slate-500 font-medium">{{ order.get_payment_method_display }} ({{ order.get_payment_status_display }})</p>
                     </div>
                 </div>
 
@@ -407,7 +382,7 @@
     {% if active_tab == 'security' %}
     <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm max-w-xl">
         <div class="border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
-            <h3 class="font-extrabold text-lg text-slate-900 dark:text-white">Account Security & Password</h3>
+            <h3 class="font-bold text-lg text-slate-900 dark:text-white">Account Security & Password</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">Update your account password regularly to protect your personal and pet data.</p>
         </div>
 
@@ -416,17 +391,17 @@
             <input type="hidden" name="change_password" value="1">
 
             <div>
-                <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Current Password</label>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Current Password</label>
                 <input type="password" name="current_password" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
             </div>
 
             <div>
-                <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">New Password</label>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">New Password</label>
                 <input type="password" name="new_password" required minlength="6" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
             </div>
 
             <div>
-                <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Confirm New Password</label>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Confirm New Password</label>
                 <input type="password" name="confirm_password" required minlength="6" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
             </div>
 
@@ -440,4 +415,18 @@
     {% endif %}
 
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.querySelectorAll('[data-move]').forEach((form) => {
+        const select = form.elements.time;
+        form.elements.date.addEventListener('change', async (event) => {
+            select.replaceChildren(new Option('Loading', ''));
+            const response = await fetch(`/appointments/api/available-slots/?date=${event.target.value}`);
+            const free = (await response.json()).slots?.filter((slot) => slot.is_available) || [];
+            select.replaceChildren(...(free.length ? free.map((s) => new Option(s.display, s.time)) : [new Option('No free time', '')]));
+        });
+    });
+</script>
 {% endblock %}

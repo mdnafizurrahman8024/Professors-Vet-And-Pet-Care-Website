@@ -9,10 +9,10 @@
         
         <!-- Header -->
         <div class="text-center max-w-3xl mx-auto mb-10">
-            <span class="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950 px-3 py-1 rounded-full">
+            <span class="text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950 px-3 py-1 rounded-full">
                 <i class="fa-solid fa-heart-pulse mr-1"></i> Documented Clinical Cases
             </span>
-            <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-3">
+            <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white mt-3">
                 Surgery & Treatment Gallery
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2">
@@ -48,12 +48,12 @@
         <!-- Cases Grid -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {% for case in cases %}
-            <div class="rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group hover:-translate-y-1">
+            <div class="rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group">
                 
                 <!-- Media Preview -->
                 <div class="relative h-56 bg-slate-100 dark:bg-slate-800 overflow-hidden">
                     {% if case.primary_image %}
-                        <img src="{{ case.primary_image.url }}" alt="{{ case.title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        <img src="{{ case.primary_image.url }}" alt="{{ case.title }}" class="w-full h-full object-cover transition duration-500">
                     {% else %}
                         <div class="w-full h-full flex items-center justify-center text-slate-400 text-4xl">
                             <i class="fa-solid fa-stethoscope"></i>
@@ -91,7 +91,7 @@
                             <span>{{ case.treatment_date|date:"F d, Y" }}</span>
                         </div>
                         
-                        <h3 class="font-extrabold text-base text-slate-900 dark:text-white mb-2 leading-snug group-hover:text-rose-600 dark:group-hover:text-rose-400 transition">
+                        <h3 class="font-bold text-base text-slate-900 dark:text-white mb-2 leading-snug group-hover:text-rose-600 dark:group-hover:text-rose-400 transition">
                             <a href="{% url 'gallery_detail' case.id %}">{{ case.title }}</a>
                         </h3>
                         

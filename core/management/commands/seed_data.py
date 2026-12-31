@@ -1,4 +1,6 @@
 import datetime
+import os
+import secrets
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
 from core.models import ClinicInfo, NoticeOffer
@@ -10,7 +12,10 @@ from accounts.models import Pet
 User = get_user_model()
 
 class Command(BaseCommand):
-    help = "Seeds initial database for Professor's Vet & Pet Care"
+    help = "Fills an empty database once. It never changes or restores anything staff edited."
+
+    def add_arguments(self, parser):
+        parser.add_argument('--demo', action='store_true', help='Also add a sample pet and appointment')
 
     def handle(self, *args, **options):
         self.stdout.write(self.style.NOTICE("Starting database seeding..."))
@@ -20,17 +25,28 @@ class Command(BaseCommand):
         admin_phone = "+8801316254500"
         admin_user = User.objects.filter(email=admin_email).first()
         if not admin_user:
+            admin_password = os.environ.get('ADMIN_PASSWORD', '').strip()
+            generated = not admin_password
+            admin_password = admin_password or secrets.token_urlsafe(12)
             admin_user = User.objects.create_superuser(
                 username="admin",
                 email=admin_email,
                 phone=admin_phone,
-                password="admin",
+                password=admin_password,
                 first_name="Abdulla Al Mamun",
                 last_name="Bhuyan"
             )
-            self.stdout.write(self.style.SUCCESS(f"Superuser created: {admin_email} (Password: admin)"))
+            self.stdout.write(self.style.SUCCESS(f"Superuser created: {admin_email}"))
+            if generated:
+                self.stdout.write(self.style.WARNING(
+                    f"Generated admin password (shown only once): {admin_password}"))
         else:
             self.stdout.write("Superuser already exists.")
+
+        # This command runs on every deploy, so stop here once the clinic has real content.
+        if ClinicInfo.objects.exists():
+            self.stdout.write("Database already has content. Nothing was changed.")
+            return
 
         # 2. Clinic Info
         clinic, created = ClinicInfo.objects.get_or_create(id=1)
@@ -302,9 +318,20 @@ class Command(BaseCommand):
             }
         ]
 
+        for name, slug, icon, text in (
+            ("Gadgets", "gadgets", "cpu", "Feeders, trackers, clippers and other smart pet gear."),
+            ("Grooming & Hygiene", "grooming", "scissors", "Shampoos, brushes, nail care and cleaning supplies."),
+        ):
+            Category.objects.get_or_create(slug=slug, defaults={'name': name, 'icon': icon, 'description': text})
+        NoticeOffer.objects.filter(discount_code='PETFOOD15').update(category=cat_food)
+
         for p in products:
             Product.objects.get_or_create(slug=p['slug'], defaults=p)
         self.stdout.write(self.style.SUCCESS("E-Commerce product catalog seeded with stock counts and prices."))
+
+        if not options['demo']:
+            self.stdout.write(self.style.SUCCESS("Database seeding completed successfully!"))
+            return
 
         # 7. Sample Pet and Booking Demo
         demo_pet, _ = Pet.objects.get_or_create(

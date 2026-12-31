@@ -58,13 +58,27 @@ INSTALLED_APPS = [
     'whitenoise.runserver_nostatic',
     'django.contrib.staticfiles',
     
+    'rest_framework',
+    'rest_framework.authtoken',
+
     # Custom apps
     'accounts',
     'core',
     'appointments',
     'gallery',
     'shop',
+    'news',
+    'api',
+    'manage_panel',
 ]
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.TokenAuthentication'],
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+    'EXCEPTION_HANDLER': 'api.errors.handler',
+    'DEFAULT_THROTTLE_RATES': {'login': '10/min', 'submit': '20/hour', 'lookup': '30/min'},
+}
 
 AUTH_USER_MODEL = 'accounts.CustomUser'
 
@@ -116,6 +130,8 @@ DATABASES = {
         conn_health_checks=True,
     )
 }
+# Supabase's connection pooler does not support server-side cursors.
+DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -165,10 +181,43 @@ STATICFILES_DIRS = []
 if (BASE_DIR / 'static').is_dir():
     STATICFILES_DIRS.append(BASE_DIR / 'static')
 
+# Uploaded files. Locally they are saved on disk. On a host such as Render the disk is
+# wiped on every deploy, so set the SUPABASE_S3_* values to keep them in Supabase Storage.
+SUPABASE_URL = os.environ.get('SUPABASE_URL', '').strip().rstrip('/')
+SUPABASE_S3_ACCESS_KEY = os.environ.get('SUPABASE_S3_ACCESS_KEY', '').strip()
+SUPABASE_S3_SECRET_KEY = os.environ.get('SUPABASE_S3_SECRET_KEY', '').strip()
+USE_SUPABASE_STORAGE = bool(SUPABASE_URL and SUPABASE_S3_ACCESS_KEY and SUPABASE_S3_SECRET_KEY)
+
+
+def _supabase_bucket(name, public):
+    options = {
+        'bucket_name': name,
+        'endpoint_url': f'{SUPABASE_URL}/storage/v1/s3',
+        'region_name': os.environ.get('SUPABASE_S3_REGION', 'ap-southeast-1').strip(),
+        'access_key': SUPABASE_S3_ACCESS_KEY,
+        'secret_key': SUPABASE_S3_SECRET_KEY,
+        'addressing_style': 'path',
+        'signature_version': 's3v4',
+        'file_overwrite': False,
+        'default_acl': None,
+        'querystring_auth': not public,
+        'querystring_expire': 600,
+    }
+    if public:
+        host = SUPABASE_URL.split('://', 1)[-1]
+        options['custom_domain'] = f'{host}/storage/v1/object/public/{name}'
+    return {'BACKEND': 'storages.backends.s3.S3Storage', 'OPTIONS': options}
+
+
 # WhiteNoise Storage for Fast, Cached, Compressed Static Files in Production
 STORAGES = {
-    "default": {
+    "default": _supabase_bucket('media', public=True) if USE_SUPABASE_STORAGE else {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    # Prescriptions and payment screenshots: never public, staff only.
+    "private": _supabase_bucket('private', public=False) if USE_SUPABASE_STORAGE else {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {"location": BASE_DIR / 'private_media', "base_url": '/manage/files/'},
     },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
@@ -187,6 +236,11 @@ if not DEBUG:
     SECURE_BROWSER_XSS_FILTER = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = 'DENY'
+    # Render, Railway and similar hosts end HTTPS in front of the app.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# YouTube refuses to play embedded videos when the page hides where it came from.
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -194,8 +248,14 @@ LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'home'
 
-# Console email backend for testing password recovery
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+# Password reset links are sent by email. Without EMAIL_HOST they only print to the console.
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '').strip()
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = True
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER or 'webmaster@localhost')
+EMAIL_BACKEND = 'django.core.mail.backends.{}.EmailBackend'.format('smtp' if EMAIL_HOST else 'console')
 
 # Local development: plain HTTP, so secure cookies must stay OFF for
 # http://127.0.0.1:<port> to log in and submit forms correctly.

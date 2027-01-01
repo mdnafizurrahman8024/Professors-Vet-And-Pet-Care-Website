@@ -1,4 +1,4 @@
-{% load static i18n clinic %}
+{% load static i18n clinic search %}
 <!DOCTYPE html>
 <html lang="{{ request.LANGUAGE_CODE|default:'en' }}" class="scroll-smooth">
 <head>
@@ -12,6 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Professor's Vet Care">
     <meta name="msapplication-TileColor" content="#059669">
     <title>{% block title %}{% trans "Professor's Vet & Pet Care | Rajshahi" %}{% endblock %}</title>
+    {% search_tags %}
     <link rel="icon" type="image/png" href="{% static 'images/logo.png' %}">
     <link rel="manifest" href="{% static 'manifest.json' %}">
     <link rel="apple-touch-icon" href="{% static 'images/app-192.png' %}">

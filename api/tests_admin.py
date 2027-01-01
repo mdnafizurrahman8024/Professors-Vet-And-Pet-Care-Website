@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from accounts.models import Pet
 from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service
-from core.models import ClinicInfo
+from core.models import ClinicInfo, DemoItem
 from ledger import book
 from ledger.models import Entry
 from shop import payments
@@ -202,3 +202,41 @@ class PictureTests(Base):
             self.assertContains(shown, pet.photo.url)
         self.assertContains(self.client.get(f'/admin/messages/{self.user.pk}/'), self.user.avatar.url)
         self.user.avatar.delete(), pet.photo.delete()
+
+
+class SearchEngineTests(Base):
+    """What Google may list, and what it may not."""
+
+    def test_list_of_pages_and_closed_doors(self):
+        from shop.models import Product
+        demo = Product.objects.filter(is_active=True).first()
+        DemoItem.objects.create(model='shop.product', item=demo.pk)
+        robots = self.client.get('/robots.txt').content.decode()
+        self.assertIn('Sitemap: http://testserver/sitemap.xml', robots)
+        for path in ('/admin/', '/accounts/', '/api/', '/slip/', '/prescription/', '/messages/'):
+            self.assertIn(f'Disallow: {path}\n', robots)
+        pages = self.client.get('/sitemap.xml')
+        self.assertEqual(pages['Content-Type'], 'application/xml')
+        listed = pages.content.decode()
+        self.assertIn('<loc>http://testserver/location/</loc>', listed)
+        self.assertIn('<loc>http://testserver/location/?lang=bn</loc>', listed)
+        self.assertNotIn(f'/shop/product/{demo.slug}/', listed)
+        for private in ('/admin', '/accounts', '/messages', '/results'):
+            self.assertNotIn(private, listed)
+        self.assertContains(self.client.get(f'/shop/product/{demo.slug}/'), 'content="noindex"')
+
+    def test_a_page_says_what_it_is(self):
+        home = self.client.get('/').content.decode()
+        self.assertIn('<meta name="description" content="Vet clinic in Rajshahi', home)
+        self.assertIn('<link rel="canonical" href="http://testserver/">', home)
+        self.assertNotIn('noindex', home)
+        self.assertIn('"@type": "VeterinaryCare"', home)
+        self.assertIn('<link rel="canonical" href="http://testserver/?lang=bn">', self.client.get('/?lang=bn').content.decode())
+        self.assertContains(self.client.get('/accounts/login/'), 'content="noindex"')
+        self.assertNotContains(self.client.get('/accounts/login/'), 'rel="canonical"')
+
+    def test_clinic_text_cannot_end_the_script(self):
+        clinic = ClinicInfo.current()
+        clinic.clinic_physical_address = '</script><b>x'
+        clinic.save()
+        self.assertNotIn('</script><b>x', self.client.get('/').content.decode())

@@ -143,11 +143,11 @@ def dashboard(request):
     return render(request, 'manage/dashboard.html', {
         'active': 'dashboard', 'numbers': numbers,
         'todo': [{'count': numbers[key], 'text': text, 'url': url} for key, text, url in waiting if numbers[key]],
-        'add': [{'icon': icon, 'text': text, 'url': url} for icon, text, url in (
-            ('book', t('Patient', 'রোগী'), '/admin/visits/new/'), ('cart', t('Sale', 'বিক্রি'), '/admin/sale/'),
-            ('money', t('Cost', 'খরচ'), '/admin/accounts/?add=cost'), ('plus', t('Income', 'আয়'), '/admin/accounts/?add=income'),
-            ('shop', t('Product', 'পণ্য'), '/admin/products/new/'), ('offers', t('Offer', 'অফার'), '/admin/offers/new/'),
-            ('camera', t('Photo, video', 'ছবি, ভিডিও'), '/admin/cases/new/'), ('news', t('News', 'খবর'), '/admin/news/new/'))],
+        'add': [{'icon': icon, 'colour': colour, 'text': text, 'url': url} for icon, colour, text, url in (
+            ('book', 'bg-brand-600', t('Patient', 'রোগী'), '/admin/visits/new/'), ('cart', 'bg-sky-700', t('Sale', 'বিক্রি'), '/admin/sale/'),
+            ('money', 'bg-orange-700', t('Cost', 'খরচ'), '/admin/accounts/?add=cost'), ('plus', 'bg-teal-700', t('Income', 'আয়'), '/admin/accounts/?add=income'),
+            ('shop', 'bg-indigo-700', t('Product', 'পণ্য'), '/admin/products/new/'), ('offers', 'bg-rose-700', t('Offer', 'অফার'), '/admin/offers/new/'),
+            ('camera', 'bg-cyan-800', t('Photo, video', 'ছবি, ভিডিও'), '/admin/cases/new/'), ('news', 'bg-slate-700', t('News', 'খবর'), '/admin/news/new/'))],
         'visits': Appointment.objects.filter(
             appointment_date=today, status__in=Appointment.ACTIVE_STATUSES).order_by('appointment_time'),
         'due': due, 'money': today_sums(), 'month': month_sums(),

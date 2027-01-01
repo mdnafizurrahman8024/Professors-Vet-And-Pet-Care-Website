@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">{% for address, changed in pages %}
+<url><loc>{{ address }}</loc>{% if changed %}<lastmod>{{ changed|date:"Y-m-d" }}</lastmod>{% endif %}<xhtml:link rel="alternate" hreflang="en" href="{{ address }}"/><xhtml:link rel="alternate" hreflang="bn" href="{{ address }}?lang=bn"/></url>
+<url><loc>{{ address }}?lang=bn</loc>{% if changed %}<lastmod>{{ changed|date:"Y-m-d" }}</lastmod>{% endif %}<xhtml:link rel="alternate" hreflang="en" href="{{ address }}"/><xhtml:link rel="alternate" hreflang="bn" href="{{ address }}?lang=bn"/></url>{% endfor %}
+</urlset>

@@ -1,0 +1,7 @@
+{% if hidden %}<meta name="robots" content="noindex">{% else %}<meta name="description" content="{{ about }}">
+    <link rel="canonical" href="{{ address }}">
+    <link rel="alternate" hreflang="en" href="{{ english }}"><link rel="alternate" hreflang="bn" href="{{ bangla }}"><link rel="alternate" hreflang="x-default" href="{{ english }}">
+    <meta property="og:type" content="{{ kind }}"><meta property="og:site_name" content="Professor's Vet &amp; Pet Care"><meta property="og:url" content="{{ address }}">
+    <meta property="og:description" content="{{ about }}"><meta property="og:image" content="{{ image }}">
+    {% if proof %}<meta name="google-site-verification" content="{{ proof }}">{% endif %}{% if clinic_data %}
+    <script type="application/ld+json">{{ clinic_data }}</script>{% endif %}{% endif %}

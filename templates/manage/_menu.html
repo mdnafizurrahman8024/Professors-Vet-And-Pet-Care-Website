@@ -1,6 +1,6 @@
-{% load clinic %}<nav class="grid grid-cols-4 md:grid-cols-8 gap-1 md:gap-2" aria-label="{% t 'Sections' 'অংশ' %}">
-    {% for a in areas %}<a href="{{ a.url }}" {% if a.on %}aria-current="page"{% endif %} class="relative h-14 md:h-10 rounded-lg flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 font-medium {% if a.on %}bg-brand-600 text-white{% else %}text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">{% icon a.icon 'w-[18px] h-[18px] shrink-0' %}<span class="text-xs md:text-sm leading-4">{{ a.label }}</span>{% if a.badge %}<span class="absolute md:static top-1 right-2 min-w-5 h-5 px-1.5 rounded-full bg-orange-700 text-white text-xs font-semibold flex items-center justify-center" data-unread>{{ a.badge }}</span>{% endif %}</a>{% endfor %}
+{% load clinic %}<nav class="grid grid-cols-4 md:grid-cols-8 gap-2" aria-label="{% t 'Sections' 'অংশ' %}">
+    {% for a in areas %}<a href="{{ a.url }}" {% if a.on %}aria-current="page"{% endif %} class="relative h-14 md:h-10 rounded-xl glass flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 font-medium">{% icon a.icon 'w-[18px] h-[18px] shrink-0' %}<span class="text-xs md:text-sm leading-4">{{ a.label }}</span>{% if a.badge %}<span class="absolute md:static top-1 right-2 min-w-5 h-5 px-1.5 rounded-full bg-orange-700 text-white text-xs font-semibold flex items-center justify-center" data-unread>{{ a.badge }}</span>{% endif %}</a>{% endfor %}
 </nav>
-<nav class="{% if not in_setup %}hidden md:flex{% endif %} mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap md:justify-between gap-1" aria-label="{% t 'Set up' 'সেটআপ' %}">
-    {% for a in setup %}{% include 'manage/_setup.html' %}{% endfor %}
+<nav class="{% if not in_setup %}hidden md:flex{% endif %} mt-2 flex flex-wrap gap-2" aria-label="{% t 'Set up' 'সেটআপ' %}">
+    {% for a in setup %}{% include 'manage/_setup.html' with look='glass' %}{% endfor %}
 </nav>

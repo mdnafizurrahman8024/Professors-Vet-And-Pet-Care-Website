@@ -125,8 +125,8 @@ def main():
         fail("Database migration failed. See the error above.")
 
     print("")
-    print("  Local site  ->  http://127.0.0.1:{}/".format(port))
-    print("  Admin panel ->  http://127.0.0.1:{}/manage/".format(port))
+    print("  Local site  ->  http://localhost:{}/".format(port))
+    print("  Admin panel ->  http://localhost:{}/admin/".format(port))
     print("  Press CTRL+C to stop.")
     print("")
 

@@ -203,7 +203,7 @@ That is all. It automatically:
 4. runs `manage.py check` and **stops with a clear message** if something is misconfigured,
 5. **applies pending migrations**, then starts the server.
 
-The terminal prints the exact URL to open, e.g. `http://127.0.0.1:8001/`.
+The terminal prints the exact URL to open, e.g. `http://localhost:8001/`.
 
 <<<<<<< HEAD
 The same launcher is available through npm:
@@ -260,7 +260,7 @@ python manage.py seed_data        # seed demo products / schedules / clinic info
 python manage.py runserver 8000   # plain Django server
 ```
 
-Visit **http://127.0.0.1:8000/** in your browser.
+Visit **http://localhost:8000/** in your browser.
 
 ---
 

@@ -81,8 +81,8 @@ if ($LASTEXITCODE -ne 0) { Fail "Django system check failed. Fix the errors show
 if ($LASTEXITCODE -ne 0) { Fail "Database migration failed." }
 
 Write-Host ""
-Write-Host ("  Local site  ->  http://127.0.0.1:$Port/") -ForegroundColor Green
-Write-Host ("  Admin panel ->  http://127.0.0.1:$Port/manage/") -ForegroundColor Green
+Write-Host ("  Local site  ->  http://localhost:$Port/") -ForegroundColor Green
+Write-Host ("  Admin panel ->  http://localhost:$Port/admin/") -ForegroundColor Green
 Write-Host "  Press CTRL+C to stop." -ForegroundColor DarkGray
 Write-Host ""
 

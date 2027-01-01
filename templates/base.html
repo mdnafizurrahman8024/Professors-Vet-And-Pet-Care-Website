@@ -112,7 +112,7 @@
     <!-- 1. NOTICES -->
     {% if marquee_notices %}
     <div class="bg-brand-900 text-white text-sm py-2 px-4">
-        <div class="max-w-7xl mx-auto marquee-container">
+        <div data-nosnippet class="max-w-7xl mx-auto marquee-container">
             <div class="marquee-content gap-12 pr-12">
                 {% for notice in marquee_notices %}<span>{{ notice.tr.content }}{% if notice.discount_code %} <strong class="font-semibold">{% t 'Code' 'কোড' %} {{ notice.discount_code }}</strong>{% endif %}</span>{% endfor %}
             </div>
@@ -207,7 +207,7 @@
             </div>
             <div>
                 <p class="font-semibold text-slate-900 dark:text-white">{% t 'Reach us' 'যোগাযোগ' %}</p>
-                <p class="mt-3 leading-6">{{ clinic.tr.clinic_physical_address }}<br><a href="tel:{{ clinic.cell_number }}" class="font-semibold text-slate-900 dark:text-white">{{ clinic.cell_number }}</a>{% if clinic.email %}<br><a href="mailto:{{ clinic.email }}" class="hover:underline">{{ clinic.email }}</a>{% endif %}</p>
+                <p class="mt-3 leading-6">{{ clinic.tr.clinic_physical_address }}<br><a href="tel:{{ clinic.cell_number }}" class="font-semibold text-slate-900 dark:text-white"><span data-nosnippet>{{ clinic.cell_number }}</span></a>{% if clinic.email %}<br><a href="mailto:{{ clinic.email }}" class="hover:underline">{{ clinic.email }}</a>{% endif %}</p>
             </div>
             <div>
                 <p class="font-semibold text-slate-900 dark:text-white">{% t 'Developed by' 'ডেভেলপ করেছেন' %}</p>

@@ -37,6 +37,6 @@
         {% if slip_url %}<a href="{{ slip_url }}" target="_blank" rel="noopener" class="h-12 px-6 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold flex items-center">{% t 'Payment slip' 'পেমেন্ট স্লিপ' %}</a>{% endif %}
         <a href="{% url 'shop_home' %}" class="h-12 px-6 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold flex items-center hover:border-brand-700 transition-colors">{% t 'Back to the shop' 'শপে ফিরুন' %}</a>
         <button onclick="window.print()" class="h-12 px-6 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold hover:border-brand-700 transition-colors">{% t 'Print' 'প্রিন্ট' %}</button></div>
-    <p class="mt-6 text-sm text-slate-500 dark:text-slate-400">{% t 'Questions about the delivery' 'ডেলিভারি নিয়ে প্রশ্ন থাকলে' %}: <a class="font-semibold underline" href="tel:{{ clinic.cell_number }}">{{ clinic.cell_number }}</a></p>
+    <p class="mt-6 text-sm text-slate-500 dark:text-slate-400">{% t 'Questions about the delivery' 'ডেলিভারি নিয়ে প্রশ্ন থাকলে' %}: <a class="font-semibold underline" href="tel:{{ clinic.cell_number }}"><span data-nosnippet>{{ clinic.cell_number }}</span></a></p>
 </div>
 {% endblock %}

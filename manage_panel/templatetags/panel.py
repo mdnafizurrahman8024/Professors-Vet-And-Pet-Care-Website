@@ -18,7 +18,9 @@ AREAS = [
     ('gallery', 'gallery', 'Gallery', 'গ্যালারি', '/admin/cases/', [
         ('cases', 'Photos and videos', 'ছবি ও ভিডিও', '/admin/cases/'), ('reviews', 'Reviews', 'রিভিউ', '/admin/reviews/'),
         ('news', 'News', 'খবর', '/admin/news/')], ['case-categories']),
-    ('accounts', 'money', 'Accounts', 'হিসাব', '/admin/accounts/', [], ['accounts']),
+    ('accounts', 'money', 'Accounts', 'হিসাব', '/admin/accounts/', [
+        ('accounts', 'All accounts', 'সব হিসাব', '/admin/accounts/'), ('cost', 'Cost', 'খরচ', '/admin/accounts/cost/'),
+        ('income', 'Income', 'আয়', '/admin/accounts/income/')], []),
     ('results', 'chart', 'Results', 'ফলাফল', '/admin/results/', [], ['results']),
 ]
 
@@ -46,6 +48,12 @@ def panel_menu(active, unread):
 @register.simple_tag
 def setup_links(active=''):
     return [{'icon': icon, 'label': t(english, bangla), 'url': url, 'on': key == active} for key, icon, english, bangla, url in SETUP]
+
+
+@register.simple_tag(takes_context=True)
+def page_above(context):
+    """Where Back goes when the page was opened directly: /admin/visits/7/ belongs to /admin/visits/."""
+    return context['request'].path.rstrip('/').rsplit('/', 1)[0] + '/'
 
 
 @register.inclusion_tag('manage/_buttons.html')

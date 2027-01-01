@@ -44,6 +44,11 @@ from shop.services import counter_sale, set_order_status
 
 from . import device, forms
 
+# The tiles on the Today page: the colour of the icon, and the light one around it.
+_TINTS = {shade: f'bg-{shade[:-4]}-100 text-{shade[:-4]}-950 dark:bg-{shade[:-4]}-950 dark:text-{shade[:-4]}-100' for shade in (
+    'emerald-700', 'sky-700', 'orange-700', 'teal-700', 'indigo-700', 'rose-700', 'cyan-800', 'slate-700')}
+_TINTS['slate-700'] = 'bg-slate-200 text-slate-950 dark:bg-slate-800 dark:text-slate-100'  # darker, or it is lost on the page
+
 
 def staff_only(view):
     @wraps(view)
@@ -143,11 +148,11 @@ def dashboard(request):
     return render(request, 'manage/dashboard.html', {
         'active': 'dashboard', 'numbers': numbers,
         'todo': [{'count': numbers[key], 'text': text, 'url': url} for key, text, url in waiting if numbers[key]],
-        'add': [{'icon': icon, 'colour': colour, 'text': text, 'url': url} for icon, colour, text, url in (
-            ('book', 'bg-brand-600', t('Patient', 'রোগী'), '/admin/visits/new/'), ('cart', 'bg-sky-700', t('Sale', 'বিক্রি'), '/admin/sale/'),
-            ('money', 'bg-orange-700', t('Cost', 'খরচ'), '/admin/accounts/?add=cost'), ('plus', 'bg-teal-700', t('Income', 'আয়'), '/admin/accounts/?add=income'),
-            ('shop', 'bg-indigo-700', t('Product', 'পণ্য'), '/admin/products/new/'), ('offers', 'bg-rose-700', t('Offer', 'অফার'), '/admin/offers/new/'),
-            ('camera', 'bg-cyan-800', t('Photo, video', 'ছবি, ভিডিও'), '/admin/cases/new/'), ('news', 'bg-slate-700', t('News', 'খবর'), '/admin/news/new/'))],
+        'add': [{'icon': icon, 'colour': f'bg-{colour}', 'tint': _TINTS[colour], 'text': text, 'url': url} for icon, colour, text, url in (
+            ('book', 'emerald-700', t('Patient', 'রোগী'), '/admin/visits/new/'), ('cart', 'sky-700', t('Sale', 'বিক্রি'), '/admin/sale/'),
+            ('money', 'orange-700', t('Cost', 'খরচ'), '/admin/accounts/cost/'), ('plus', 'teal-700', t('Income', 'আয়'), '/admin/accounts/income/'),
+            ('shop', 'indigo-700', t('Product', 'পণ্য'), '/admin/products/new/'), ('offers', 'rose-700', t('Offer', 'অফার'), '/admin/offers/new/'),
+            ('camera', 'cyan-800', t('Photo, video', 'ছবি, ভিডিও'), '/admin/cases/new/'), ('news', 'slate-700', t('News', 'খবর'), '/admin/news/new/'))],
         'visits': Appointment.objects.filter(
             appointment_date=today, status__in=Appointment.ACTIVE_STATUSES).order_by('appointment_time'),
         'due': due, 'money': today_sums(), 'month': month_sums(),

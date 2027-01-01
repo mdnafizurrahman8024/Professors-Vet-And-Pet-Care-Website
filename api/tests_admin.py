@@ -40,7 +40,8 @@ class AccountsTests(Base):
         self.today = timezone.localdate()
 
     def add(self, category, amount, day=None, **more):
-        return self.client.post('/admin/accounts/', {'category': category, 'amount': amount, 'day': (day or self.today).isoformat(), **more})
+        kind = 'income' if 'INCOME' in category else 'cost'
+        return self.client.post(f'/admin/accounts/{kind}/', {'category': category, 'amount': amount, 'day': (day or self.today).isoformat(), **more})
 
     def test_income_comes_by_itself_and_costs_are_written(self):
         self.client.post('/admin/sale/', {f'qty_{self.toy.id}': '1'})
@@ -49,7 +50,7 @@ class AccountsTests(Base):
             pet_name='Mini', owner_name='Secret Owner', service_type='x', symptoms='x', status='COMPLETED', consultation_fee=500,
             appointment_date=self.today, appointment_time='11:00')
         payments.decide('visit', visit.pk, 'approve', self.staff)
-        self.assertRedirects(self.add('MEDICINE', '300.50', note='=Vaccines'), f'/admin/accounts/?month={self.today:%Y-%m}')
+        self.assertRedirects(self.add('MEDICINE', '300.50', note='=Vaccines'), f'/admin/accounts/cost/?month={self.today:%Y-%m}')
         self.add('OTHER_INCOME', '100')
         month = book.month_book(book.month_start())
         self.assertEqual((month['income'], month['cost']), (order.total_amount + 600, Decimal('300.50')))
@@ -59,6 +60,13 @@ class AccountsTests(Base):
         page = self.client.get('/admin/accounts/')
         self.assertContains(page, order.order_number)
         self.assertContains(page, visit.booking_id)
+        # Costs and income each have their own page, with only their own lines and kinds.
+        cost, income = (self.client.get(f'/admin/accounts/{kind}/') for kind in ('cost', 'income'))
+        self.assertEqual((cost.context['month']['total'], income.context['month']['total']), (month['cost'], month['income']))
+        self.assertContains(income, visit.booking_id)
+        self.assertNotContains(cost, visit.booking_id)
+        self.assertContains(cost, '=Vaccines')
+        self.assertNotContains(income, '=Vaccines')
         sheet = self.client.get('/admin/accounts/month.csv').content.decode()
         self.assertIn("'=Vaccines", sheet)  # never a formula
         self.assertIn(visit.booking_id, sheet)
@@ -97,12 +105,13 @@ class AccountsTests(Base):
         self.assertEqual(self.add('RENT', '5', receipt=photo('x.html', b'<script>')).status_code, 200)
         self.assertFalse(Entry.objects.exists())
         for month in ('', 'x', '2999-01', '0000-00', '2026-02'):
-            self.assertEqual(self.client.get('/admin/accounts/', {'month': month}).status_code, 200, month)
+            for page in ('', 'cost/', 'income/'):
+                self.assertEqual(self.client.get(f'/admin/accounts/{page}', {'month': month}).status_code, 200, month)
 
     def test_nobody_else_sees_the_accounts(self):
         self.add('SALARY', '12345', receipt=photo())
         pk = Entry.objects.get().pk
-        pages = ['', 'month.csv', f'{pk}/', f'{pk}/receipt/', f'{pk}/delete/']
+        pages = ['', 'cost/', 'income/', 'month.csv', f'{pk}/', f'{pk}/receipt/', f'{pk}/delete/']
         for login in (False, True):
             self.client.logout()
             if login:
@@ -117,6 +126,14 @@ class AccountsTests(Base):
             self.assertNotIn('12345', text)
             self.assertNotIn('12,345', text)
         Entry.objects.get().receipt.delete()
+
+    def test_every_page_but_today_has_a_way_back(self):
+        self.add('RENT', '5')
+        for path, above in (('visits/', ''), ('visits/new/', 'visits/'), ('products/new/', 'products/'), ('accounts/cost/', 'accounts/'),
+                            (f'accounts/{Entry.objects.get().pk}/', 'accounts/'), ('booking/', ''), (f'customers/{self.user.pk}/', 'customers/'),
+                            (f'messages/{self.user.pk}/', 'messages/'), ('sale/', ''), ('results/', ''), ('demo/', ''), ('device/', '')):
+            self.assertContains(self.client.get(f'/admin/{path}'), f'<a href="/admin/{above}" data-back', msg_prefix=path)
+        self.assertNotContains(self.client.get('/admin/'), 'data-back ')
 
     def test_every_admin_page_is_guarded(self):
         """A page added later without staff_only fails here."""
@@ -231,6 +248,8 @@ class SearchEngineTests(Base):
         self.assertIn('<link rel="canonical" href="http://testserver/">', home)
         self.assertNotIn('noindex', home)
         self.assertIn('"@type": "VeterinaryCare"', home)
+        self.assertNotIn('"telephone"', home)  # the clinic does not want its number on Google
+        self.assertIn('name="google-site-verification"', home)
         self.assertIn('<link rel="canonical" href="http://testserver/?lang=bn">', self.client.get('/?lang=bn').content.decode())
         self.assertContains(self.client.get('/accounts/login/'), 'content="noindex"')
         self.assertNotContains(self.client.get('/accounts/login/'), 'rel="canonical"')

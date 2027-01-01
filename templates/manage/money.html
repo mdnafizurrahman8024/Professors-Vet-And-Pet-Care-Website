@@ -1,0 +1,29 @@
+{% extends 'manage/base.html' %}
+{% load clinic panel %}
+{% block title %}{% if kind == 'cost' %}{% t 'Cost' 'খরচ' %}{% else %}{% t 'Income' 'আয়' %}{% endif %}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center gap-2 mb-4">
+    <h1 class="text-xl font-semibold mr-auto">{% if kind == 'cost' %}{% t 'Cost' 'খরচ' %}{% else %}{% t 'Income' 'আয়' %}{% endif %}</h1>
+    {% include 'manage/_months.html' %}
+</div>
+<div class="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[22rem_minmax(0,1fr)] gap-5 items-start">
+    <form method="post" enctype="multipart/form-data" class="space-y-4 p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h2 class="font-semibold">{% if kind == 'cost' %}{% t 'Write a cost' 'খরচ লিখুন' %}{% else %}{% t 'Write an income' 'আয় লিখুন' %}{% endif %}</h2>
+        {% include 'manage/_entry_fields.html' %}
+        <button class="btn btn-main w-full">{% if kind == 'cost' %}{% t 'Save the cost' 'খরচ সেভ করুন' %}{% else %}{% t 'Save the income' 'আয় সেভ করুন' %}{% endif %}</button>
+        {% if kind == 'income' %}<p class="text-slate-500 dark:text-slate-400">{% t 'Paid patients and sales are added by themselves. Write only what is not in the admin.' 'রোগীর ফি ও বিক্রির টাকা নিজে থেকেই যোগ হয়। যা এডমিনে নেই শুধু সেটাই লিখুন।' %}</p>{% endif %}
+    </form>
+    <div class="space-y-5">
+        <dl class="grid grid-cols-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-x divide-slate-200 dark:divide-slate-800">
+            <div class="p-4 sm:p-5"><dt class="text-slate-500 dark:text-slate-400">{% t 'In this month' 'এই মাসে' %}</dt><dd class="mt-1 text-2xl font-semibold">{{ month.total|money }}</dd></div>
+            <div class="p-4 sm:p-5">{% if is_now %}<dt class="text-slate-500 dark:text-slate-400">{% t 'Today' 'আজ' %}</dt><dd class="mt-1 text-2xl font-semibold">{{ month.today|money }}</dd>{% else %}<dt class="text-slate-500 dark:text-slate-400">{% t 'Lines' 'কয়টি' %}</dt><dd class="mt-1 text-2xl font-semibold">{{ month.rows|length }}</dd>{% endif %}</div></dl>
+        {% if month.kinds %}{% if kind == 'cost' %}{% t 'Where the money went' 'কোথায় খরচ হলো' as title %}{% include 'manage/_money_kinds.html' with rows=month.kinds bar='bg-orange-600 dark:bg-amber-600' %}{% else %}{% t 'Where the money came from' 'কোথা থেকে আয় হলো' as title %}{% include 'manage/_money_kinds.html' with rows=month.kinds bar='bg-emerald-600 dark:bg-emerald-500' %}{% endif %}{% endif %}
+        <section class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <h2 class="p-4 sm:px-5 font-semibold">{% if kind == 'cost' %}{% t 'Costs of this month' 'এ মাসের সব খরচ' %}{% else %}{% t 'Income of this month' 'এ মাসের সব আয়' %}{% endif %}</h2>
+            <ul class="border-t border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">{% for r in month.rows %}<li class="px-4 sm:px-5 py-3 flex items-center gap-3">
+                <a href="{{ r.url }}" class="flex-1 min-w-0 hover:underline"><span class="block">{{ r.label|label }}</span><span class="block text-slate-500 dark:text-slate-400">{{ r.day|date:"j F" }}{% if r.who or r.what %}, <span {% if not r.auto %}translate="no"{% endif %}>{{ r.what }}{% if r.who %} {{ r.who }}{% endif %}</span>{% endif %}</span></a>
+                {% if r.receipt %}<a href="{{ r.receipt }}" target="_blank" rel="noopener" aria-label="{% t 'Open the receipt' 'রসিদ খুলুন' %}" title="{% t 'Open the receipt' 'রসিদ খুলুন' %}" class="text-slate-500">{% icon 'camera' 'w-[18px] h-[18px]' %}</a>{% endif %}
+                <span class="whitespace-nowrap font-semibold">{{ r.amount|money }}</span></li>{% empty %}<li class="px-4 sm:px-5 py-6 text-slate-500 dark:text-slate-400">{% t 'Nothing in this month yet' 'এ মাসে এখনো কিছু নেই' %}</li>{% endfor %}</ul></section>
+    </div>
+</div>
+{% endblock %}

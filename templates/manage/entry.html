@@ -2,8 +2,7 @@
 {% load clinic %}
 {% block title %}{% t 'Accounts' 'হিসাব' %}{% endblock %}
 {% block content %}
-<a href="{% url 'manage_accounts' %}?month={{ entry.day|date:'Y-m' }}" class="text-slate-500 underline">{% t 'Accounts' 'হিসাব' %}</a>
-<h1 class="text-xl font-semibold mt-1 mb-5">{% t 'Change this line' 'এই হিসাব বদলান' %}</h1>
+<h1 class="text-xl font-semibold mb-5">{% t 'Change this line' 'এই হিসাব বদলান' %}</h1>
 <form method="post" enctype="multipart/form-data" class="max-w-md space-y-4 p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
     {% include 'manage/_entry_fields.html' %}
     {% if entry.receipt %}<p><a class="underline" target="_blank" rel="noopener" href="{% url 'manage_receipt' entry.pk %}">{% t 'Open the receipt' 'রসিদ খুলুন' %}</a></p>{% endif %}

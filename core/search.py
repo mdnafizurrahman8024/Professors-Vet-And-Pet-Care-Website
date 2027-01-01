@@ -29,8 +29,8 @@ PAGES = {
                      'রাজশাহীর ক্লিনিকে করা সার্জারি ও চিকিৎসার ছবি ও ভিডিও।'),
     'news_list': ('Offers and news from the vet clinic and pet shop in Rajshahi.', 'রাজশাহীর পশু ক্লিনিক ও পেট শপের অফার ও খবর।'),
     'community': ('Reviews and stories from pet owners in Rajshahi.', 'রাজশাহীর পোষা প্রাণীর মালিকদের রিভিউ ও অভিজ্ঞতা।'),
-    'location': ('Map, address, phone number and opening hours of the vet clinic in Rajshahi.',
-                 'রাজশাহীর পশু ক্লিনিকের ম্যাপ, ঠিকানা, ফোন নম্বর ও খোলার সময়।'),
+    'location': ('Map, address and opening hours of the vet clinic in Rajshahi.',
+                 'রাজশাহীর পশু ক্লিনিকের ম্যাপ, ঠিকানা ও খোলার সময়।'),
     'privacy': ('What is kept about you, and how to delete it.', 'আপনার কোন তথ্য রাখা হয়, আর কীভাবে মুছবেন।'),
 }
 # One product, case or post: its name in the page's context, and the field that describes it.
@@ -71,11 +71,11 @@ def page_tags(context):
 
 
 def _clinic_data(request):
-    """The clinic as a business, so Google can show its address, phone and hours."""
+    """The clinic as a business, so Google can show its address and hours. The clinic does not want its phone number there."""
     clinic, home = ClinicInfo.current(), request.build_absolute_uri('/')
     data = {
         '@context': 'https://schema.org', '@type': 'VeterinaryCare', '@id': f'{home}#clinic', 'name': clinic.clinic_name,
-        'url': home, 'telephone': clinic.cell_number, 'image': request.build_absolute_uri('/static/images/logo.png'),
+        'url': home, 'image': request.build_absolute_uri('/static/images/logo.png'),
         'address': {'@type': 'PostalAddress', 'streetAddress': clinic.clinic_physical_address, 'addressLocality': 'Rajshahi', 'addressCountry': 'BD'},
         'geo': {'@type': 'GeoCoordinates', 'latitude': float(clinic.map_latitude), 'longitude': float(clinic.map_longitude)},
         'openingHoursSpecification': [

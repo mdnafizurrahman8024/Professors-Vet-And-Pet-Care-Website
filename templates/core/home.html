@@ -10,7 +10,7 @@
             <p class="mt-4 text-base lg:text-lg text-slate-700 dark:text-slate-300 max-w-lg leading-7">{% t 'Book a visit or a surgery at the chamber, order food and medicine, or call for an emergency.' 'চেম্বারে ভিজিট বা সার্জারি বুক করুন, খাবার ও ওষুধ অর্ডার করুন, অথবা জরুরি প্রয়োজনে কল করুন।' %}</p>
             <div class="mt-7 flex flex-wrap gap-3">
                 {% if clinic.booking_open %}<a href="{% url 'book_appointment' %}" class="press h-14 px-7 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold flex items-center justify-center gap-2">{% icon 'book' %}{% t 'Book a visit' 'ভিজিট বুক করুন' %}</a>{% endif %}
-                <a href="tel:{{ clinic.cell_number }}" class="press h-14 px-6 rounded-xl border border-brand-700/40 dark:border-slate-600 bg-white dark:bg-slate-900 font-semibold flex items-center justify-center gap-2">{% icon 'phone' 'w-[18px] h-[18px]' %}{{ clinic.cell_number }}</a>
+                <a href="tel:{{ clinic.cell_number }}" class="press h-14 px-6 rounded-xl border border-brand-700/40 dark:border-slate-600 bg-white dark:bg-slate-900 font-semibold flex items-center justify-center gap-2">{% icon 'phone' 'w-[18px] h-[18px]' %}<span data-nosnippet>{{ clinic.cell_number }}</span></a>
             </div>
             <div class="hidden lg:flex items-center gap-7 mt-10 text-brand-600/70 dark:text-brand-500/60" aria-hidden="true">{% paws 9 %}</div>
         </div>

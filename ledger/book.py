@@ -81,6 +81,14 @@ def month_book(first):
         'costs': _by_kind(rows, True), 'incomes': _by_kind(rows, False)}
 
 
+def one_side(first, cost):
+    """Only the costs of a month, or only its income."""
+    rows, today = month_rows(first), timezone.localdate()
+    lines = [r for r in rows if r['cost'] == cost]
+    return {'rows': lines, 'total': sum(r['amount'] for r in lines), 'kinds': _by_kind(rows, cost),
+            'today': sum(r['amount'] for r in lines if r['day'] == today)}
+
+
 def _between(first, end):
     return _sums([*_written(first, end), *_automatic(first, end)])
 

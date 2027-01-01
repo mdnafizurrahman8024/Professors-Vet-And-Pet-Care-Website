@@ -32,7 +32,7 @@
     <p class="mt-3">{% t 'If you cannot log in, write to us from the email of the account and we will delete it.' 'লগইন করতে না পারলে অ্যাকাউন্টের ইমেইল থেকে আমাদের লিখুন, আমরা মুছে দেব।' %}</p>
 
     <h2>{% t 'Questions' 'প্রশ্ন থাকলে' %}</h2>
-    <p>{{ clinic.tr.clinic_physical_address }}<br><a class="underline" href="tel:{{ clinic.cell_number }}">{{ clinic.cell_number }}</a>{% if clinic.email %}<br><a class="underline" href="mailto:{{ clinic.email }}">{{ clinic.email }}</a>{% endif %}</p>
+    <p>{{ clinic.tr.clinic_physical_address }}<br><a class="underline" href="tel:{{ clinic.cell_number }}"><span data-nosnippet>{{ clinic.cell_number }}</span></a>{% if clinic.email %}<br><a class="underline" href="mailto:{{ clinic.email }}">{{ clinic.email }}</a>{% endif %}</p>
     {% if user.is_authenticated %}<a href="/accounts/dashboard/?tab=security" class="mt-6 inline-flex h-11 px-5 items-center rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">{% t 'Open my account' 'আমার অ্যাকাউন্ট খুলুন' %}</a>{% endif %}
 </article>
 {% endblock %}

@@ -109,7 +109,7 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = 'vetcare.urls'
 # The code from Google Search Console that shows who owns the site. It is public, every visitor can read it in the page.
-GOOGLE_SITE_VERIFICATION = os.environ.get('GOOGLE_SITE_VERIFICATION', '')
+GOOGLE_SITE_VERIFICATION = os.environ.get('GOOGLE_SITE_VERIFICATION', 'mnYR3A4SbyCoYJBTx4wei1viPMOM96-4srgzLoeTKVk')
 CSRF_FAILURE_VIEW = 'core.expired.page_expired'
 
 TEMPLATES = [

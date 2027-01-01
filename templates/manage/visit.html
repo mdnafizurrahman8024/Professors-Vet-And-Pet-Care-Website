@@ -2,7 +2,6 @@
 {% load clinic care %}
 {% block title %}{% if visit %}{{ visit.booking_id }}{% else %}Add a patient{% endif %}{% endblock %}
 {% block content %}
-<a href="{% url 'manage_visits' %}" class="text-slate-500 underline">Visits and surgeries</a>
 <div class="mt-2 flex items-start gap-4">{% if visit.pet.photo %}<a href="{{ visit.pet.photo.url }}" target="_blank" rel="noopener" class="shrink-0"><img src="{{ visit.pet.photo.url }}" alt="" class="w-16 h-16 rounded-lg object-cover"></a>{% endif %}<div class="min-w-0">
 <h1 class="text-xl font-semibold">{% if visit %}{{ visit.pet_name }}, {{ visit.appointment_date|date:"l j F" }} at {{ visit.appointment_time|time:"h:i A" }}{% else %}Add a patient who came to the clinic{% endif %}</h1>
 <p class="mt-1 text-slate-500">{% if visit %}{{ visit.booking_id }}, {{ visit.get_kind_display|label }}, {{ visit.get_source_display }}{% if visit.cancel_reason %}. Cancelled because: {{ visit.cancel_reason }}{% endif %}{% else %}It counts in the monthly results. Leave out anything you do not have.{% endif %}</p></div></div>

@@ -2,8 +2,7 @@
 {% load clinic %}
 {% block title %}{% t 'Code for a new password' 'নতুন পাসওয়ার্ডের কোড' %}{% endblock %}
 {% block content %}
-<a href="{% url 'manage_edit' 'customers' person.pk %}" class="text-slate-500 underline" translate="no">{{ person }}</a>
-<h1 class="text-xl font-semibold mt-1 mb-6">{% t 'Code for a new password' 'নতুন পাসওয়ার্ডের কোড' %}</h1>
+<h1 class="text-xl font-semibold mb-6">{% t 'Code for a new password' 'নতুন পাসওয়ার্ডের কোড' %}</h1>
 <div class="max-w-2xl p-5 sm:p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
     {% if person.phone %}<p>{% t 'Call this number first' 'আগে এই নম্বরে কল করুন' %}: <a class="font-semibold underline" href="tel:{{ person.phone }}">{{ person.phone }}</a></p>{% endif %}
     <p class="my-5 text-4xl font-semibold tracking-[.2em]" translate="no">{{ code }}</p>

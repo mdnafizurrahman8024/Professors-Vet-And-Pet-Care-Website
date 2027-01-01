@@ -2,7 +2,6 @@
 {% load clinic %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-{% if types_of %}<a href="{% url 'manage_list' types_of %}" class="text-slate-500 underline">{% t 'Back' 'ফিরে যান' %}</a>{% endif %}
 <div class="flex flex-wrap items-center gap-3 mb-4">
     <h1 class="text-xl font-semibold flex-1">{{ title }}</h1>
     {% if editable %}<a href="{% url 'manage_new' section %}" class="btn btn-main sm:order-last">{% icon 'plus' %}{% t 'Add' 'যোগ করুন' %}</a>{% endif %}

@@ -15,8 +15,15 @@ from ledger.models import Entry
 from .forms import INPUT, EntryForm
 
 
-def _month_page(day):
-    return redirect(f"{reverse('manage_accounts')}?{urlencode({'month': f'{day:%Y-%m}'})}")
+def _month_page(entry):
+    """Back to the costs or the income of the month that was just changed."""
+    page = reverse('manage_cost' if entry.is_cost else 'manage_income')
+    return redirect(f"{page}?{urlencode({'month': f'{entry.day:%Y-%m}'})}")
+
+
+def _months(request):
+    first, now = book.month_start(request.GET.get('month', '')), book.month_start()
+    return {'first': first, 'is_now': first == now, 'before': book.step(first, -1), 'after': book.step(first, 1) if first < now else None}
 
 
 def _form_parts(form):
@@ -27,20 +34,24 @@ def _form_parts(form):
 
 
 def accounts_page(request):
+    """Everything together. Writing is done on the page for costs and the page for income."""
+    months = _months(request)
+    first = months['first']
+    return render(request, 'manage/accounts.html', {
+        **months, 'active': 'accounts', 'book': book.month_book(first), 'today_sums': book.today_sums() if months['is_now'] else None,
+        'year': book.year(first), 'demo_there': demo.count() > 0})
+
+
+def money_page(request, kind):
+    """Only costs, or only income: write one down, and see those of the month."""
     form = EntryForm(request.POST or None, request.FILES or None, staff=request.user)
     if request.method == 'POST' and form.is_valid():
         entry = form.save()
         messages.success(request, 'Saved in the accounts.')
-        return _month_page(entry.day)
-    first = book.month_start(request.GET.get('month', ''))
-    now = book.month_start()
-    parts = _form_parts(form)
-    if request.GET.get('add') == 'income':
-        parts['kind'] = 'income'
-    return render(request, 'manage/accounts.html', {
-        **parts, 'active': 'accounts', 'book': book.month_book(first), 'today_sums': book.today_sums() if first == now else None,
-        'before': book.step(first, -1), 'after': book.step(first, 1) if first < now else None,
-        'year': book.year(first), 'demo_there': demo.count() > 0, 'adding': 'add' in request.GET})
+        return _month_page(entry)
+    months = _months(request)
+    return render(request, 'manage/money.html', {
+        **_form_parts(form), **months, 'active': kind, 'kind': kind, 'adding': True, 'month': book.one_side(months['first'], kind == 'cost')})
 
 
 def entry_page(request, pk):
@@ -49,19 +60,20 @@ def entry_page(request, pk):
     if request.method == 'POST' and form.is_valid():
         entry = form.save()
         messages.success(request, 'Saved in the accounts.')
-        return _month_page(entry.day)
-    return render(request, 'manage/entry.html', {**_form_parts(form), 'active': 'accounts', 'entry': entry})
+        return _month_page(entry)
+    return render(request, 'manage/entry.html', {
+        **_form_parts(form), 'active': 'cost' if entry.is_cost else 'income', 'entry': entry, 'can_switch': True})
 
 
 @require_POST
 def entry_delete(request, pk):
     entry = get_object_or_404(Entry, pk=pk)
-    day, receipt = entry.day, entry.receipt
+    receipt = entry.receipt
     entry.delete()
     if receipt:
         receipt.storage.delete(receipt.name)
     messages.success(request, 'Deleted.')
-    return _month_page(day)
+    return _month_page(entry)
 
 
 def receipt(request, pk):

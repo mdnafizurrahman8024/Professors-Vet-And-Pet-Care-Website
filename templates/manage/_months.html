@@ -1,0 +1,3 @@
+{% load clinic %}<a href="?month={{ before|date:'Y-m' }}" aria-label="{% t 'Month before' 'আগের মাস' %}" class="btn btn-line w-10 px-0">‹</a>
+<span class="min-w-32 text-center font-medium">{{ first|date:"F Y" }}</span>
+{% if after %}<a href="?month={{ after|date:'Y-m' }}" aria-label="{% t 'Month after' 'পরের মাস' %}" class="btn btn-line w-10 px-0">›</a>{% endif %}

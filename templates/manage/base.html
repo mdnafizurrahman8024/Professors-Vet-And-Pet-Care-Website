@@ -39,17 +39,30 @@
             <img src="{% static 'images/logo.png' %}" alt="" class="w-9 h-9 p-0.5 rounded-full bg-white object-contain">
             <a href="{% url 'manage_home' %}" class="font-semibold flex-1">{% t 'Clinic admin' 'ক্লিনিক এডমিন' %}</a>
             {% include 'manage/_language.html' %}
-            <form action="{% url 'manage_logout' %}" method="post">{% csrf_token %}<button aria-label="{% t 'Log out' 'লগ আউট' %}" title="{% t 'Log out' 'লগ আউট' %}" class="glass w-9 h-9 rounded-xl flex items-center justify-center">{% icon 'logout' 'w-[18px] h-[18px]' %}</button></form>
+            <form action="{% url 'manage_logout' %}" method="post">{% csrf_token %}<button aria-label="{% t 'Log out' 'লগ আউট' %}" title="{% t 'Log out' 'লগ আউট' %}" class="glass w-9 h-9 flex items-center justify-center">{% icon 'logout' 'w-[18px] h-[18px]' %}</button></form>
         </div>
         {% panel_menu active unread %}
     </div>
 </header>
 <main class="max-w-6xl mx-auto px-4 pt-5 pb-16">
     {% include 'manage/_notices.html' %}
-    {% panel_pages active %}
+    <div class="flex flex-wrap gap-x-4">{% if active != 'dashboard' %}{% page_above as above %}<a href="{{ above }}" data-back class="btn btn-back mb-5">{% icon 'back' 'w-[18px] h-[18px]' %}{% t 'Back' 'ফিরে যান' %}</a>{% endif %}{% panel_pages active %}</div>
     {% block content %}{% endblock %}
 </main>
 {% endblock %}
+<script>
+    // Back leads to the page the person came from. The installed admin has no browser button for that.
+    try {
+        const here = location.pathname, link = document.querySelector('[data-back]');
+        let trail = JSON.parse(sessionStorage.adminTrail || '[]');
+        const seen = trail.findIndex((url) => url.split('?')[0] === here);
+        trail = here === '/admin/' ? [] : seen < 0 ? trail : trail.slice(0, seen);
+        if (link && trail.length) link.href = trail[trail.length - 1];
+        // A form for something new and a code that is shown once are not places to return to.
+        if (!/\/(new|code|login)\/$/.test(here)) trail.push(here + location.search);
+        sessionStorage.adminTrail = JSON.stringify(trail.slice(-20));
+    } catch (error) { /* the link keeps the address the server wrote */ }
+</script>
 {% include 'core/_iphone.html' %}
 <script>if (iPhone && !onHomeScreen) document.querySelectorAll('[data-install]').forEach((el) => el.classList.remove('hidden'));</script>
 </body>

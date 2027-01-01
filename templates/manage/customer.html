@@ -2,7 +2,6 @@
 {% load clinic %}
 {% block title %}{{ person }}{% endblock %}
 {% block content %}
-<a href="{% url 'manage_list' 'customers' %}" class="text-slate-500 underline">{% t 'Customers' 'গ্রাহক' %}</a>
 <section class="mt-2 mb-5 p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
     <div class="flex flex-wrap items-center gap-4">{% include 'manage/_face.html' with size='w-20 h-20' %}
         <div class="flex-1 min-w-0"><h1 translate="no" class="text-xl font-semibold truncate">{{ person }}</h1>

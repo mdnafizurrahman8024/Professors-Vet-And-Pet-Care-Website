@@ -4,24 +4,24 @@
 {% block content %}
 <h1 class="text-xl font-semibold mb-4">{% now "l, j F" %}</h1>
 
-<a href="{% url 'manage_accounts' %}" class="mb-6 grid grid-cols-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-x divide-slate-200 dark:divide-slate-800 hover:border-slate-400 dark:hover:border-slate-600">
-    <span class="px-4 py-3"><span class="block text-slate-500 dark:text-slate-400">{% t 'Income today' 'আজকের আয়' %}</span><span class="text-lg font-semibold">{{ money.income|money }}</span></span>
-    <span class="px-4 py-3"><span class="block text-slate-500 dark:text-slate-400">{% t 'Cost today' 'আজকের খরচ' %}</span><span class="text-lg font-semibold">{{ money.cost|money }}</span></span>
-    <span class="px-4 py-3"><span class="block text-slate-500 dark:text-slate-400">{% t 'Income this month' 'এ মাসের আয়' %}</span><span class="text-lg font-semibold">{{ month.income|money }}</span></span></a>
+<div class="mb-6 grid grid-cols-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-x overflow-hidden divide-slate-200 dark:divide-slate-800">
+    <a href="{% url 'manage_income' %}" class="px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800"><span class="block text-slate-500 dark:text-slate-400">{% t 'Income today' 'আজকের আয়' %}</span><span class="text-lg font-semibold">{{ money.income|money }}</span></a>
+    <a href="{% url 'manage_cost' %}" class="px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800"><span class="block text-slate-500 dark:text-slate-400">{% t 'Cost today' 'আজকের খরচ' %}</span><span class="text-lg font-semibold">{{ money.cost|money }}</span></a>
+    <a href="{% url 'manage_accounts' %}" class="px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800"><span class="block text-slate-500 dark:text-slate-400">{% t 'Income this month' 'এ মাসের আয়' %}</span><span class="text-lg font-semibold">{{ month.income|money }}</span></a></div>
 
 <button type="button" data-install onclick="installAdmin()" class="btn btn-line hidden w-full mb-6">{% icon 'download' %}{% t 'Install the admin on this device' 'এডমিন এই ডিভাইসে নামান' %}</button>
 
 <section class="mb-8" aria-label="{% t 'Needs you' 'আপনার করার আছে' %}">
     <h2 class="font-semibold mb-3">{% t 'Needs you' 'আপনার করার আছে' %}</h2>
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
-    {% for x in todo %}<a href="{{ x.url }}" class="gloss-soft flex items-center gap-3 px-4 py-3 rounded-xl bg-amber-200 dark:bg-amber-900 text-amber-950 dark:text-amber-50"><span class="gloss min-w-8 h-8 px-2 rounded-lg bg-amber-700 text-white font-semibold flex items-center justify-center">{{ x.count }}</span><span class="flex-1 font-medium">{{ x.text }}</span><span aria-hidden="true">›</span></a>
+    {% for x in todo %}<a href="{{ x.url }}" class="tile gap-3 px-4 py-3 bg-amber-100 dark:bg-amber-900 text-amber-950 dark:text-amber-50"><span class="min-w-8 h-8 px-2 rounded-lg bg-amber-700 text-white font-semibold flex items-center justify-center">{{ x.count }}</span><span class="flex-1">{{ x.text }}</span><span aria-hidden="true">›</span></a>
     {% empty %}<p class="sm:col-span-2 lg:col-span-3 p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">{% t 'Nothing is waiting for you' 'কিছু বাকি নেই' %}</p>{% endfor %}</div>
 </section>
 
 <section class="mb-8">
     <h2 class="font-semibold mb-3">{% t 'Add' 'যোগ করুন' %}</h2>
     <div class="grid grid-cols-4 lg:grid-cols-8 gap-2">
-    {% for x in add %}<a href="{{ x.url }}" class="h-[4.5rem] px-1 rounded-xl flex flex-col items-center justify-center gap-1.5 font-medium text-center leading-4 max-sm:text-xs gloss text-white {{ x.colour }}">{% icon x.icon 'w-6 h-6 shrink-0' %}{{ x.text }}</a>{% endfor %}</div>
+    {% for x in add %}<a href="{{ x.url }}" class="tile flex-col justify-center gap-2 px-1 py-3 text-center leading-4 max-sm:text-xs {{ x.tint }}"><span class="lift w-10 h-10 rounded-[10px] text-white flex items-center justify-center {{ x.colour }}">{% icon x.icon 'w-5 h-5' %}</span>{{ x.text }}</a>{% endfor %}</div>
 </section>
 
 <section class="md:hidden mb-8">

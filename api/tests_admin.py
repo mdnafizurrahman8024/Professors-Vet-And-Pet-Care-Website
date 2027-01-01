@@ -255,6 +255,12 @@ class SearchEngineTests(Base):
         self.assertContains(self.client.get('/accounts/login/'), 'content="noindex"')
         self.assertNotContains(self.client.get('/accounts/login/'), 'rel="canonical"')
 
+    def test_notices_can_move_and_the_logo_has_no_white_behind_it(self):
+        home = self.client.get('/').content.decode()
+        self.assertIn('@keyframes marquee', home)  # without it the notice stood still and was cut on a phone
+        self.assertIn('images/mark.png', home)
+        self.assertIn('images/mark-dark.png', home)
+
     def test_phone_number_stays_out_of_search_results(self):
         from core.templatetags.clinic import quiet_phone
         for number in ('+8801316254500', '01316254500', '01316-254500', '০১৩১৬২৫৪৫০০'):

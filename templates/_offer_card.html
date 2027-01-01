@@ -1,11 +1,11 @@
-{% load clinic %}<article class="flex flex-col rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-    {% if offer.image %}<img src="{{ offer.image.url }}" alt="" loading="lazy" class="w-full aspect-[2/1] object-cover">{% endif %}
-    <div class="p-5 flex-1 flex flex-col">
+{% load clinic %}<article class="flex {% if offer.youtube_embed %}flex-col{% else %}sm:flex-col{% endif %} rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+    {% if offer.image %}<div class="relative shrink-0 {% if offer.youtube_embed %}aspect-[2/1]{% else %}w-28 sm:w-full sm:aspect-[2/1]{% endif %}"><img src="{{ offer.image.url }}" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover"></div>{% endif %}
+    <div class="p-3.5 sm:p-5 flex-1 min-w-0 flex flex-col">
         <p class="flex items-baseline justify-between gap-3 text-sm"><span class="text-slate-500 dark:text-slate-400">{{ offer.tr.badge_text }}</span>
             <strong class="font-semibold text-brand-700 dark:text-brand-400 whitespace-nowrap">{% if offer.discount_percentage %}{{ offer.discount_percentage }}% {% t 'off' 'ছাড়' %}{% elif offer.discount_amount %}{{ offer.discount_amount|taka }} {% t 'off' 'ছাড়' %}{% elif offer.offer_price %}{{ offer.offer_price|taka }}{% endif %}</strong></p>
-        <h3 class="mt-1 font-semibold text-slate-900 dark:text-white">{{ offer.tr.title }}</h3>
-        <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300 line-clamp-3">{{ offer.tr.content|quiet_phone }}</p>
-        <div class="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <h3 class="mt-0.5 sm:mt-1 font-semibold max-sm:text-[15px] max-sm:leading-5 text-slate-900 dark:text-white">{{ offer.tr.title }}</h3>
+        <p class="mt-1 text-sm leading-5 sm:leading-6 text-slate-600 dark:text-slate-300 line-clamp-2 sm:line-clamp-3">{{ offer.tr.content|quiet_phone }}</p>
+        <div class="mt-auto pt-2 sm:pt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
             <span class="text-slate-500 dark:text-slate-400">{% if offer.end_date %}{% t 'Until' 'শেষ' %} {{ offer.end_date|date:"j M Y" }}{% endif %}</span>
             {% if offer.discount_code %}<span class="px-2.5 py-1 rounded-lg border border-dashed border-slate-400 font-semibold select-all">{{ offer.discount_code }}</span>
             {% elif offer.link_url or offer.badge_type == 'OFFER' %}<a href="{{ offer.link_url|default:'/shop/' }}" class="font-semibold text-brand-700 dark:text-brand-400 hover:underline">{% t 'Open' 'দেখুন' %}</a>{% endif %}

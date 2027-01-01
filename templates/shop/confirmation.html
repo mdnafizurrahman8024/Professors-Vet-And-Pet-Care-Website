@@ -2,8 +2,8 @@
 {% load static clinic %}
 {% block title %}{% t 'Order' 'অর্ডার' %} {{ order.order_number }} | Professor's Vet & Pet Care{% endblock %}
 {% block content %}
-<div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
-    <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'Your order is in' 'অর্ডার পেয়েছি' %}</h1>
+<div class="max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-8 lg:py-12">
+    <h1 class="text-xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'Your order is in' 'অর্ডার পেয়েছি' %}</h1>
     <p class="mt-2 text-slate-600 dark:text-slate-300">{% t 'The clinic will confirm it soon. Keep this number to check the order.' 'ক্লিনিক শিগগির নিশ্চিত করবে। অর্ডার দেখতে এই নম্বরটি রাখুন।' %}</p>
     {% if order.staff_note %}<p class="mt-5 p-4 rounded-xl border border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100">{% t 'Message from the clinic' 'ক্লিনিকের কথা' %}: <span translate="no">{{ order.staff_note }}</span></p>{% endif %}
 

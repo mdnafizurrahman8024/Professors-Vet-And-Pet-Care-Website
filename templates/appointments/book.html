@@ -2,59 +2,59 @@
 {% load clinic %}
 {% block title %}{% if kind == 'SURGERY' %}{% t 'Book a surgery' 'সার্জারি বুক করুন' %}{% else %}{% t 'Book a visit' 'ভিজিট বুক করুন' %}{% endif %} | Professor's Vet & Pet Care{% endblock %}
 {% block content %}
-<div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
+<div class="max-w-3xl mx-auto px-4 sm:px-6 py-4 sm:py-8 lg:py-12">
     {% if kinds|length > 1 %}<div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-sm">
         <a href="{% url 'book_appointment' %}" class="h-11 rounded-lg flex items-center justify-center {% if kind == 'VISIT' %}bg-white dark:bg-slate-950 shadow-sm font-semibold{% else %}text-slate-600 dark:text-slate-300{% endif %}">{% t 'Visit' 'সাধারণ ভিজিট' %}</a>
         <a href="{% url 'book_appointment' %}?kind=surgery" class="h-11 rounded-lg flex items-center justify-center {% if kind == 'SURGERY' %}bg-white dark:bg-slate-950 shadow-sm font-semibold{% else %}text-slate-600 dark:text-slate-300{% endif %}">{% t 'Surgery' 'সার্জারি' %}</a>
     </div>{% endif %}
-    <h1 class="mt-6 text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% if kind == 'SURGERY' %}{% t 'Book a surgery' 'সার্জারি বুক করুন' %}{% else %}{% t 'Book a visit' 'ভিজিট বুক করুন' %}{% endif %}</h1>
-    <p class="mt-2 text-slate-600 dark:text-slate-300 leading-7">{% if kind == 'SURGERY' %}{% t 'Surgery takes longer, so it has its own days and hours. The clinic calls or confirms before the day.' 'সার্জারিতে সময় বেশি লাগে, তাই এর আলাদা দিন ও সময় আছে। ক্লিনিক আগেই নিশ্চিত করবে।' %}{% else %}{{ clinic.tr.operating_hours }}{% endif %}</p>
+    <h1 class="mt-4 sm:mt-6 text-xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% if kind == 'SURGERY' %}{% t 'Book a surgery' 'সার্জারি বুক করুন' %}{% else %}{% t 'Book a visit' 'ভিজিট বুক করুন' %}{% endif %}</h1>
+    <p class="mt-1 sm:mt-2 text-slate-600 dark:text-slate-300 leading-6 sm:leading-7 max-sm:text-sm">{% if kind == 'SURGERY' %}{% t 'Surgery takes longer, so it has its own days and hours. The clinic calls or confirms before the day.' 'সার্জারিতে সময় বেশি লাগে, তাই এর আলাদা দিন ও সময় আছে। ক্লিনিক আগেই নিশ্চিত করবে।' %}{% else %}{{ clinic.tr.operating_hours }}{% endif %}</p>
     {% if clinic.tr.booking_note %}<p class="mt-4 px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{{ clinic.tr.booking_note }}</p>{% endif %}
 
     {% if not services %}<p class="mt-8 p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">{% t 'Online booking is paused right now. Please call' 'অনলাইন বুকিং এখন বন্ধ আছে। কল করুন' %} <a class="font-semibold underline" href="tel:{{ clinic.cell_number }}"><span data-nosnippet>{{ clinic.cell_number }}</span></a></p>
     {% else %}
-    <form id="booking" method="post" class="mt-6 space-y-4 text-sm">{% csrf_token %}
-        <fieldset class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+    <form id="booking" method="post" class="mt-4 sm:mt-6 space-y-3 sm:space-y-4 text-sm">{% csrf_token %}
+        <fieldset class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             <legend class="sr-only">{% t 'Service' 'সেবা' %}</legend><p class="text-base font-semibold">{% if kind == 'SURGERY' %}{% t 'Which surgery' 'কোন সার্জারি' %}{% else %}{% t 'Reason for the visit' 'কী জন্য আসবেন' %}{% endif %}</p>
-            <div class="mt-4 grid sm:grid-cols-2 gap-2">{% for s in services %}
-                <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 cursor-pointer has-[:checked]:border-brand-700 has-[:checked]:bg-brand-50 dark:has-[:checked]:bg-brand-950">
+            <div class="mt-3 sm:mt-4 grid grid-cols-2 gap-2">{% for s in services %}
+                <label class="flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3.5 max-sm:text-[13px] max-sm:leading-[18px] rounded-xl border border-slate-300 dark:border-slate-700 cursor-pointer has-[:checked]:border-brand-700 has-[:checked]:bg-brand-50 dark:has-[:checked]:bg-brand-950">
                     <input type="radio" name="service_type" value="{{ s.name }}" required {% if chosen.pk == s.pk or not chosen and forloop.first %}checked{% endif %} class="mt-0.5 accent-emerald-700">
                     <span class="flex-1"><span class="font-medium">{{ s.label|label }}</span>{% if s.minutes or s.fee is not None %}<span class="block mt-0.5 text-slate-500 dark:text-slate-400">{% if s.minutes %}{% t 'About' 'প্রায়' %} {{ s.minutes }} {% t 'minutes' 'মিনিট' %}{% endif %}{% if s.minutes and s.fee is not None %}, {% endif %}{% if s.fee is not None %}{{ s.fee|taka }}{% endif %}</span>{% endif %}{% if s.tr.note %}<span class="block mt-1 text-slate-600 dark:text-slate-300">{{ s.tr.note }}</span>{% endif %}</span></label>{% endfor %}</div>
         </fieldset>
 
-        <section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <section class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             <h2 class="text-base font-semibold">{% t 'Day and time' 'দিন ও সময়' %}</h2>
             <input type="date" id="day" name="appointment_date" min="{{ min_date }}" max="{{ max_date }}" value="{{ default_date }}" required aria-label="{% t 'Day' 'দিন' %}" class="mt-4 w-full sm:w-64 h-12 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-base font-medium">
-            <div id="slots" class="mt-4 grid grid-cols-3 sm:grid-cols-5 gap-2" aria-live="polite"></div>
+            <div id="slots" class="mt-3 sm:mt-4 grid grid-cols-4 sm:grid-cols-5 gap-1.5 sm:gap-2" aria-live="polite"></div>
             <input type="hidden" name="appointment_time" id="time">
             <p id="pick" class="hidden mt-3 text-rose-700 dark:text-rose-400 font-medium">{% t 'Please choose a time' 'একটি সময় বেছে নিন' %}</p>
         </section>
 
-        <section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <section class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             <h2 class="text-base font-semibold">{% t 'Your pet' 'আপনার প্রাণী' %}</h2>
             {% if user_pets %}<div class="mt-4 flex flex-wrap gap-2">{% for pet in user_pets %}<button type="button" data-pet="{{ pet.id }}" data-name="{{ pet.name }}" data-species="{{ pet.species }}" data-breed="{{ pet.breed|default:'' }}" data-type="{{ pet.breed_type }}" aria-pressed="{% if initial_pet.id == pet.id %}true{% else %}false{% endif %}" class="h-10 px-4 rounded-lg border border-slate-300 dark:border-slate-700 font-medium aria-pressed:border-brand-700 aria-pressed:bg-brand-50 dark:aria-pressed:bg-brand-950">{{ pet.name }}</button>{% endfor %}</div><input type="hidden" name="pet_id" id="pet_id" value="{{ initial_pet.id|default:'' }}">{% endif %}
-            <div class="mt-4 grid sm:grid-cols-2 gap-4">
+            <div class="mt-3 sm:mt-4 grid grid-cols-2 items-end gap-3 sm:gap-4">
                 <label class="block font-medium">{% t "Pet's name" 'প্রাণীর নাম' %}<input name="pet_name" required maxlength="100" value="{{ form.pet_name }}" class="mt-1.5 w-full px-4 h-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
                 <label class="block font-medium">{% t 'Kind of pet' 'কোন প্রাণী' %}<select name="pet_species" class="mt-1.5 w-full px-4 h-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">{% for code, name in species %}<option value="{{ code }}" {% if code == form.pet_species %}selected{% endif %}>{{ name|label }}</option>{% endfor %}</select></label>
                 <label class="block font-medium">{% t 'Deshi, cross or foreign (optional)' 'দেশি, ক্রস নাকি বিদেশি (ঐচ্ছিক)' %}<select name="breed_type" class="mt-1.5 w-full px-4 h-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"><option value="">{% t 'Not sure' 'জানি না' %}</option>{% for code, name in breed_types %}<option value="{{ code }}" {% if code == form.breed_type %}selected{% endif %}>{{ name|label }}</option>{% endfor %}</select></label>
                 <label class="block font-medium">{% t 'Breed (optional)' 'জাত (ঐচ্ছিক)' %}<input name="pet_breed" maxlength="100" value="{{ form.pet_breed }}" class="mt-1.5 w-full px-4 h-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
                 <label class="block font-medium">{% t 'Age (optional)' 'বয়স (ঐচ্ছিক)' %}<input name="pet_age" maxlength="50" value="{{ form.pet_age }}" class="mt-1.5 w-full px-4 h-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
-                <label class="block font-medium sm:col-span-2">{% t 'What is wrong, and since when' 'কী সমস্যা, কতদিন ধরে' %}<textarea name="symptoms" rows="3" required maxlength="3000" class="mt-1.5 w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">{{ form.symptoms }}</textarea></label>
+                <label class="block font-medium col-span-2">{% t 'What is wrong, and since when' 'কী সমস্যা, কতদিন ধরে' %}<textarea name="symptoms" rows="3" required maxlength="3000" class="mt-1.5 w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">{{ form.symptoms }}</textarea></label>
             </div>
         </section>
 
-        <section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <section class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             <h2 class="text-base font-semibold">{% t 'You and your location' 'আপনার তথ্য ও লোকেশন' %}{% if not clinic.contact_required %} <span class="font-normal text-slate-500 dark:text-slate-400">({% t 'optional' 'ঐচ্ছিক' %})</span>{% endif %}</h2>
             <p class="mt-1 text-slate-500 dark:text-slate-400">{% if clinic.contact_required %}{% t 'A phone number or an email is needed, the rest is optional' 'ফোন অথবা ইমেইল যেকোনো একটি লাগবে, বাকিটা ঐচ্ছিক' %}{% else %}{% t 'With a phone number or email the clinic can tell you if the time changes' 'ফোন বা ইমেইল দিলে সময় বদলালে ক্লিনিক জানাতে পারবে' %}{% endif %}</p>
-            <div class="mt-4 grid sm:grid-cols-2 gap-4">
+            <div class="mt-3 sm:mt-4 grid grid-cols-2 items-end gap-3 sm:gap-4">
                 <label class="block font-medium">{% t 'Your name' 'আপনার নাম' %}<input name="owner_name" autocomplete="name" maxlength="150" value="{{ form.owner_name }}" class="mt-1.5 w-full px-4 h-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
-                <label class="block font-medium">{% t 'Phone or WhatsApp number' 'ফোন বা WhatsApp নম্বর' %}<input name="owner_phone" type="tel" autocomplete="tel" maxlength="20" value="{{ form.owner_phone }}" class="mt-1.5 w-full px-4 h-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
-                <label class="block font-medium">{% t 'Email' 'ইমেইল' %}<input name="owner_email" type="email" autocomplete="email" value="{{ form.owner_email }}" class="mt-1.5 w-full px-4 h-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
-                <label class="block font-medium">{% t 'Location or address' 'লোকেশন বা ঠিকানা' %}<input name="owner_address" autocomplete="street-address" maxlength="255" value="{{ form.owner_address }}" class="mt-1.5 w-full px-4 h-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
+                <label class="block font-medium">{% t 'Phone or WhatsApp number' 'ফোন বা WhatsApp নম্বর' %}<input name="owner_phone" type="tel" autocomplete="tel" maxlength="20" value="{{ form.owner_phone }}" class="mt-1.5 w-full px-3 sm:px-4 h-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
+                <label class="block font-medium max-sm:col-span-2">{% t 'Email' 'ইমেইল' %}<input name="owner_email" type="email" autocomplete="email" value="{{ form.owner_email }}" class="mt-1.5 w-full px-4 h-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
+                <label class="block font-medium max-sm:col-span-2">{% t 'Location or address' 'লোকেশন বা ঠিকানা' %}<input name="owner_address" autocomplete="street-address" maxlength="255" value="{{ form.owner_address }}" class="mt-1.5 w-full px-4 h-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
             </div>
         </section>
 
-        <section id="fee" class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <section id="fee" class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             <h2 class="flex justify-between text-base font-semibold"><span>{% t 'Fee' 'ফি' %}</span><span id="fee-amount"></span></h2>
             <div class="mt-4">{% include 'shop/_payment_fields.html' with amount=clinic.consultation_fee %}</div>
         </section>
@@ -94,7 +94,7 @@
             button.type = 'button';
             button.textContent = slot.display;
             button.disabled = !slot.is_available;
-            button.className = 'h-11 rounded-lg border border-slate-300 dark:border-slate-700 font-medium enabled:hover:border-brand-700 disabled:line-through disabled:opacity-40 aria-pressed:bg-brand-700 aria-pressed:border-brand-700 aria-pressed:text-white';
+            button.className = 'h-10 sm:h-11 rounded-lg border max-sm:text-[13px] max-sm:leading-4 border-slate-300 dark:border-slate-700 font-medium enabled:hover:border-brand-700 disabled:line-through disabled:opacity-40 aria-pressed:bg-brand-700 aria-pressed:border-brand-700 aria-pressed:text-white';
             button.onclick = () => {
                 slots.querySelectorAll('button').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
                 time.value = slot.time;

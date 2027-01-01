@@ -16,7 +16,7 @@
             <span class="text-sm font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950 px-3 py-1 rounded-full">
                 {% if appointment.kind == 'SURGERY' %}{% t 'Surgery requested' 'সার্জারির অনুরোধ পাঠানো হয়েছে' %}{% else %}{% t 'Visit requested' 'ভিজিটের অনুরোধ পাঠানো হয়েছে' %}{% endif %}
             </span>
-            <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white mt-2">
+            <h1 class="text-xl sm:text-3xl font-semibold text-slate-900 dark:text-white mt-2">
                 {% t 'Reference' 'রেফারেন্স' %} <span class="text-brand-600 dark:text-brand-400 font-mono">{{ appointment.booking_id }}</span>
             </h1>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">

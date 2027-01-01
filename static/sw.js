@@ -1,5 +1,5 @@
-const CACHE_NAME = 'professors-vet-care-v5';
-const APP_SHELL = ['/', '/static/manifest.json', '/static/images/logo.png', '/static/images/app-192.png'];
+const CACHE_NAME = 'professors-vet-care-v6';
+const APP_SHELL = ['/', '/static/manifest.json', '/static/images/logo.png', '/static/images/mark.png', '/static/images/mark-dark.png', '/static/images/app-192.png'];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(

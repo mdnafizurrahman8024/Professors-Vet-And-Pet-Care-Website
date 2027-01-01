@@ -8,7 +8,7 @@ from core.storages import private_storage
 class Entry(models.Model):
     """Money the clinic wrote down by hand. Paid visits and sales are never copied here, book.py adds them."""
     COSTS = [
-        ('STOCK', 'Products to sell (বিক্রির পণ্য)'), ('MEDICINE', 'Medicine (ওষুধ)'), ('SUPPLIES', 'Accessories and tools (সরঞ্জাম)'),
+        ('STOCK', 'Stock for the shop (দোকানের মাল কেনা)'), ('MEDICINE', 'Medicine (ওষুধ)'), ('SUPPLIES', 'Accessories and tools (সরঞ্জাম)'),
         ('SALARY', 'Salary (বেতন)'), ('RENT', 'Rent (ভাড়া)'), ('BILLS', 'Bills (বিদ্যুৎ, পানি, ইন্টারনেট)'),
         ('TRAVEL', 'Travel and delivery (যাতায়াত ও ডেলিভারি)'), ('OTHER_COST', 'Other cost (অন্য খরচ)'),
     ]

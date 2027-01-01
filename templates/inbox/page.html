@@ -3,7 +3,7 @@
 {% block title %}{% t 'Messages' 'মেসেজ' %} | Professor's Vet & Pet Care{% endblock %}
 {% block content %}
 <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 lg:py-10">
-    <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'Messages' 'মেসেজ' %}</h1>
+    <h1 class="text-xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'Messages' 'মেসেজ' %}</h1>
     <nav class="mt-4 choices" aria-label="{% t 'Kind' 'ধরন' %}">
         <a href="{% url 'inbox' %}" {% if not topic %}aria-current="true"{% endif %}>{% t 'All' 'সব' %}</a>
         {% for code, name in topics %}<a href="?topic={{ code }}" {% if topic == code %}aria-current="true"{% endif %}>{{ name|label }}</a>{% endfor %}</nav>

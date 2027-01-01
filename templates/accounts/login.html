@@ -2,7 +2,7 @@
 {% load clinic %}
 {% block title %}{% t 'Log in' 'লগ ইন' %} | Professor's Vet & Pet Care{% endblock %}
 {% block panel %}
-<h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'Log in' 'লগ ইন' %}</h1>
+<h1 class="text-xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'Log in' 'লগ ইন' %}</h1>
 <p class="mt-2 text-slate-600 dark:text-slate-300">{% t 'Use your email or phone number' 'ইমেইল বা ফোন নম্বর দিয়ে' %}</p>
 <form class="mt-6 space-y-4 text-sm" method="post" action="{% url 'login' %}{% if next and next != 'user_dashboard' %}?next={{ next|urlencode }}{% endif %}">{% csrf_token %}
     <label class="block font-medium">{% t 'Email or phone number' 'ইমেইল বা ফোন নম্বর' %}<input name="login_credential" required autocomplete="username" value="{{ form.login_credential.value|default:'' }}" class="mt-1.5 w-full h-12 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-base"></label>

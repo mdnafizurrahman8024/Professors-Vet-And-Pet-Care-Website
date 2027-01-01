@@ -2,8 +2,8 @@
 {% load clinic %}
 {% block title %}{% t 'Clinic results' 'ক্লিনিকের ফলাফল' %} | Professor's Vet & Pet Care{% endblock %}
 {% block content %}
-<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
-    <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'What the clinic treated, month by month' 'মাসে মাসে ক্লিনিক যা যা চিকিৎসা করেছে' %}</h1>
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-12">
+    <h1 class="text-xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'What the clinic treated, month by month' 'মাসে মাসে ক্লিনিক যা যা চিকিৎসা করেছে' %}</h1>
     <p class="mt-2 text-slate-600 dark:text-slate-300">{% t 'Online and walk-in patients together. No names or phone numbers are shown.' 'অনলাইন ও সরাসরি আসা রোগী একসাথে। কারও নাম বা ফোন নম্বর দেখানো হয় না।' %}</p>
     {% include 'results/_charts.html' %}
 </div>

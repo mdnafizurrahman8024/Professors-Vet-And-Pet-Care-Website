@@ -6,9 +6,9 @@
 
 {% block content %}
 {% include 'accounts/_shrink.html' %}
-<div class="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="py-4 sm:py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     
-    <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 mb-6">
+    <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 mb-3 sm:mb-6">
         <div class="flex items-center gap-4 sm:gap-6">
             <form method="post" enctype="multipart/form-data" class="shrink-0">{% csrf_token %}<input type="hidden" name="change_photo" value="1">
                 <label class="relative block w-20 h-20 cursor-pointer" title="{% t 'Change photo' 'ছবি বদলান' %}">
@@ -19,18 +19,18 @@
                 <p class="mt-1 text-sm text-slate-500 dark:text-slate-400 truncate">{{ user.email|default:"" }}{% if user.phone %}<span class="block">{{ user.phone }}</span>{% endif %}</p></div>
             <a href="{% url 'logout' %}" aria-label="{% t 'Log out' 'লগ আউট' %}" title="{% t 'Log out' 'লগ আউট' %}" class="self-start shrink-0 w-10 sm:w-auto h-10 sm:px-3 justify-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium flex items-center text-rose-700 dark:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">{% icon 'logout' 'w-[18px] h-[18px]' %}<span class="hidden sm:inline">{% t 'Log out' 'লগ আউট' %}</span></a>
         </div>
-        <dl class="mt-5 pt-5 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div><dt class="text-sm text-slate-500 dark:text-slate-400">{% t 'Visits completed' 'সম্পন্ন ভিজিট' %}</dt><dd class="text-2xl font-semibold">{{ history.visits }}</dd></div>
-            <div><dt class="text-sm text-slate-500 dark:text-slate-400">{% t 'Surgeries' 'সার্জারি' %}</dt><dd class="text-2xl font-semibold">{{ history.surgeries }}</dd></div>
-            <div><dt class="text-sm text-slate-500 dark:text-slate-400">{% t 'Items bought' 'কেনা পণ্য' %}</dt><dd class="text-2xl font-semibold">{{ history.items }}</dd></div>
-            <div><dt class="text-sm text-slate-500 dark:text-slate-400">{% t 'Paid in total' 'মোট পরিশোধ' %}</dt><dd class="text-2xl font-semibold">{{ history.paid|taka }}</dd></div>
+        <dl class="mt-4 pt-4 sm:mt-5 sm:pt-5 border-t border-slate-200 dark:border-slate-800 grid grid-cols-4 gap-2 sm:gap-4">
+            <div class="flex flex-col justify-between"><dt class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">{% t 'Visits completed' 'সম্পন্ন ভিজিট' %}</dt><dd class="text-lg sm:text-2xl font-semibold">{{ history.visits }}</dd></div>
+            <div class="flex flex-col justify-between"><dt class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">{% t 'Surgeries' 'সার্জারি' %}</dt><dd class="text-lg sm:text-2xl font-semibold">{{ history.surgeries }}</dd></div>
+            <div class="flex flex-col justify-between"><dt class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">{% t 'Items bought' 'কেনা পণ্য' %}</dt><dd class="text-lg sm:text-2xl font-semibold">{{ history.items }}</dd></div>
+            <div class="flex flex-col justify-between"><dt class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">{% t 'Paid in total' 'মোট পরিশোধ' %}</dt><dd class="text-lg sm:text-2xl font-semibold">{{ history.paid|taka }}</dd></div>
         </dl>
     </div>
 
-    <a href="{% url 'inbox' %}" class="mb-6 flex items-center gap-4 p-4 sm:p-5 rounded-2xl bg-brand-700 hover:bg-brand-800 text-white transition-colors">{% icon 'message' 'w-6 h-6 shrink-0' %}<span class="flex-1 min-w-0"><span class="block font-semibold">{% t 'Messages and updates' 'মেসেজ ও নোটিফিকেশন' %}</span><span class="block text-sm text-brand-100">{% t 'Bookings, orders, payments and talks with the clinic' 'বুকিং, অর্ডার, পেমেন্ট ও ক্লিনিকের সাথে কথা' %}</span></span>{% if unread %}<span class="min-w-7 h-7 px-2 rounded-full bg-white text-brand-800 font-semibold flex items-center justify-center">{{ unread }}</span>{% endif %}</a>
+    <a href="{% url 'inbox' %}" class="mb-3 sm:mb-6 flex items-center gap-4 px-4 py-3 sm:p-5 rounded-2xl bg-brand-700 hover:bg-brand-800 text-white transition-colors">{% icon 'message' 'w-6 h-6 shrink-0' %}<span class="flex-1 min-w-0"><span class="block font-semibold">{% t 'Messages and updates' 'মেসেজ ও নোটিফিকেশন' %}</span><span class="block text-sm text-brand-100">{% t 'Bookings, orders, payments and talks with the clinic' 'বুকিং, অর্ডার, পেমেন্ট ও ক্লিনিকের সাথে কথা' %}</span></span>{% if unread %}<span class="min-w-7 h-7 px-2 rounded-full bg-white text-brand-800 font-semibold flex items-center justify-center">{{ unread }}</span>{% endif %}</a>
 
     <!-- Dashboard Tabs Navigation -->
-    <div class="choices lg:!grid-cols-5 mb-8">
+    <div class="choices lg:!grid-cols-5 mb-4 sm:mb-8">
         <a href="?tab=profile" {% if active_tab == 'profile' %}aria-current="page"{% endif %}>
             <i class="fa-solid fa-user-gear"></i> {% t 'Profile' 'প্রোফাইল' %}
         </a>
@@ -53,8 +53,8 @@
     {% if can_email and user.email and not user.is_verified %}<div class="mb-5 max-w-3xl p-4 sm:p-5 rounded-2xl border border-amber-400 bg-amber-50 dark:bg-amber-950/50 text-sm">
         <p class="font-semibold">{% t 'Confirm your email' 'ইমেইল নিশ্চিত করুন' %}</p><p class="mt-1">{% t 'So a lost password is easy to replace, and nobody else can use your email.' 'তাহলে পাসওয়ার্ড হারালে সহজে ফিরে পাবেন, আর অন্য কেউ আপনার ইমেইল ব্যবহার করতে পারবে না।' %}</p>
         <form method="post" action="{% url 'verify_email' %}" class="mt-3 flex flex-wrap gap-2">{% csrf_token %}{% if verifying %}<input name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="8" aria-label="{% t 'Code' 'কোড' %}" placeholder="{% t 'Code' 'কোড' %}" class="h-11 w-36 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-base font-semibold"><button class="h-11 px-5 rounded-xl bg-brand-700 text-white font-semibold">{% t 'Confirm' 'নিশ্চিত করুন' %}</button>{% else %}<button class="h-11 px-5 rounded-xl bg-brand-700 text-white font-semibold">{% t 'Email me a code' 'কোড পাঠান' %}</button>{% endif %}</form></div>{% endif %}
-    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm max-w-3xl">
-        <div class="border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm max-w-3xl">
+        <div class="border-b border-slate-100 dark:border-slate-800 pb-3 mb-4 sm:pb-4 sm:mb-6">
             <h3 class="font-semibold text-lg text-slate-900 dark:text-white">{% t 'Your information' 'আপনার তথ্য' %}</h3>
             <p class="text-sm text-slate-500 dark:text-slate-400">{% t 'The clinic uses this for bookings and delivery' 'বুকিং ও ডেলিভারির জন্য ক্লিনিক এই তথ্য ব্যবহার করে' %}</p>
         </div>
@@ -63,7 +63,7 @@
             {% csrf_token %}
             <input type="hidden" name="update_profile" value="1">
             
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="grid grid-cols-2 gap-3 sm:gap-4">
                 <div>
                     <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'First name' 'নামের প্রথম অংশ' %}</label>
                     {{ profile_form.first_name }}
@@ -252,8 +252,8 @@
 
     <!-- TAB 3: CLINIC APPOINTMENTS -->
     {% if active_tab == 'appointments' %}
-    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
-        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-4 sm:pb-4 sm:mb-6">
             <div>
                 <h3 class="font-semibold text-lg text-slate-900 dark:text-white">{% t 'Visits and surgeries' 'ভিজিট ও সার্জারি' %}</h3>
                 <p class="text-sm text-slate-500 dark:text-slate-400">{% t "Everything you booked, with the doctor's advice" 'আপনার সব বুকিং ও ডাক্তারের পরামর্শ' %}</p>
@@ -395,8 +395,8 @@
 
     <!-- TAB 5: PRIVACY & SECURITY -->
     {% if active_tab == 'security' %}
-    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm max-w-xl">
-        <div class="border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm max-w-xl">
+        <div class="border-b border-slate-100 dark:border-slate-800 pb-3 mb-4 sm:pb-4 sm:mb-6">
             <h3 class="font-semibold text-lg text-slate-900 dark:text-white">{% t 'Password' 'পাসওয়ার্ড' %}</h3>
             <p class="text-sm text-slate-500 dark:text-slate-400">{% t 'Choose one you do not use anywhere else' 'অন্য কোথাও ব্যবহার করেন না এমন পাসওয়ার্ড দিন' %}</p>
         </div>

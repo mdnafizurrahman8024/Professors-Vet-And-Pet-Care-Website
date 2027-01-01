@@ -39,7 +39,7 @@
         .choices > a { min-height: 44px; padding: 6px 8px; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; border-radius: 8px; border: 1px solid rgb(148 163 184 / .6); }
         .choices > a:hover { border-color: #047857; }
         .choices > a[aria-current] { background: #065f46; border-color: #065f46; color: #fff; font-weight: 600; }
-        @media (max-width: 639px) { .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); } .choices > a { overflow-wrap: anywhere; } }
+        @media (max-width: 639px) { .choices { gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: .8125rem; line-height: 1.125rem; } .choices > a { min-height: 40px; padding: 4px 6px; overflow-wrap: anywhere; } }
         .slip-tear { position: relative; border-top: 2px dashed rgb(100 116 139 / .35); }
         .slip-tear::before, .slip-tear::after {
             content: ''; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 10px;
@@ -55,13 +55,11 @@
             white-space: nowrap;
             position: relative;
         }
-        .marquee-content {
-            display: inline-flex;
-            animation: marquee 30s linear infinite;
-        }
-        .marquee-content:hover {
-            animation-play-state: paused;
-        }
+        .marquee-content, .marquee-run { display: inline-flex; flex-shrink: 0; }
+        /* The script at the end measures the text, so every notice walks at the same speed and the row never ends. */
+        .marquee-content.moves { animation: marquee var(--time) linear infinite; will-change: transform; }
+        @keyframes marquee { to { transform: translateX(calc(-1 * var(--run))); } }
+        @media (hover: hover) { .marquee-content:hover { animation-play-state: paused; } }
 
         /* Pages fade into each other, and sections rise once as they come into view */
         @view-transition { navigation: auto; }
@@ -81,6 +79,8 @@
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition: none !important; }
             .rise, .paw { opacity: 1; transform: none; }
+            .marquee-container { white-space: normal; }
+            .marquee-content, .marquee-run { display: flex; flex-wrap: wrap; flex-shrink: 1; }
             @view-transition { navigation: none; }
         }
 
@@ -111,20 +111,20 @@
 
     <!-- 1. NOTICES -->
     {% if marquee_notices %}
-    <div class="bg-brand-900 text-white text-sm py-2 px-4">
+    <div class="bg-brand-900 text-white text-sm py-1.5 sm:py-2 px-4">
         <div data-nosnippet class="max-w-7xl mx-auto marquee-container">
-            <div class="marquee-content gap-12 pr-12">
+            <div class="marquee-content"><div class="marquee-run gap-x-12 pr-12">
                 {% for notice in marquee_notices %}<span>{{ notice.tr.content }}{% if notice.discount_code %} <strong class="font-semibold">{% t 'Code' 'কোড' %} {{ notice.discount_code }}</strong>{% endif %}</span>{% endfor %}
-            </div>
+            </div></div>
         </div>
     </div>
     {% endif %}
 
     <!-- 2. HEADER: brand, extra pages, cart and the visitor's own account -->
     <header class="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 print:hidden">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center sm:gap-2 lg:gap-3">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center sm:gap-2 lg:gap-3">
             <a href="{% url 'home' %}" class="flex items-center gap-1.5 sm:gap-3 shrink-0 mr-auto">
-                <img src="{% static 'images/logo.png' %}" alt="" class="w-8 h-8 sm:w-10 sm:h-10 object-contain shrink-0">
+                {% include 'core/_mark.html' with size='h-6 sm:h-9' %}
                 <span class="font-semibold text-[13px] sm:text-base leading-4 sm:leading-5 text-slate-900 dark:text-white">Professor's <br class="sm:hidden"><span class="whitespace-nowrap">Vet &amp; Pet Care</span></span>
             </a>
             <nav class="hidden lg:flex items-center text-sm font-medium text-slate-600 dark:text-slate-300" aria-label="{% t 'More pages' 'আরও পেজ' %}">
@@ -191,35 +191,35 @@
     </main>
 
     <!-- 5. CLINIC DETAILS -->
-    <footer class="mt-16 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-slate-600 dark:text-slate-300 pb-32 print:hidden">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-[1.2fr_.9fr_1fr_1.4fr]">
+    <footer class="mt-10 sm:mt-16 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-slate-600 dark:text-slate-300 pb-28 sm:pb-32 print:hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-12 grid grid-cols-2 gap-x-5 gap-y-5 sm:gap-x-10 sm:gap-y-8 max-sm:[&>*:first-child]:col-span-2 max-sm:[&>*:last-child]:col-span-2 xl:grid-cols-[1.2fr_.9fr_1fr_1.4fr]">
             <div>
-                <p class="flex items-center gap-3"><img src="{% static 'images/logo.png' %}" alt="" class="h-10 w-auto"><span class="font-semibold text-slate-900 dark:text-white">Professor's Vet &amp; Pet Care</span></p>
-                <p class="mt-3 leading-6 max-w-sm">{% t 'Run by' 'তত্ত্বাবধানে' %} {{ clinic.tr.doctor_name|default:"" }}, {% t 'Department of Veterinary and Animal Sciences, University of Rajshahi' 'ভেটেরিনারি অ্যান্ড অ্যানিমেল সায়েন্সেস বিভাগ, রাজশাহী বিশ্ববিদ্যালয়' %}</p>
-                <div class="mt-4 flex flex-wrap gap-2">
+                <p class="flex items-center gap-3">{% include 'core/_mark.html' with size='h-9 sm:h-10' %}<span class="font-semibold text-slate-900 dark:text-white">Professor's Vet &amp; Pet Care</span></p>
+                <p class="mt-2 sm:mt-3 leading-6 max-w-sm">{% t 'Run by' 'তত্ত্বাবধানে' %} {{ clinic.tr.doctor_name|default:"" }}, {% t 'Department of Veterinary and Animal Sciences, University of Rajshahi' 'ভেটেরিনারি অ্যান্ড অ্যানিমেল সায়েন্সেস বিভাগ, রাজশাহী বিশ্ববিদ্যালয়' %}</p>
+                <div class="mt-3 sm:mt-4 flex flex-wrap gap-2">
                 {% if clinic.facebook_url %}<a href="{{ clinic.facebook_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-[#1877f2] hover:bg-[#1465d1] text-white font-semibold transition-colors">{% icon 'facebook' 'w-[18px] h-[18px]' %}{% t 'Facebook page' 'ফেসবুক পেজ' %}</a>{% endif %}
                 <button type="button" data-install class="hidden h-10 px-4 rounded-lg border border-brand-700 dark:border-brand-400 text-brand-700 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-950 font-semibold transition-colors"><span class="inline-flex items-center gap-2">{% icon 'download' 'w-[18px] h-[18px]' %}{% t 'Keep it as an app' 'অ্যাপ করে রাখুন' %}</span></button>
                 </div>
             </div>
             <div>
                 <p class="font-semibold text-slate-900 dark:text-white">{% t 'Chamber hours' 'চেম্বারের সময়' %}</p>
-                <p class="mt-3 leading-6">{% for line in clinic.tr.operating_hours|parts %}<span class="block">{{ line }}</span>{% endfor %}</p>
+                <p class="mt-1 sm:mt-3 leading-6 [overflow-wrap:anywhere]">{% for line in clinic.tr.operating_hours|parts %}<span class="block">{{ line }}</span>{% endfor %}</p>
             </div>
             <div>
                 <p class="font-semibold text-slate-900 dark:text-white">{% t 'Reach us' 'যোগাযোগ' %}</p>
-                <p class="mt-3 leading-6">{{ clinic.tr.clinic_physical_address }}<br><a href="tel:{{ clinic.cell_number }}" class="font-semibold text-slate-900 dark:text-white"><span data-nosnippet>{{ clinic.cell_number }}</span></a>{% if clinic.email %}<br><a href="mailto:{{ clinic.email }}" class="hover:underline">{{ clinic.email }}</a>{% endif %}</p>
+                <p class="mt-1 sm:mt-3 leading-6 [overflow-wrap:anywhere]">{{ clinic.tr.clinic_physical_address }}<br><a href="tel:{{ clinic.cell_number }}" class="font-semibold text-slate-900 dark:text-white"><span data-nosnippet>{{ clinic.cell_number }}</span></a>{% if clinic.email %}<br><a href="mailto:{{ clinic.email }}" class="hover:underline">{{ clinic.email }}</a>{% endif %}</p>
             </div>
             <div>
                 <p class="font-semibold text-slate-900 dark:text-white">{% t 'Developed by' 'ডেভেলপ করেছেন' %}</p>
-                <p class="mt-3 text-base font-semibold text-brand-700 dark:text-brand-400" translate="no"><a href="https://mdnafizurrahman8024.github.io/" target="_blank" rel="noopener" class="hover:underline">Md Nafizur Rahman</a></p>
-                <div class="mt-3 flex flex-wrap gap-2">
+                <p class="mt-1 sm:mt-3 text-base font-semibold text-brand-700 dark:text-brand-400" translate="no"><a href="https://mdnafizurrahman8024.github.io/" target="_blank" rel="noopener" class="hover:underline">Md Nafizur Rahman</a></p>
+                <div class="mt-2 sm:mt-3 flex flex-wrap gap-2">
                     <a href="https://mdnafizurrahman8024.github.io/" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 font-medium text-slate-700 dark:text-slate-200 hover:border-brand-600 hover:text-brand-700 dark:hover:text-brand-300 hover:shadow-[0_0_16px_rgba(16,185,129,.35)] transition-[color,border-color,box-shadow] duration-200">{% icon 'globe' 'w-[18px] h-[18px]' %}{% t 'Portfolio' 'পোর্টফোলিও' %}</a>
                     <a href="https://www.linkedin.com/in/md-nafizur-rahman-ru" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 font-medium text-slate-700 dark:text-slate-200 hover:border-brand-600 hover:text-brand-700 dark:hover:text-brand-300 hover:shadow-[0_0_16px_rgba(16,185,129,.35)] transition-[color,border-color,box-shadow] duration-200">{% icon 'linkedin' 'w-[18px] h-[18px]' %}LinkedIn</a>
                     <a href="https://github.com/mdnafizurrahman8024" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 font-medium text-slate-700 dark:text-slate-200 hover:border-brand-600 hover:text-brand-700 dark:hover:text-brand-300 hover:shadow-[0_0_16px_rgba(16,185,129,.35)] transition-[color,border-color,box-shadow] duration-200">{% icon 'github' 'w-[18px] h-[18px]' %}GitHub</a>
                 </div>
             </div>
         </div>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div class="mt-10 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-x-6 gap-y-2 text-slate-500 dark:text-slate-400">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div class="mt-5 pt-4 sm:mt-10 sm:pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-x-6 gap-y-2 text-slate-500 dark:text-slate-400">
             <p class="w-full sm:w-auto sm:mr-auto">© {% now "Y" %} Professor's Vet &amp; Pet Care. {% t 'All rights reserved.' 'সর্বস্বত্ব সংরক্ষিত।' %}</p>
             <a href="{% url 'home' %}#doctor-profile" class="hover:underline">{% t 'Doctor' 'ডাক্তার' %}</a>
             {% if clinic.show_results %}<a href="{% url 'results' %}" class="hover:underline">{% t 'Results' 'ফলাফল' %}</a>{% endif %}
@@ -263,6 +263,28 @@
     </script>
 
     <script>
+        // The notices walk past, one row after the other. People who ask for less motion see them written out.
+        (() => {
+            const track = document.querySelector('.marquee-content'), run = track && track.firstElementChild;
+            if (!run || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            let width = 0;
+            function lay() {
+                if (!run.offsetWidth || run.offsetWidth === width && track.children.length * width >= innerWidth + width) return;
+                width = run.offsetWidth;
+                while (track.children.length > 1) track.lastElementChild.remove();
+                for (let n = Math.ceil(innerWidth / width); n > 0; n--) {
+                    const copy = run.cloneNode(true);
+                    copy.setAttribute('aria-hidden', 'true');
+                    track.append(copy);
+                }
+                track.style.setProperty('--run', `${width}px`);
+                track.style.setProperty('--time', `${width / 55}s`);
+                track.classList.add('moves');
+            }
+            lay();
+            addEventListener('resize', lay);
+            if (document.fonts) document.fonts.ready.then(lay);
+        })();
         // Sections below the first screen rise as they come into view. Without this script they are simply there.
         if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
             const seen = new IntersectionObserver((entries) => entries.forEach((entry) => {

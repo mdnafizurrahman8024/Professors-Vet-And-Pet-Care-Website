@@ -2,11 +2,11 @@
 {% load clinic %}
 {% block title %}{% t 'Pet food, medicine and toys' 'পেট ফুড, ওষুধ ও খেলনা' %} | Professor's Vet & Pet Care{% endblock %}
 {% block content %}
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
-    <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'Food, medicine and toys for your pet' 'আপনার প্রাণীর খাবার, ওষুধ ও খেলনা' %}</h1>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-12">
+    <h1 class="text-xl sm:text-3xl font-semibold text-slate-900 dark:text-white">{% t 'Food, medicine and toys for your pet' 'আপনার প্রাণীর খাবার, ওষুধ ও খেলনা' %}</h1>
     <p class="mt-2 text-slate-600 dark:text-slate-300">{% t 'Delivered in Rajshahi. Prescription medicine needs a photo of the prescription.' 'রাজশাহীতে ডেলিভারি হয়। প্রেসক্রিপশনের ওষুধে প্রেসক্রিপশনের ছবি লাগবে।' %}</p>
 
-    <form method="get" class="mt-6 grid grid-cols-2 md:grid-cols-[1fr_11rem_13rem] gap-3 text-sm">
+    <form method="get" class="mt-4 sm:mt-6 grid grid-cols-2 md:grid-cols-[1fr_11rem_13rem] gap-2 sm:gap-3 text-sm">
         {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
         <input type="search" name="q" value="{{ search_query|default:'' }}" placeholder="{% t 'Search the shop' 'শপে খুঁজুন' %}" aria-label="{% t 'Search the shop' 'শপে খুঁজুন' %}" class="col-span-2 md:col-span-1 h-12 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
         <select name="pet" onchange="this.form.submit()" aria-label="{% t 'Kind of pet' 'কোন প্রাণী' %}" class="h-12 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
@@ -20,12 +20,12 @@
             <option value="price_high" {% if sort_by == 'price_high' %}selected{% endif %}>{% t 'Highest price first' 'বেশি দাম আগে' %}</option>
             <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>{% t 'Newest first' 'নতুন আগে' %}</option></select>
     </form>
-    <div class="mt-4 choices">
+    <div class="mt-2 sm:mt-4 choices">
         <a href="{% url 'shop_home' %}{% if selected_pet %}?pet={{ selected_pet }}{% endif %}" {% if not selected_category %}aria-current="true"{% endif %}>{% t 'Everything' 'সব পণ্য' %}</a>
         {% for cat in categories %}<a href="{% url 'shop_home' %}?category={{ cat.slug }}{% if selected_pet %}&pet={{ selected_pet }}{% endif %}" {% if selected_category == cat.slug %}aria-current="true"{% endif %}>{{ cat.tr.name }}</a>{% endfor %}
     </div>
 
-    <div class="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+    <div class="mt-4 sm:mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
         {% for product in products %}{% include 'shop/_product_card.html' %}
         {% empty %}<div class="col-span-full py-16 text-center"><p class="font-semibold">{% t 'Nothing found' 'কিছু পাওয়া যায়নি' %}</p><a href="{% url 'shop_home' %}" class="mt-2 inline-block text-brand-700 dark:text-brand-400 font-semibold underline">{% t 'Show everything' 'সব পণ্য দেখুন' %}</a></div>{% endfor %}
     </div>

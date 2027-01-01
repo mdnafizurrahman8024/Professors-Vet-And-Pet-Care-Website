@@ -4,7 +4,7 @@
 {% block content %}
 <article class="max-w-3xl mx-auto px-4 sm:px-6 pt-8 lg:pt-12">
     <a href="{% url 'gallery_list' %}" class="text-sm font-medium text-brand-700 dark:text-brand-400 hover:underline">{% t 'Surgery gallery' 'সার্জারি গ্যালারি' %}</a>
-    <h1 class="mt-3 text-2xl sm:text-3xl font-semibold leading-snug text-slate-900 dark:text-white">{{ case.tr.title }}</h1>
+    <h1 class="mt-3 text-xl sm:text-3xl font-semibold leading-snug text-slate-900 dark:text-white">{{ case.tr.title }}</h1>
     <p class="mt-2 text-slate-500 dark:text-slate-400">{{ case.category.tr.name }}{% if case.pet_species %}, {{ case.pet_species|say }}{% endif %}{% if case.tr.pet_name %} ({{ case.tr.pet_name }}){% endif %}, {{ case.treatment_date|date:"j F Y" }}</p>
     {% if case.tr.outcome %}<p class="mt-2 font-medium text-brand-700 dark:text-brand-400">{{ case.tr.outcome }}</p>{% endif %}
 

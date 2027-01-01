@@ -1,9 +1,9 @@
-{% load clinic %}<div class="space-y-3" data-payment>
+{% load clinic %}<div class="space-y-2 sm:space-y-3" data-payment>
     {% for m in payment_methods %}
-    <label class="block p-4 rounded-2xl border border-slate-200 dark:border-slate-700 has-[:checked]:border-brand-600 cursor-pointer">
+    <label class="group block px-4 py-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-700 has-[:checked]:border-brand-600 cursor-pointer">
         <span class="flex items-center gap-3"><input type="radio" name="payment_method" value="{{ m.code }}" data-trx="{{ m.needs_transaction|yesno:'1,0' }}" {% if form.payment_method == m.code or not form.payment_method and forloop.first %}checked{% endif %}>
         <span class="font-semibold text-sm text-slate-900 dark:text-white">{{ m.tr.name }}</span></span>
-        <span class="block pl-7 mt-1 text-xs text-slate-600 dark:text-slate-300">{{ m.tr.instructions }}{% if m.account_number %}<strong class="block text-base text-slate-900 dark:text-white select-all"><span data-nosnippet>{{ m.account_number }}</span></strong>{{ m.tr.account_type }}{% endif %}</span>
+        <span class="max-sm:hidden max-sm:group-has-[:checked]:block sm:block pl-7 mt-1 text-xs text-slate-600 dark:text-slate-300">{{ m.tr.instructions }}{% if m.account_number %}<strong class="block text-base text-slate-900 dark:text-white select-all"><span data-nosnippet>{{ m.account_number }}</span></strong>{{ m.tr.account_type }}{% endif %}</span>
     </label>
     {% empty %}<p class="text-sm text-slate-500">{% t 'No payment method is on right now. Please call the clinic.' 'এখন কোনো পেমেন্ট মাধ্যম চালু নেই। ক্লিনিকে কল করুন।' %}</p>{% endfor %}
     <div data-trx-box class="hidden p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 space-y-3">

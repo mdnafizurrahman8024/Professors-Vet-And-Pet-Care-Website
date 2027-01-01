@@ -4,7 +4,7 @@
 <div class="inline-grid grid-cols-2 gap-1 p-1 mb-3 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-sm" role="group" aria-label="{% t 'Kind of map' 'ম্যাপের ধরন' %}">
     <button type="button" data-map="streets" aria-pressed="true" class="h-10 px-5 rounded-lg aria-pressed:bg-white dark:aria-pressed:bg-slate-950 aria-pressed:shadow-sm aria-pressed:font-semibold">{% t 'Streets' 'রাস্তা' %}</button>
     <button type="button" data-map="google" aria-pressed="false" class="h-10 px-5 rounded-lg aria-pressed:bg-white dark:aria-pressed:bg-slate-950 aria-pressed:shadow-sm aria-pressed:font-semibold">{% t 'Google satellite' 'গুগল স্যাটেলাইট' %}</button></div>
-<div class="isolate h-[60vh] min-h-[320px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+<div class="isolate h-[46vh] sm:h-[60vh] min-h-[320px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
     <div id="streets" class="w-full h-full" role="application" aria-label="{% t 'Map of the clinic' 'ক্লিনিকের ম্যাপ' %}"></div>
     <iframe id="google" title="{% t 'Google map of the clinic' 'ক্লিনিকের গুগল ম্যাপ' %}" data-src="{{ clinic.map_satellite_embed_url }}" class="hidden w-full h-full border-0" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe></div>
 <p id="google-hint" class="hidden mt-2 text-sm text-slate-500 dark:text-slate-400">{% t 'On a phone, Google moves this map with two fingers' 'ফোনে এই গুগল ম্যাপ দুই আঙুলে সরাতে হয়' %}</p>

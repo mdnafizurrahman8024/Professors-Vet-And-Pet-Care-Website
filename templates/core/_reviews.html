@@ -10,7 +10,7 @@
     @keyframes reviews-light { from { transform: translateX(-10%); } to { transform: translateX(70%); } }
     @media (prefers-reduced-motion: reduce) { .reviews-light { animation: none; } .review-card:hover { transform: none; } }
 </style>
-<section data-rise class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
+<section data-rise class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-12 lg:mt-16">
     {% t 'What owners say' 'মালিকরা যা বলেন' as heading %}{% t 'Community' 'কমিউনিটি' as more %}{% url 'community' as link %}
     {% include '_section_head.html' %}
     <div class="relative -mx-4 sm:mx-0">
@@ -18,7 +18,7 @@
         <div id="reviews" class="reviews relative" tabindex="0" role="group" aria-label="{{ heading }}">
             <div class="reviews-run flex w-max{% if reviews|length < 3 %} mx-auto{% endif %}">
                 {% for review in reviews %}
-                <button type="button" data-review="{{ review.pk }}" aria-haspopup="dialog" class="review-card text-left my-6 mx-2 first:ml-6 p-5 w-[17.5rem] sm:w-80 shrink-0 rounded-2xl flex flex-col text-slate-700 dark:text-slate-200">
+                <button type="button" data-review="{{ review.pk }}" aria-haspopup="dialog" class="review-card text-left my-4 sm:my-6 mx-2 first:ml-6 p-4 sm:p-5 w-[16.5rem] sm:w-80 shrink-0 rounded-2xl flex flex-col text-slate-700 dark:text-slate-200">
                     <span class="flex items-center gap-3">
                         {% if review.photo %}<img src="{{ review.photo.url }}" alt="" loading="lazy" class="w-14 h-14 rounded-xl object-cover shrink-0">{% else %}<span class="w-14 h-14 rounded-xl bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-400 flex items-center justify-center shrink-0">{% icon 'heart' 'w-6 h-6' %}</span>{% endif %}
                         <span class="min-w-0"><span translate="no" class="block font-semibold text-slate-900 dark:text-white truncate">{{ review.author }}</span><span class="block text-sm text-slate-500 dark:text-slate-400 truncate">{{ review.pet_name }}, {{ review.species_label|label }}</span></span>

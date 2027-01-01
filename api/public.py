@@ -21,7 +21,7 @@ from accounts.admin_access import is_admin_email, is_clinic_admin
 from accounts.backends import EmailOrPhoneBackend, clean_number, phone_variants
 from accounts.codes import check_code, email_proven, find_user, new_password, reset_password, send_code
 from accounts.google import google_user
-from accounts.forms import BAD_PHONE, NEED_ONE, UserRegistrationForm
+from accounts.forms import BAD_PHONE, NEED_ONE, UserRegistrationForm, missing_contact
 from accounts.models import CustomUser, Pet
 from accounts.privacy import delete_account, is_yes
 from accounts.views import customer_history
@@ -82,7 +82,8 @@ def bootstrap(request):
         'next_slot': next_slot,
         'services': [{'code': x.name, 'label': x.label, 'kind': x.kind, 'minutes': x.minutes, 'fee': x.fee,
                       'note': x.note, 'name_bn': x.name_bn, 'bangla': x.bangla} for x in booking.active_services()],
-        'community': Review.objects.public().summary(),
+        'community': {**Review.objects.public().summary(),
+                      'latest': many(s.ReviewSerializer, Review.objects.public().for_reader(None)[:8], request)},
         'offers': many(s.OfferSerializer, NoticeOffer.objects.live().prefetch_related('products'), request),
         'categories': many(s.CategorySerializer, Category.objects.all(), request),
         'products': many(s.ProductSerializer,
@@ -273,6 +274,9 @@ def me(request):
             user.phone = phone or None
         if not user.email and not user.phone:
             raise ValidationError({'detail': NEED_ONE})
+        missing = missing_contact(user, user.phone, user.email) if {'phone', 'email'} & set(data) else []
+        if missing:
+            raise ValidationError({'detail': missing[0][1]})
         if data.get('avatar'):
             user.avatar = check_upload(request.FILES.get('avatar'))
         elif 'avatar' in data:

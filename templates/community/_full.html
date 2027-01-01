@@ -1,0 +1,17 @@
+{% load clinic %}<template id="review-{{ review.pk }}">
+    {% if review.photo %}<img src="{{ review.photo.url }}" alt="{{ review.pet_name }}" class="w-full aspect-[4/3] object-cover">{% endif %}
+    <div class="p-5 sm:p-6">
+        <div class="flex items-center gap-3 pr-12">
+            {% if review.user.avatar %}<img src="{{ review.user.avatar.url }}" alt="" class="w-11 h-11 rounded-full object-cover">{% else %}<span class="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">{% icon 'user' %}</span>{% endif %}
+            <div class="min-w-0"><p translate="no" class="font-semibold text-slate-900 dark:text-white">{{ review.author }}</p><p class="text-sm text-slate-500 dark:text-slate-400">{{ review.pet_name }}, {{ review.species_label|label }}, {{ review.created_at|date:"j M Y" }}</p></div>
+        </div>
+        <p translate="no" class="mt-5 text-lg font-semibold text-slate-900 dark:text-white">{{ review.problem }}</p>
+        {% if review.story %}<p translate="no" class="mt-2 leading-7 text-slate-700 dark:text-slate-200 whitespace-pre-line">{{ review.story }}</p>{% endif %}
+        <dl class="mt-5 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3 text-sm">
+            <div class="flex items-center justify-between"><dt>{% t 'How much it helped' 'কতটা উপকার হলো' %}</dt><dd>{% rating review.helped %}</dd></div>
+            <div class="flex items-center justify-between"><dt>{% t 'Treatment' 'চিকিৎসা' %}</dt><dd>{% rating review.treatment %}</dd></div>
+            <div class="flex items-center justify-between"><dt>{% t 'Service' 'সেবা' %}</dt><dd>{% rating review.service %}</dd></div>
+        </dl>
+        {% if review.reply %}<div class="mt-4 p-4 rounded-xl bg-brand-50 dark:bg-brand-950 text-sm leading-6"><p class="font-semibold">{% t 'The clinic replied' 'ক্লিনিকের উত্তর' %}</p><p translate="no" class="whitespace-pre-line">{{ review.reply }}</p></div>{% endif %}
+    </div>
+</template>

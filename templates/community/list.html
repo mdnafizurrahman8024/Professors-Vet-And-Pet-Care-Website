@@ -38,6 +38,7 @@
     {% for review in mine %}<div class="mt-4 px-5 py-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 flex items-center gap-4 text-sm"><p class="flex-1">{{ review.pet_name }}: {{ review.problem }}<span class="block text-slate-500 dark:text-slate-400">{% if review.status == 'PENDING' %}{% t 'Waiting for the clinic to approve it' 'ক্লিনিকের অনুমোদনের অপেক্ষায়' %}{% else %}{% t 'Not shown by the clinic' 'ক্লিনিক এটি দেখাচ্ছে না' %}{% endif %}</span></p><form method="post" action="{% url 'review_delete' review.pk %}">{% csrf_token %}<button class="underline text-rose-700 dark:text-rose-400">{% t 'Delete' 'মুছুন' %}</button></form></div>{% endfor %}
 
     <div class="mt-8 columns-1 sm:columns-2 lg:columns-3 gap-5 [&>article]:mb-5 [&>article]:break-inside-avoid">{% for review in page %}{% include 'community/_card.html' %}{% empty %}<p class="py-12 text-slate-500">{% t 'No reviews yet. Be the first to share your story.' 'এখনো কোনো রিভিউ নেই। প্রথম অভিজ্ঞতাটি আপনিই শেয়ার করুন।' %}</p>{% endfor %}</div>
+    {% include 'community/_reader.html' %}
     {% if page.paginator.num_pages > 1 %}<p class="mt-6 flex justify-center gap-6 font-semibold text-brand-700 dark:text-brand-400">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">{% t 'Newer' 'নতুন' %}</a>{% endif %}{% if page.has_next %}<a href="?page={{ page.next_page_number }}">{% t 'Older' 'পুরনো' %}</a>{% endif %}</p>{% endif %}
 </div>
 {% endblock %}

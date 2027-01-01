@@ -30,7 +30,7 @@ class RequestBase(Base):
 
     def request(self, at='11:00', **extra):
         made = self.api.post('/api/v1/appointments/', {
-            'date': self.day.isoformat(), 'time': at, 'pet_name': 'Mini', 'service_type': SURGERY, 'symptoms': 'x', **extra},
+            'date': self.day.isoformat(), 'time': at, 'pet_name': 'Mini', 'service_type': SURGERY, 'symptoms': 'x', 'owner_phone': '01711000077', **extra},
             format='json')
         self.assertEqual(made.status_code, 201, made.data)
         return Appointment.objects.get(booking_id=made.data['booking_id'])

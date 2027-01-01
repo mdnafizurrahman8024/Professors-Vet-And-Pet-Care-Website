@@ -218,7 +218,7 @@ class BookingForm(PanelForm):
         fields = ['booking_open', 'surgery_booking_open', 'booking_days_ahead', 'consultation_fee', 'contact_required',
                   'booking_note', 'reminders_on', 'show_results']
         labels = {'booking_open': 'People can book visits', 'surgery_booking_open': 'People can book surgeries',
-                  'contact_required': 'A phone number or email is required', 'booking_days_ahead': 'How many days ahead people can book',
+                  'contact_required': 'A phone or WhatsApp number is required', 'booking_days_ahead': 'How many days ahead people can book',
                   'consultation_fee': 'Normal visit fee (৳)', 'booking_note': 'Message on the booking page',
                   'show_results': 'Show the monthly results to everyone',
                   'reminders_on': 'Remind owners about bookings, vaccines and next visits'}

@@ -28,7 +28,7 @@ class SurgeryBookingTests(Base):
     def book(self, at, service=SURGERY, **extra):
         return self.api.post('/api/v1/appointments/', {
             'date': self.day.isoformat(), 'time': at, 'pet_name': 'Mini', 'service_type': service,
-            'symptoms': 'x', **extra}, format='json')
+            'symptoms': 'x', 'owner_phone': '01711000077', **extra}, format='json')
 
     def free(self, kind, minutes=None):
         return [s['time'] for s in get_slots(self.day, kind=kind, minutes=minutes) if s['is_available']]
@@ -76,11 +76,13 @@ class SurgeryBookingTests(Base):
             'date': self.day.isoformat(), 'time': '10:30'}, format='json')
         self.assertEqual((moved.status_code, moved.data['duration_minutes']), (200, 90))
 
-    def test_owner_details_are_optional_unless_the_clinic_asks(self):
-        self.assertEqual(self.book('10:00').data['owner_phone'], '')
-        ClinicInfo.objects.update(contact_required=True)
-        self.assertEqual(self.book('12:00').status_code, 400)
-        done = self.book('12:00', owner_email='rima@mail.com', owner_address='Kazihata')
+    def test_a_booking_needs_a_phone_number_unless_the_clinic_switches_it_off(self):
+        for phone, words in (('', 'WhatsApp number'), ('12', '11 digits')):
+            self.assertIn(words, self.book('12:00', owner_phone=phone, owner_email='rima@mail.com').data['message'])
+        self.assertContains(self.client.get('/appointments/book/'), 'type="tel" required')
+        ClinicInfo.objects.update(contact_required=False)
+        self.assertEqual(self.book('10:00', owner_phone='').data['owner_phone'], '')
+        done = self.book('12:00', owner_phone='', owner_email='rima@mail.com', owner_address='Kazihata')
         self.assertEqual(done.status_code, 201)
         found = self.api.post('/api/v1/track/', {'reference': done.data['booking_id'], 'phone': 'Rima@mail.com'}, format='json')
         self.assertEqual(found.status_code, 200)
@@ -107,7 +109,7 @@ class SurgeryBookingTests(Base):
         self.assertContains(self.client.get('/appointments/book/?service=Dental'), 'Dental &amp; Oral Hygiene')
         page = self.client.post('/appointments/book/', {
             'appointment_date': self.day.isoformat(), 'appointment_time': '10:00', 'pet_name': 'P',
-            'service_type': self.SURGERY, 'symptoms': 's'}, follow=True)
+            'service_type': self.SURGERY, 'symptoms': 's', 'owner_phone': '01711000077'}, follow=True)
         self.assertContains(page, 'Surgery requested')
         self.client.logout()
         ref = Appointment.objects.get().booking_id
@@ -148,6 +150,17 @@ class CommunityTests(Base):
         self.assertIn('Rima A.', text)
         for private in ('rima@example.com', '01711000001', 'Akter'):
             self.assertNotIn(private, text)
+
+    def test_a_review_opens_in_full_with_its_stars(self):
+        review = Review.objects.create(user=self.user, status='APPROVED', reply='Glad to hear it', **self.DATA)
+        for path in ('/', '/community/'):
+            page = self.client.get(path)
+            self.assertContains(page, f'data-review="{review.pk}"', count=1)
+            full = page.content.decode().split(f'<template id="review-{review.pk}">')[1].split('</template>')[0]
+            for part in ('Better in two days', 'Glad to hear it', 'How much it helped', 'aria-label="5 / 5"', 'aria-label="4 / 5"'):
+                self.assertIn(part, full)
+        latest = self.api.get('/api/v1/bootstrap/').data['community']['latest']
+        self.assertEqual([(r['id'], r['story'], r['treatment']) for r in latest], [(review.pk, 'Better in two days', 4)])
 
     def test_bad_reviews_and_likes(self):
         self.sign_in(self.user)

@@ -112,8 +112,9 @@ def taka(value):
 
 @register.simple_tag
 def rating(value):
-    """Five paw-green dots, so 4 of 5 is readable without colour too."""
-    dots = ''.join(f'<span class="w-2.5 h-2.5 rounded-full {"bg-brand-600 dark:bg-brand-500" if n <= value else "border border-slate-400"}"></span>'
-                   for n in range(1, 6))
-    return format_html('<span class="inline-flex items-center gap-1" role="img" aria-label="{} / 5">{}</span>',
-                       value, mark_safe(dots))
+    """Five stars. The empty ones are outlines, so 4 of 5 is readable without colour too."""
+    stars = ''.join(f'<svg viewBox="0 0 24 24" class="w-[18px] h-[18px] {"fill-amber-500 stroke-amber-600 dark:fill-amber-400 dark:stroke-amber-400" if n <= value else "fill-none stroke-slate-400"}" '
+                    'stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="m12 2.8 2.9 5.9 6.500.9-4.700 4.600 1.100 6.400L12 17.600l-5.800 3 1.100-6.400-4.700-4.600 6.500-.9Z"/></svg>'
+                    for n in range(1, 6))
+    return format_html('<span class="inline-flex items-center gap-0.5" role="img" aria-label="{} / 5">{}</span>',
+                       value, mark_safe(stars))

@@ -1,0 +1,77 @@
+{% load clinic %}
+<style>
+    /* The cards walk past by themselves. They wait while someone points at, touches or reads one, and can be pushed by hand. */
+    .reviews { overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+    .reviews::-webkit-scrollbar { display: none; }
+    .review-card { background: linear-gradient(#fff, #fff) padding-box, linear-gradient(150deg, #34d399, #e2e8f0 38%, #e2e8f0 62%, #10b981) border-box; border: 1.5px solid transparent; box-shadow: 0 0 22px rgba(16, 185, 129, .16); transition: box-shadow .25s, transform .25s; }
+    .dark .review-card { background: linear-gradient(#0f172a, #0f172a) padding-box, linear-gradient(150deg, #34d399, #1e293b 38%, #1e293b 62%, #10b981) border-box; box-shadow: 0 0 26px rgba(16, 185, 129, .2); }
+    .review-card:hover, .review-card:focus-visible { box-shadow: 0 0 36px rgba(16, 185, 129, .42); transform: translateY(-4px); }
+    .reviews-light { background: radial-gradient(closest-side, rgba(52, 211, 153, .3), transparent); animation: reviews-light 12s ease-in-out infinite alternate; }
+    @keyframes reviews-light { from { transform: translateX(-10%); } to { transform: translateX(70%); } }
+    @media (prefers-reduced-motion: reduce) { .reviews-light { animation: none; } .review-card:hover { transform: none; } }
+</style>
+<section data-rise class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
+    {% t 'What owners say' 'মালিকরা যা বলেন' as heading %}{% t 'Community' 'কমিউনিটি' as more %}{% url 'community' as link %}
+    {% include '_section_head.html' %}
+    <div class="relative -mx-4 sm:mx-0">
+        <span class="reviews-light absolute left-0 inset-y-0 w-3/5 pointer-events-none" aria-hidden="true"></span>
+        <div id="reviews" class="reviews relative" tabindex="0" role="group" aria-label="{{ heading }}">
+            <div class="reviews-run flex w-max{% if reviews|length < 3 %} mx-auto{% endif %}">
+                {% for review in reviews %}
+                <button type="button" data-review="{{ review.pk }}" aria-haspopup="dialog" class="review-card text-left my-6 mx-2 first:ml-6 p-5 w-[17.5rem] sm:w-80 shrink-0 rounded-2xl flex flex-col text-slate-700 dark:text-slate-200">
+                    <span class="flex items-center gap-3">
+                        {% if review.photo %}<img src="{{ review.photo.url }}" alt="" loading="lazy" class="w-14 h-14 rounded-xl object-cover shrink-0">{% else %}<span class="w-14 h-14 rounded-xl bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-400 flex items-center justify-center shrink-0">{% icon 'heart' 'w-6 h-6' %}</span>{% endif %}
+                        <span class="min-w-0"><span translate="no" class="block font-semibold text-slate-900 dark:text-white truncate">{{ review.author }}</span><span class="block text-sm text-slate-500 dark:text-slate-400 truncate">{{ review.pet_name }}, {{ review.species_label|label }}</span></span>
+                    </span>
+                    <span translate="no" class="mt-4 font-medium text-slate-900 dark:text-white line-clamp-2">{{ review.problem }}</span>
+                    {% if review.story %}<span translate="no" class="mt-1 text-sm leading-6 line-clamp-3">{{ review.story }}</span>{% endif %}
+                    <span class="mt-auto pt-4 flex items-center justify-between text-sm text-slate-600 dark:text-slate-300">{% t 'Treatment' 'চিকিৎসা' %}{% rating review.treatment %}</span>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+{% for review in reviews %}{% include 'community/_full.html' %}{% endfor %}
+{% include 'community/_reader.html' %}
+<script>
+    (() => {
+        const strip = document.getElementById('reviews'), run = strip.firstElementChild;
+        if (run.children.length < 3 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        run.firstElementChild.classList.remove('first:ml-6');
+        // Copies follow the last card, so the row never ends. Screen readers and the Tab key meet each review once.
+        const width = run.offsetWidth;
+        for (let n = 0; n < Math.ceil(strip.clientWidth / width) + 1; n++) {
+            const copy = run.cloneNode(true);
+            copy.setAttribute('aria-hidden', 'true');
+            copy.querySelectorAll('button').forEach((card) => { card.tabIndex = -1; });
+            strip.append(copy);
+        }
+        strip.style.display = 'flex';
+        [...strip.children].forEach((part) => part.classList.add('shrink-0'));
+        let at = 0, last = 0, waitUntil = 0, pointed = false, seen = false;
+        const wait = (ms) => { waitUntil = performance.now() + ms; };
+        strip.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') pointed = true; });
+        strip.addEventListener('pointerleave', () => { pointed = false; });
+        strip.addEventListener('focusin', () => { pointed = true; });
+        strip.addEventListener('focusout', () => { pointed = false; });
+        strip.addEventListener('touchstart', () => wait(60000), {passive: true});
+        for (const end of ['touchend', 'touchcancel']) strip.addEventListener(end, () => wait(2500), {passive: true});
+        strip.addEventListener('wheel', () => wait(1500), {passive: true});
+        function step(now) {
+            const passed = Math.min(now - last, 50);
+            last = now;
+            if (pointed || now < waitUntil) at = strip.scrollLeft;
+            else {
+                at = (at + passed * .04) % width;
+                strip.scrollLeft = at;
+            }
+            if (seen) requestAnimationFrame(step);
+        }
+        new IntersectionObserver(([entry]) => {
+            const before = seen;
+            seen = entry.isIntersecting;
+            if (seen && !before) { last = performance.now(); requestAnimationFrame(step); }
+        }).observe(strip);
+    })();
+</script>

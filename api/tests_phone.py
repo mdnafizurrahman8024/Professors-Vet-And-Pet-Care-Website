@@ -1,4 +1,4 @@
-"""Accounts with only a phone number, the code the clinic reads out, and reminders the day before."""
+"""Accounts need a phone number and an email, the code the clinic reads out, and reminders the day before."""
 import re
 from datetime import timedelta
 
@@ -40,29 +40,42 @@ class PhoneTests(TestCase):
         for text in ('', '017', '0171234567', '01212345678', 'rima', '1712345678', '+88012', '01712345678x9'):
             self.assertIsNone(clean_number(text), text)
 
-    def test_sign_up_and_log_in_with_a_phone_number_only(self):
-        made = self.sign_up(phone='+880 1712-345678')
+    def test_sign_up_needs_both_and_either_one_logs_in(self):
+        made = self.sign_up(phone='+880 1712-345678', email='Rima@example.com')
         self.assertEqual(made.status_code, 201, made.data)
-        self.assertEqual((made.data['user']['phone'], made.data['user']['email']), ('01712345678', ''))
-        for credential in ('01712345678', '+8801712345678', '০১৭১২৩৪৫৬৭৮'):
+        self.assertEqual((made.data['user']['phone'], made.data['user']['email']), ('01712345678', 'rima@example.com'))
+        for credential in ('rima@example.com', '01712345678', '+8801712345678', '০১৭১২৩৪৫৬৭৮'):
             self.assertEqual(self.api.post('/api/v1/auth/login/', {'username': credential, 'credential': credential, 'email': credential,
                                                                   'password': 'mini-Pass-9'}, format='json').status_code, 200, credential)
-        self.assertIn('already exists', self.sign_up(phone='8801712345678').data['message'])
-        self.assertIn('11 digits', self.sign_up(phone='0171').data['message'])
-        self.assertIn('phone number or an email', self.sign_up().data['message'])
-        self.assertEqual(self.sign_up(email='only@example.com').status_code, 201)
-        self.assertIsNone(CustomUser.objects.get(email='only@example.com').phone)
+        self.assertIn('already exists', self.sign_up(phone='8801712345678', email='b@example.com').data['message'])
+        self.assertIn('11 digits', self.sign_up(phone='0171', email='b@example.com').data['message'])
+        self.assertIn('WhatsApp number', self.sign_up(email='b@example.com').data['message'])
+        self.assertIn('give an email', self.sign_up(phone='01812345678').data['message'])
+        self.assertFalse(CustomUser.objects.filter(email='b@example.com').exists())
 
     def test_the_website_form(self):
-        self.assertContains(self.client.get('/accounts/register/'), 'Your phone number is enough')
-        sent = {'full_name': 'Rima A', 'phone': '01812345678', 'email': '', 'password': 'mini-Pass-9', 'confirm_password': 'mini-Pass-9'}
+        self.assertContains(self.client.get('/accounts/register/'), 'Phone or WhatsApp number')
+        sent = {'full_name': 'Rima A', 'phone': '01812345678', 'email': 'rima@example.com', 'password': 'mini-Pass-9', 'confirm_password': 'mini-Pass-9'}
+        for left_out in ('phone', 'email'):
+            self.assertEqual(self.client.post('/accounts/register/', {**sent, left_out: ''}).status_code, 200, left_out)
+        self.assertFalse(CustomUser.objects.exclude(pk=self.admin.pk).exists())
         self.assertEqual(self.client.post('/accounts/register/', sent).status_code, 302)
         self.assertEqual(int(self.client.session['_auth_user_id']), CustomUser.objects.get(phone='01812345678').pk)
-        profile = {'update_profile': 1, 'first_name': 'R', 'last_name': 'A', 'email': '', 'city': 'R'}
-        self.client.post('/accounts/dashboard/', {**profile, 'phone': ''})
-        self.assertTrue(CustomUser.objects.filter(phone='01812345678').exists())  # nobody can lock themselves out
-        self.client.post('/accounts/dashboard/', {**profile, 'phone': '01912345678'})
-        self.assertTrue(CustomUser.objects.filter(phone='01912345678', email=None).exists())
+        profile = {'update_profile': 1, 'first_name': 'R', 'last_name': 'A', 'email': 'rima@example.com', 'phone': '01912345678', 'city': 'R'}
+        for left_out in ('phone', 'email'):
+            page = self.client.post('/accounts/dashboard/', {**profile, left_out: ''})
+            self.assertContains(page, 'Please give a')
+        self.assertTrue(CustomUser.objects.filter(phone='01812345678', email='rima@example.com').exists())
+        self.client.post('/accounts/dashboard/', profile)
+        self.assertTrue(CustomUser.objects.filter(phone='01912345678', email='rima@example.com').exists())
+
+    def test_an_older_account_is_asked_for_what_is_missing(self):
+        for user, words in ((self.owner(), 'Add your email below'),
+                            (CustomUser.objects.create_user(email='g@example.com', password='x'), 'Add your phone or WhatsApp number below')):
+            self.client.force_login(user, backend=BACKEND)
+            self.assertContains(self.client.get('/accounts/dashboard/'), words)
+        self.client.force_login(self.admin, backend=BACKEND)
+        self.assertNotContains(self.client.get('/accounts/dashboard/'), 'WhatsApp number below')
 
     def test_many_owners_without_an_email(self):
         owners = [self.owner('01712345678'), self.owner('01812345678')]
@@ -76,12 +89,13 @@ class PhoneTests(TestCase):
     def test_the_profile_in_the_app(self):
         user = self.owner()
         self.api.force_authenticate(user)
-        saved = self.api.patch('/api/v1/me/', {'full_name': 'Rima K', 'phone': '01712345678', 'email': ''}, format='json')
+        self.assertEqual(self.api.patch('/api/v1/me/', {'reminders_on': True}, format='json').status_code, 200)  # not about contact
+        self.assertIn('give an email', self.api.patch('/api/v1/me/', {'phone': '01712345678', 'email': ''}, format='json').data['message'])
+        saved = self.api.patch('/api/v1/me/', {'full_name': 'Rima K', 'phone': '01712345678', 'email': 'rima@example.com'}, format='json')
         self.assertEqual((saved.status_code, saved.data['full_name']), (200, 'Rima K'))
-        other = self.owner('01812345678')
-        self.assertEqual(self.api.patch('/api/v1/me/', {'email': ''}, format='json').status_code, 200)
-        self.assertIn('phone number or an email', self.api.patch('/api/v1/me/', {'phone': ''}, format='json').data['message'])
-        self.assertEqual(CustomUser.objects.get(pk=other.pk).email, None)
+        self.assertIn('WhatsApp number', self.api.patch('/api/v1/me/', {'phone': ''}, format='json').data['message'])
+        self.api.force_authenticate(self.admin)
+        self.assertEqual(self.api.patch('/api/v1/me/', {'phone': ''}, format='json').status_code, 200)
 
     def test_a_username_cannot_stand_in_for_a_number(self):
         CustomUser.objects.create_user(email='01712345678@example.com', password='other-Pass-9')

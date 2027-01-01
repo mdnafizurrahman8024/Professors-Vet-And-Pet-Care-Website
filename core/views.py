@@ -17,7 +17,7 @@ def home(request):
         'featured_products': featured_products,
         'featured_cases': featured_cases,
         'latest_news': NewsPost.objects.visible()[:3],
-        'reviews': Review.objects.public().for_reader(None)[:3],
+        'reviews': Review.objects.public().for_reader(None)[:12],
         'review_summary': Review.objects.public().summary(),
         'services': active_services(),
         'is_open_now': is_open_now(),

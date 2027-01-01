@@ -150,7 +150,7 @@ class ClinicInfo(Bilingual):
     booking_open = models.BooleanField(default=True)
     surgery_booking_open = models.BooleanField(default=True)
     booking_days_ahead = models.PositiveIntegerField(default=90, validators=[MinValueValidator(1), MaxValueValidator(365)])
-    contact_required = models.BooleanField(default=False, help_text='Ask everyone for a phone number or email')
+    contact_required = models.BooleanField(default=True, help_text='Every booking needs a phone or WhatsApp number')
     booking_note = models.CharField(max_length=255, blank=True, default='')
     show_results = models.BooleanField(default=False)
     reminders_on = models.BooleanField(default=True, help_text='Remind owners about vaccines, next visits and bookings')

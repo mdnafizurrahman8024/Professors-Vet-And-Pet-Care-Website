@@ -59,13 +59,7 @@
 </section>
 {% endif %}
 
-{% if reviews %}
-<section data-rise class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
-    {% t 'What owners say' 'মালিকরা যা বলেন' as heading %}{% t 'Community' 'কমিউনিটি' as more %}{% url 'community' as link %}
-    {% include '_section_head.html' %}
-    <div class="grid gap-4 max-sm:[&>*:nth-child(n+3)]:hidden items-start sm:grid-cols-3">{% for review in reviews %}{% include 'community/_card.html' %}{% endfor %}</div>
-</section>
-{% endif %}
+{% if reviews %}{% include 'core/_reviews.html' %}{% endif %}
 
 {% include 'core/_doctor.html' %}
 {% endblock %}

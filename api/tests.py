@@ -591,7 +591,7 @@ class WebsiteTests(Base):
     def test_website_booking(self):
         day = self.next_open_day()
         done = self.client.post('/appointments/book/', {
-            'appointment_date': day.isoformat(), 'appointment_time': '17:00', 'owner_name': 'A', 'owner_phone': '017',
+            'appointment_date': day.isoformat(), 'appointment_time': '17:00', 'owner_name': 'A', 'owner_phone': '01711000001',
             'pet_name': 'P', 'service_type': 'General Health Checkup', 'symptoms': 's', 'payment_method': 'COD'}, follow=True)
         self.assertEqual(done.status_code, 200)
         self.assertEqual(Appointment.objects.get().consultation_fee, 500)

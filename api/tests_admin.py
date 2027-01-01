@@ -248,6 +248,7 @@ class SearchEngineTests(Base):
         self.assertIn('<link rel="canonical" href="http://testserver/">', home)
         self.assertNotIn('noindex', home)
         self.assertIn('"@type": "VeterinaryCare"', home)
+        self.assertIn('"alternateName": ["PVPC Rajshahi", "pvpcrajshahi"]', home)
         self.assertNotIn('"telephone"', home)  # the clinic does not want its number on Google
         self.assertIn('name="google-site-verification"', home)
         self.assertIn('<link rel="canonical" href="http://testserver/?lang=bn">', self.client.get('/?lang=bn').content.decode())

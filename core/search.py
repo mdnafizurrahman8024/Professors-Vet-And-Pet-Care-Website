@@ -75,6 +75,7 @@ def _clinic_data(request):
     clinic, home = ClinicInfo.current(), request.build_absolute_uri('/')
     data = {
         '@context': 'https://schema.org', '@type': 'VeterinaryCare', '@id': f'{home}#clinic', 'name': clinic.clinic_name,
+        'alternateName': ['PVPC Rajshahi', 'pvpcrajshahi'],
         'url': home, 'image': request.build_absolute_uri('/static/images/logo.png'),
         'address': {'@type': 'PostalAddress', 'streetAddress': clinic.clinic_physical_address, 'addressLocality': 'Rajshahi', 'addressCountry': 'BD'},
         'geo': {'@type': 'GeoCoordinates', 'latitude': float(clinic.map_latitude), 'longitude': float(clinic.map_longitude)},

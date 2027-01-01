@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     'community',
     'inbox',
     'results',
+    'ledger',
     'api',
     'manage_panel',
 ]

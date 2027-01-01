@@ -1,19 +1,45 @@
 {% extends 'manage/base.html' %}
 {% load clinic %}
-{% block title %}Booking settings{% endblock %}
+{% block title %}{% t 'Booking hours' 'বুকিংয়ের সময়' %}{% endblock %}
 {% block content %}
-<a href="{% url 'manage_settings' %}" class="text-slate-500 underline">{% t 'Settings' 'সেটিংস' %}</a>
-<h1 class="text-xl font-semibold mt-1 mb-5">{% t 'Booking days and hours' 'বুকিংয়ের দিন ও সময়' %}</h1>
-<div class="grid lg:grid-cols-2 gap-6 items-start">
-    <form method="post" class="space-y-5 p-5 sm:p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">{% csrf_token %}
-        {% include 'manage/_fields.html' %}
-        <button class="px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Save</button>
-    </form>
-    <div class="space-y-6">
-        {% for title, note, items in groups %}<section class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <h2 class="font-semibold">{{ title }}</h2><p class="mt-1 text-slate-500">{{ note }}</p>
-            <ul class="mt-3 divide-y divide-slate-100 dark:divide-slate-800">{% for d in items %}<li><a href="{% url 'manage_edit' 'schedule' d.pk %}" class="flex justify-between gap-4 py-2.5 hover:underline"><span>{{ d.get_day_of_week_display }}</span><span class="{% if d.is_available %}font-medium{% else %}text-slate-500{% endif %}">{% if d.is_available %}{{ d.start_time|time:"g:i A" }} {% t 'to' 'থেকে' %} {{ d.end_time|time:"g:i A" }}{% else %}Closed{% endif %}</span></a></li>{% endfor %}</ul></section>{% endfor %}
-        <p class="flex flex-wrap gap-3"><a href="{% url 'manage_list' 'services' %}" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Services, minutes and fees</a><a href="{% url 'manage_list' 'closed-days' %}" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Closed days</a></p>
-    </div>
+<form method="post">{% csrf_token %}
+<div class="flex items-center gap-3 mb-4"><h1 class="text-xl font-semibold flex-1">{% t 'Booking hours' 'বুকিংয়ের সময়' %}</h1><button class="btn btn-main px-6">{% t 'Save' 'সেভ করুন' %}</button></div>
+<div class="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[repeat(2,minmax(0,1fr))] gap-5 items-start">
+    {% for g in groups %}<section data-hours class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div class="p-4 flex items-center gap-4"><div class="flex-1"><h2 class="font-semibold">{{ g.title }}</h2><p class="text-slate-500 dark:text-slate-400">{{ g.note }}</p></div>{% include 'manage/_switch.html' with name=g.switch.html_name on=g.switch.value label=g.switch.label %}</div>
+        <ul class="border-t border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+        {% for d in g.days %}<li data-day class="group px-4 py-2 min-h-14 flex flex-wrap items-center gap-x-3 gap-y-2">
+            {% include 'manage/_switch.html' with name=d.is_available.html_name on=d.is_available.value label=d.instance.get_day_of_week_display|label %}
+            <span class="w-24 font-medium">{{ d.instance.get_day_of_week_display|label }}</span>
+            <span class="group-has-[:checked]:hidden text-slate-500 dark:text-slate-400">{% t 'Closed' 'বন্ধ' %}</span>
+            <span class="hidden group-has-[:checked]:flex items-center gap-2 max-sm:w-full">
+                <input type="time" name="{{ d.start_time.html_name }}" value="{{ d.start_time.value|time:'H:i'|default:d.start_time.value }}" required aria-label="{% t 'Opens' 'শুরু' %}" class="{{ INPUT }} py-2 px-2">
+                <span class="text-slate-500">–</span>
+                <input type="time" name="{{ d.end_time.html_name }}" value="{{ d.end_time.value|time:'H:i'|default:d.end_time.value }}" required aria-label="{% t 'Closes' 'শেষ' %}" class="{{ INPUT }} py-2 px-2"></span>
+            {% for error in d.end_time.errors %}<p class="w-full text-rose-700 dark:text-rose-300">{{ error }}</p>{% endfor %}{% for error in d.start_time.errors %}<p class="w-full text-rose-700 dark:text-rose-300">{{ error }}</p>{% endfor %}</li>{% endfor %}</ul>
+        <div class="p-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+            <button type="button" data-copy class="btn btn-line w-full">{% t 'Use the first open day’s hours on all open days' 'প্রথম খোলা দিনের সময় সব খোলা দিনে বসান' %}</button>
+            <div class="grid grid-cols-2 gap-3">
+                <label class="block">{% t 'A time every (minutes)' 'কত মিনিট পরপর সময়' %}<span class="block mt-1.5">{{ g.rules.slot_duration_minutes }}</span></label>
+                <label class="block">{% t 'Patients at one time' 'একসাথে কয়জন রোগী' %}<span class="block mt-1.5">{{ g.rules.max_patients_per_slot }}</span></label></div>
+            {% for errors in g.rules.errors.values %}<p class="text-rose-700 dark:text-rose-300">{{ errors.0 }}</p>{% endfor %}
+        </div></section>{% endfor %}
+    <section class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h2 class="font-semibold">{% t 'Days off' 'ছুটির দিন' %}</h2><p class="text-slate-500 dark:text-slate-400">{% t 'Nobody can book on these days' 'এই দিনগুলোতে কেউ বুক করতে পারবে না' %}</p>
+        {% if closed_days %}<ul class="mt-3 space-y-2">{% for c in closed_days %}<li><label class="flex items-center gap-3"><span class="flex-1"><span class="font-medium">{{ c.date|date:"l j F Y" }}</span>{% if c.reason %} <span class="text-slate-500 dark:text-slate-400">{{ c.reason }}</span>{% endif %}</span><input type="checkbox" name="open_again" value="{{ c.pk }}" class="w-5 h-5 rounded border-slate-300">{% t 'Open again' 'আবার খোলা' %}</label></li>{% endfor %}</ul>{% endif %}
+        <div class="mt-3 grid grid-cols-2 gap-3"><label class="block">{% t 'Add a day off' 'ছুটির তারিখ দিন' %}<span class="block mt-1.5">{{ closed.date }}</span></label><label class="block">{% t 'Reason (optional)' 'কারণ (ঐচ্ছিক)' %}<span class="block mt-1.5">{{ closed.reason }}</span></label></div>
+        {% for errors in closed.errors.values %}<p class="mt-1 text-rose-700 dark:text-rose-300">{{ errors.0 }}</p>{% endfor %}
+    </section>
+    <section class="p-4 space-y-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">{% include 'manage/_fields.html' %}</section>
 </div>
+<button class="btn btn-main mt-5 w-full sm:w-auto px-6">{% t 'Save' 'সেভ করুন' %}</button>
+</form>
+<script>
+    for (const button of document.querySelectorAll('[data-copy]')) button.addEventListener('click', () => {
+        const open = [...button.closest('[data-hours]').querySelectorAll('[data-day]')].filter((row) => row.querySelector('[type=checkbox]').checked);
+        if (!open.length) return;
+        const from = open[0].querySelectorAll('[type=time]');
+        for (const row of open) row.querySelectorAll('[type=time]').forEach((box, n) => { box.value = from[n].value; });
+    });
+</script>
 {% endblock %}

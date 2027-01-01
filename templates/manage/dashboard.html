@@ -1,22 +1,32 @@
 {% extends 'manage/base.html' %}
-{% load clinic %}
+{% load clinic panel %}
 {% block title %}{% t 'Today' 'আজ' %}{% endblock %}
 {% block content %}
-<h1 class="text-xl font-semibold mb-5">{% now "l, j F" %}</h1>
+<h1 class="text-xl font-semibold mb-4">{% now "l, j F" %}</h1>
 
-<button type="button" data-install onclick="installAdmin()" class="hidden w-full mb-5 p-4 rounded-xl border border-brand-600 text-brand-700 dark:text-brand-400 font-medium flex items-center justify-center gap-2">{% icon 'download' %}{% t 'Install the admin on this device' 'এডমিন এই ডিভাইসে নামান' %}</button>
+<a href="{% url 'manage_accounts' %}" class="mb-6 grid grid-cols-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-x divide-slate-200 dark:divide-slate-800 hover:border-slate-400 dark:hover:border-slate-600">
+    <span class="px-4 py-3"><span class="block text-slate-500 dark:text-slate-400">{% t 'Income today' 'আজকের আয়' %}</span><span class="text-lg font-semibold">{{ money.income|money }}</span></span>
+    <span class="px-4 py-3"><span class="block text-slate-500 dark:text-slate-400">{% t 'Cost today' 'আজকের খরচ' %}</span><span class="text-lg font-semibold">{{ money.cost|money }}</span></span>
+    <span class="px-4 py-3"><span class="block text-slate-500 dark:text-slate-400">{% t 'Income this month' 'এ মাসের আয়' %}</span><span class="text-lg font-semibold">{{ month.income|money }}</span></span></a>
+
+<button type="button" data-install onclick="installAdmin()" class="btn btn-line hidden w-full mb-6">{% icon 'download' %}{% t 'Install the admin on this device' 'এডমিন এই ডিভাইসে নামান' %}</button>
 
 <section class="mb-8" aria-label="{% t 'Needs you' 'আপনার করার আছে' %}">
     <h2 class="font-semibold mb-3">{% t 'Needs you' 'আপনার করার আছে' %}</h2>
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
-    {% for x in todo %}<a href="{{ x.url }}" class="flex items-center gap-3 p-4 rounded-xl border border-amber-400 bg-amber-50 text-amber-950 dark:bg-amber-950 dark:text-amber-100"><span class="text-2xl font-semibold min-w-6 text-center">{{ x.count }}</span><span class="font-medium">{{ x.text }}</span></a>
+    {% for x in todo %}<a href="{{ x.url }}" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600"><span class="min-w-8 h-8 px-2 rounded-lg bg-amber-100 dark:bg-amber-900 text-amber-950 dark:text-amber-100 font-semibold flex items-center justify-center">{{ x.count }}</span><span class="flex-1 font-medium">{{ x.text }}</span><span class="text-slate-400" aria-hidden="true">›</span></a>
     {% empty %}<p class="sm:col-span-2 lg:col-span-3 p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">{% t 'Nothing is waiting for you' 'কিছু বাকি নেই' %}</p>{% endfor %}</div>
 </section>
 
 <section class="mb-8">
     <h2 class="font-semibold mb-3">{% t 'Add' 'যোগ করুন' %}</h2>
-    <div class="grid grid-cols-3 lg:grid-cols-6 gap-2">
-    {% for x in add %}<a href="{{ x.url }}" class="h-20 rounded-xl flex flex-col items-center justify-center gap-1.5 font-medium text-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-brand-600">{% icon x.icon 'w-6 h-6 text-brand-700 dark:text-brand-400' %}{{ x.text }}</a>{% endfor %}</div>
+    <div class="grid grid-cols-4 lg:grid-cols-8 gap-2">
+    {% for x in add %}<a href="{{ x.url }}" class="h-[4.5rem] px-1 rounded-xl flex flex-col items-center justify-center gap-1.5 font-medium text-center leading-4 max-sm:text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600">{% icon x.icon 'w-5 h-5 shrink-0 text-brand-700 dark:text-brand-400' %}{{ x.text }}</a>{% endfor %}</div>
+</section>
+
+<section class="md:hidden mb-8">
+    <h2 class="font-semibold mb-3">{% t 'Set up' 'সেটআপ' %}</h2>
+    <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-1">{% setup_links as links %}{% for a in links %}{% include 'manage/_setup.html' %}{% endfor %}</div>
 </section>
 
 <div class="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[repeat(2,minmax(0,1fr))] gap-6 items-start">
@@ -34,14 +44,13 @@
     </section>
     <section class="space-y-3">
         <h2 class="font-semibold">{% t 'Good to know' 'জেনে রাখুন' %}</h2>
-        <p class="flex justify-between gap-4 px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><span>{% t 'Received this month' 'এ মাসে পাওয়া' %}</span><span class="font-semibold">৳{{ numbers.paid_this_month|floatformat:"0g" }}</span></p>
         <details id="due" {% if numbers.to_tell %}open{% endif %} class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><summary class="flex justify-between gap-4 px-4 py-3 cursor-pointer list-none"><span>{% t 'Vaccines and next visits due' 'টিকা ও পরের ভিজিটের তারিখ কাছে' %}</span><span class="font-semibold">{{ due|length }}</span></summary>
             {% for d in due %}
             <div class="px-4 py-3 border-t border-slate-100 dark:border-slate-800">
                 <div class="flex justify-between gap-3"><div class="min-w-0"><p class="font-medium">{% if d.visit %}<a class="hover:underline" href="{% url 'manage_visit' d.visit %}">{{ d.pet_name }}</a>{% else %}{{ d.pet_name }}{% endif %}, {{ d.what|say }}</p><p class="text-slate-500">{{ d.name }}{% if d.phone %} <a class="underline" href="tel:{{ d.phone }}">{{ d.phone }}</a>{% endif %}</p></div>
                 <p class="text-right whitespace-nowrap">{{ d.day|date:"j M" }}</p></div>
                 <p class="mt-1 text-slate-500">{% if d.told %}{% t 'The owner was told' 'মালিককে জানানো হয়েছে' %}{% elif d.way == 'inbox' %}{% t 'Only a message in their account will tell them, so a call helps' 'শুধু অ্যাকাউন্টের মেসেজে যাবে, একবার জানিয়ে দিলে ভালো' %}{% elif d.way == 'app' %}{% t 'The app and email will tell them' 'অ্যাপ ও ইমেইলে নিজে থেকে যাবে' %}{% elif d.way == 'email' %}{% t 'An email will tell them' 'ইমেইলে নিজে থেকে যাবে' %}{% elif d.phone %}{% t 'No account or email, so please tell them' 'অ্যাকাউন্ট বা ইমেইল নেই, আপনি জানিয়ে দিন' %}{% else %}{% t 'No phone, email or account' 'ফোন, ইমেইল বা অ্যাকাউন্ট কিছুই নেই' %}{% endif %}</p>
-                {% if not d.told and d.way != 'app' and d.way != 'email' %}<div class="mt-2 grid grid-cols-3 gap-2">{% if d.phone %}<a target="_blank" rel="noopener" href="{{ d.whatsapp }}" class="min-h-10 px-2 rounded-lg flex items-center justify-center text-center border border-brand-600 text-brand-700 dark:text-brand-400 font-medium">WhatsApp</a><a href="{{ d.sms }}" class="min-h-10 px-2 rounded-lg flex items-center justify-center text-center border border-brand-600 text-brand-700 dark:text-brand-400 font-medium">SMS</a>{% endif %}<form method="post" action="{% url 'manage_told' %}">{% csrf_token %}<input type="hidden" name="kind" value="{{ d.kind }}"><button name="id" value="{{ d.id }}" class="w-full min-h-10 px-2 rounded-lg flex items-center justify-center text-center border border-brand-600 text-brand-700 dark:text-brand-400 font-medium">{% t 'Told them' 'জানিয়েছি' %}</button></form></div>{% endif %}</div>{% endfor %}</details>
+                {% if not d.told and d.way != 'app' and d.way != 'email' %}<div class="mt-2 grid grid-cols-3 gap-2">{% if d.phone %}<a target="_blank" rel="noopener" href="{{ d.whatsapp }}" class="btn btn-line px-2">WhatsApp</a><a href="{{ d.sms }}" class="btn btn-line px-2">SMS</a>{% endif %}<form method="post" action="{% url 'manage_told' %}">{% csrf_token %}<input type="hidden" name="kind" value="{{ d.kind }}"><button name="id" value="{{ d.id }}" class="btn btn-line px-2 w-full">{% t 'Told them' 'জানিয়েছি' %}</button></form></div>{% endif %}</div>{% endfor %}</details>
         <details class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><summary class="flex justify-between gap-4 px-4 py-3 cursor-pointer list-none"><span>{% t 'Products running out' 'যে পণ্য শেষ হয়ে আসছে' %}</span><span class="font-semibold">{{ low_stock|length }}</span></summary>
             {% for p in low_stock %}<a href="/admin/products/{{ p.pk }}/" class="flex justify-between gap-3 px-4 py-3 border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"><span class="truncate">{{ p.name }}</span><span class="font-semibold whitespace-nowrap {% if not p.stock_quantity %}text-rose-700 dark:text-rose-300{% endif %}">{{ p.stock_quantity|default:"Out of stock" }}</span></a>{% endfor %}</details>
     </section>

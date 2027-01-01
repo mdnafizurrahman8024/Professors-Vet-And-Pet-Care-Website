@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from . import device, views
+from . import accounts, device, setup, views
 
 urlpatterns = [
     path('', views.dashboard, name='manage_home'),
@@ -8,7 +8,6 @@ urlpatterns = [
     path('logout/', device.log_out, name='manage_logout'),
     path('app.webmanifest', device.manifest, name='manage_manifest'),
     path('sw.js', device.worker, name='manage_worker'),
-    path('settings/', views.settings_page, name='manage_settings'),
     path('device/', views.staff_only(device.device_page), name='manage_device'),
     path('device/on/', views.staff_only(device.notify), name='manage_notify'),
     path('device/off/', views.staff_only(device.notify_off), name='manage_notify_off'),
@@ -30,7 +29,13 @@ urlpatterns = [
     path('results/research.csv', views.research_file, name='manage_research'),
     path('sale/', views.sale, name='manage_sale'),
     path('results/', views.results_page, name='manage_results'),
-    path('booking/', views.booking_settings, name='manage_booking'),
+    path('accounts/', views.staff_only(accounts.accounts_page), name='manage_accounts'),
+    path('accounts/month.csv', views.staff_only(accounts.month_file), name='manage_accounts_file'),
+    path('accounts/<int:pk>/', views.staff_only(accounts.entry_page), name='manage_entry'),
+    path('accounts/<int:pk>/delete/', views.staff_only(accounts.entry_delete), name='manage_entry_delete'),
+    path('accounts/<int:pk>/receipt/', views.staff_only(accounts.receipt), name='manage_receipt'),
+    path('booking/', views.staff_only(setup.booking_page), name='manage_booking'),
+    path('services/', views.staff_only(setup.services_page), name='manage_services'),
     path('customers/<int:pk>/code/', views.customer_code, name='manage_customer_code'),
     path('<slug:section>/', views.item_list, name='manage_list'),
     path('<slug:section>/new/', views.item_form, name='manage_new'),

@@ -24,10 +24,10 @@ from news.models import NewsPost
 from shop.models import Category, Order, Product
 
 
-def photo(name='p.png'):
+def photo(name='p.png', content=None):
     data = io.BytesIO()
     Image.new('RGB', (4, 4), 'green').save(data, 'PNG')
-    return SimpleUploadedFile(name, data.getvalue(), 'image/png')
+    return SimpleUploadedFile(name, content or data.getvalue(), 'image/png')
 
 
 class Base(TestCase):
@@ -283,10 +283,10 @@ class StaffTests(Base):
         visit = Appointment.objects.create(
             owner_name='A', owner_phone='1', pet_name='P', service_type='General Health Checkup', symptoms='s',
             appointment_date=local_now().date(), appointment_time=time(17))
-        sections = ['products', 'categories', 'offers', 'news', 'cases', 'payment-methods', 'schedule', 'closed-days']
+        sections = ['products', 'categories', 'offers', 'news', 'cases', 'payment-methods', 'customers']
         pages = ['', 'clinic/', 'orders/', 'visits/', f'orders/{Order.objects.get().pk}/', f'visits/{visit.pk}/',
-                 f'schedule/{DoctorSchedule.objects.first().pk}/', f'products/{self.toy.pk}/', *[f'{s}/' for s in sections],
-                 *[f'{s}/new/' for s in sections if s != 'schedule']]
+                 'accounts/', 'accounts/?add=cost', 'booking/', 'services/', f'customers/{self.user.pk}/', f'products/{self.toy.pk}/',
+                 *[f'{s}/' for s in sections], *[f'{s}/new/' for s in sections if s != 'customers']]
         for page in pages:
             self.assertEqual(self.client.get(f'/admin/{page}').status_code, 200, page)
 

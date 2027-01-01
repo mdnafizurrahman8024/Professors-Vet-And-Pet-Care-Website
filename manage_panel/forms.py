@@ -1,5 +1,6 @@
 from django import forms
 from django.db import transaction
+from django.utils import timezone
 
 from accounts.models import CustomUser
 from appointments.models import ClosedDate, DoctorSchedule, Service
@@ -8,8 +9,10 @@ from core.bilingual import Bilingual, keep_bangla
 from core.models import ClinicInfo, NoticeOffer
 from gallery.models import SurgeryCase, SurgeryCategory
 from news.models import NewsPost
+from ledger.models import Entry
 from shop.models import Category, PaymentMethod, Product
-from shop.services import restock
+from shop.pricing import PricingError
+from shop.services import check_upload, restock
 
 INPUT = ('w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 '
          'text-sm focus:outline-none focus:ring-2 focus:ring-brand-600')
@@ -203,6 +206,26 @@ class ServiceForm(PanelForm):
                       'fee': 'Empty: a visit uses the normal fee, a surgery shows that you will tell the price'}
 
 
+class NewServiceForm(PanelForm):
+    """The few things a new service needs. The rest is on its own page."""
+    class Meta:
+        model = Service
+        fields = ['name', 'name_bn', 'kind', 'fee', 'minutes']
+        error_messages = {'name': {'unique': 'This service already exists.'}}
+
+
+class ServiceRow(PanelForm):
+    class Meta:
+        model = Service
+        fields = ['fee', 'minutes', 'is_active']
+
+
+class FeeForm(PanelForm):
+    class Meta:
+        model = ClinicInfo
+        fields = ['consultation_fee']
+
+
 class ReviewForm(PanelForm):
     class Meta:
         model = Review
@@ -211,15 +234,21 @@ class ReviewForm(PanelForm):
 
 
 class BookingForm(PanelForm):
-    MAIN = ('booking_open', 'surgery_booking_open', 'booking_days_ahead', 'consultation_fee')
+    MAIN = ('booking_days_ahead',)
+
+    def main_fields(self):
+        return [self['booking_days_ahead']]
+
+    def more_fields(self):  # the two switches stand above their own days
+        return [box for box in super().more_fields() if not box.name.endswith('booking_open')]
 
     class Meta:
         model = ClinicInfo
-        fields = ['booking_open', 'surgery_booking_open', 'booking_days_ahead', 'consultation_fee', 'contact_required',
+        fields = ['booking_open', 'surgery_booking_open', 'booking_days_ahead', 'contact_required',
                   'booking_note', 'reminders_on', 'show_results']
         labels = {'booking_open': 'People can book visits', 'surgery_booking_open': 'People can book surgeries',
                   'contact_required': 'A phone number or email is required', 'booking_days_ahead': 'How many days ahead people can book',
-                  'consultation_fee': 'Normal visit fee (৳)', 'booking_note': 'Message on the booking page',
+                  'booking_note': 'Message on the booking page',
                   'show_results': 'Show the monthly results to everyone',
                   'reminders_on': 'Remind owners about bookings, vaccines and next visits'}
         help_texts = {'contact_required': '', 'reminders_on': ''}
@@ -233,20 +262,57 @@ class PaymentMethodForm(PanelForm):
         fields = ['code', 'name', 'account_number', 'account_type', 'is_active', 'instructions', 'sort_order']
 
 
-class ScheduleForm(PanelForm):
+class DayForm(PanelForm):
     class Meta:
         model = DoctorSchedule
-        fields = ['is_available', 'start_time', 'end_time', 'slot_duration_minutes', 'max_patients_per_slot']
-        labels = {'is_available': 'Open on this day', 'slot_duration_minutes': 'Offer a time every (minutes)',
-                  'max_patients_per_slot': 'Patients at the same time'}
+        fields = ['is_available', 'start_time', 'end_time']
 
     def clean(self):
         data = super().clean()
-        if data.get('start_time') and data.get('end_time') and data['end_time'] <= data['start_time']:
+        if data.get('is_available') and data.get('start_time') and data.get('end_time') and data['end_time'] <= data['start_time']:
             self.add_error('end_time', 'Closing time must be after opening time.')
-        if (data.get('slot_duration_minutes') or 0) < 5:
-            self.add_error('slot_duration_minutes', 'Use at least 5 minutes.')
         return data
+
+
+class RulesForm(forms.Form):
+    """For all days of one kind at once."""
+    slot_duration_minutes = forms.IntegerField(min_value=5, max_value=720, widget=forms.NumberInput(attrs={'class': INPUT}))
+    max_patients_per_slot = forms.IntegerField(min_value=1, max_value=50, widget=forms.NumberInput(attrs={'class': INPUT}))
+
+
+class EntryForm(PanelForm):
+    """One line of the accounts."""
+    def __init__(self, *args, staff=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.staff = staff
+        self.old_receipt = self.instance.receipt.name
+
+    def clean_day(self):
+        if self.cleaned_data['day'] > timezone.localdate():
+            raise forms.ValidationError('The day cannot be in the future.')
+        return self.cleaned_data['day']
+
+    def clean_receipt(self):
+        receipt = self.cleaned_data.get('receipt')
+        if 'receipt' not in self.changed_data or not receipt:
+            return receipt
+        try:
+            return check_upload(receipt, allow_pdf=True)
+        except PricingError as error:
+            raise forms.ValidationError(str(error))
+
+    def save(self, commit=True):
+        if self.staff:
+            self.instance.staff = self.staff
+        entry = super().save(commit)
+        if self.old_receipt and self.old_receipt != entry.receipt.name:
+            entry.receipt.storage.delete(self.old_receipt)
+        return entry
+
+    class Meta:
+        model = Entry
+        fields = ['category', 'amount', 'day', 'note', 'receipt']
+        widgets = {'receipt': forms.FileInput}
 
 
 class ClosedDateForm(PanelForm):
@@ -265,12 +331,12 @@ class CustomerForm(PanelForm):
 
 class ClinicForm(PanelForm):
     MAIN = ('doctor_photo', 'cell_number', 'emergency_contact', 'clinic_physical_address', 'operating_hours',
-            'consultation_fee', 'delivery_fee')
+            'delivery_fee')
 
     class Meta:
         model = ClinicInfo
         fields = ['doctor_photo', 'cell_number', 'emergency_contact', 'clinic_physical_address', 'operating_hours',
-                  'consultation_fee', 'delivery_fee', 'clinic_name', 'tagline', 'doctor_name', 'doctor_degrees',
+                  'delivery_fee', 'clinic_name', 'tagline', 'doctor_name', 'doctor_degrees',
                   'doctor_designation', 'doctor_institution', 'chamber_address', 'email', 'facebook_url']
         labels = {'facebook_url': 'Facebook page link', 'doctor_photo': "Doctor's photo"}
         help_texts = {'doctor_photo': 'Shown on the first page of the website and the app'}

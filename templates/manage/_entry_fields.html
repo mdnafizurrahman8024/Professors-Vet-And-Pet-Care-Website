@@ -1,0 +1,25 @@
+{% load clinic %}{% csrf_token %}
+<div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800" data-kinds>
+    <button type="button" data-kind="cost" aria-pressed="{% if kind == 'cost' %}true{% else %}false{% endif %}" class="h-10 rounded-md font-medium text-slate-600 dark:text-slate-300 aria-pressed:bg-white dark:aria-pressed:bg-slate-950 aria-pressed:text-slate-900 dark:aria-pressed:text-white aria-pressed:shadow-sm">{% t 'Cost' 'খরচ' %}</button>
+    <button type="button" data-kind="income" aria-pressed="{% if kind == 'income' %}true{% else %}false{% endif %}" class="h-10 rounded-md font-medium text-slate-600 dark:text-slate-300 aria-pressed:bg-white dark:aria-pressed:bg-slate-950 aria-pressed:text-slate-900 dark:aria-pressed:text-white aria-pressed:shadow-sm">{% t 'Income' 'আয়' %}</button>
+</div>
+<label class="block font-medium">{% t 'Amount (৳)' 'কত টাকা' %}<input type="number" name="amount" required min="1" step="0.01" inputmode="decimal" value="{{ form.amount.value|default_if_none:'' }}" {% if adding %}autofocus{% endif %} class="{{ INPUT }} mt-1.5 text-xl font-semibold"></label>
+{% for error in form.amount.errors %}<p class="text-rose-700 dark:text-rose-300">{{ error }}</p>{% endfor %}
+{% for name, options in kinds %}<fieldset data-group="{{ name }}" {% if name != kind %}hidden disabled{% endif %}><legend class="font-medium mb-1.5">{% if name == 'cost' %}{% t 'What was it for' 'কীসের খরচ' %}{% else %}{% t 'Where from' 'কোথা থেকে' %}{% endif %}</legend>
+    <div class="grid grid-cols-2 gap-2">{% for code, label in options %}<label class="min-h-10 px-3 py-1.5 rounded-lg flex items-center cursor-pointer leading-5 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 has-[:checked]:bg-brand-600 has-[:checked]:border-brand-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600"><input type="radio" name="category" value="{{ code }}" required class="sr-only" {% if code == chosen %}checked{% endif %}>{{ label|label }}</label>{% endfor %}</div></fieldset>{% endfor %}
+{% for error in form.category.errors %}<p class="text-rose-700 dark:text-rose-300">{{ error }}</p>{% endfor %}
+<label class="block font-medium">{% t 'Details (optional)' 'বিস্তারিত (ঐচ্ছিক)' %}<input name="note" maxlength="200" value="{{ form.note.value|default_if_none:'' }}" placeholder="{% t '20 rabies vaccines, 5 collars' '২০টি জলাতঙ্কের টিকা, ৫টি কলার' %}" class="{{ INPUT }} mt-1.5"></label>
+<div class="grid grid-cols-2 gap-3">
+    <label class="block font-medium">{% t 'Day' 'তারিখ' %}<input type="date" name="day" required max="{{ today }}" value="{% if form.day.value %}{{ form.day.value|date:'Y-m-d'|default:form.day.value }}{% else %}{{ today }}{% endif %}" class="{{ INPUT }} mt-1.5"></label>
+    <label class="block font-medium">{% t 'Receipt' 'রসিদ' %}<span class="btn btn-line mt-1.5 w-full px-3 cursor-pointer"><span class="shrink-0">{% icon 'camera' 'w-[18px] h-[18px]' %}</span><span class="truncate" data-file>{% t 'Photo' 'ছবি' %}</span></span><input type="file" name="receipt" accept="image/jpeg,image/png,image/webp,application/pdf" class="sr-only"></label>
+</div>
+{% for error in form.day.errors %}<p class="text-rose-700 dark:text-rose-300">{{ error }}</p>{% endfor %}{% for error in form.receipt.errors %}<p class="text-rose-700 dark:text-rose-300">{{ error }}</p>{% endfor %}
+<script>
+    for (const button of document.querySelectorAll('[data-kinds] button')) button.addEventListener('click', () => {
+        for (const other of button.parentElement.children) other.setAttribute('aria-pressed', other === button);
+        for (const group of document.querySelectorAll('[data-group]')) group.hidden = group.disabled = group.dataset.group !== button.dataset.kind;
+    });
+    document.querySelector('[name=receipt]').addEventListener('change', (event) => {
+        if (event.target.files[0]) document.querySelector('[data-file]').textContent = event.target.files[0].name;
+    });
+</script>

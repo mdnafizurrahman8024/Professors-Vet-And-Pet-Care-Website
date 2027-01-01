@@ -1,8 +1,0 @@
-{% extends 'manage/base.html' %}
-{% load clinic panel %}
-{% block title %}{% t 'Settings' 'সেটিংস' %}{% endblock %}
-{% block content %}
-{% settings_tiles as tiles %}
-<h1 class="text-xl font-semibold mb-5">{% t 'Settings' 'সেটিংস' %}</h1>
-<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">{% for x in tiles %}<a href="{{ x.url }}" class="flex items-center gap-4 p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-600">{% icon x.icon 'w-6 h-6 shrink-0 text-brand-700 dark:text-brand-400' %}<span><span class="block font-semibold">{{ x.title }}</span><span class="block text-slate-500 dark:text-slate-400">{{ x.note }}</span></span></a>{% endfor %}</div>
-{% endblock %}

@@ -5,15 +5,16 @@
 {% block title %}{% t 'My account' 'আমার অ্যাকাউন্ট' %} | Professor's Vet & Pet Care{% endblock %}
 
 {% block content %}
+{% include 'accounts/_shrink.html' %}
 <div class="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     
     <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 mb-6">
         <div class="flex items-center gap-4 sm:gap-6">
             <form method="post" enctype="multipart/form-data" class="shrink-0">{% csrf_token %}<input type="hidden" name="change_photo" value="1">
                 <label class="relative block w-20 h-20 cursor-pointer" title="{% t 'Change photo' 'ছবি বদলান' %}">
-                    {% if user.avatar %}<img src="{{ user.avatar.url }}" alt="" class="w-20 h-20 rounded-full object-cover">{% else %}<span class="w-20 h-20 rounded-full bg-brand-700 text-white text-3xl font-semibold flex items-center justify-center">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>{% endif %}
+                    {% if user.avatar %}<img data-photo="w-20 h-20 rounded-full object-cover" src="{{ user.avatar.url }}" alt="" class="w-20 h-20 rounded-full object-cover">{% else %}<span data-photo="w-20 h-20 rounded-full object-cover" class="w-20 h-20 rounded-full bg-brand-700 text-white text-3xl font-semibold flex items-center justify-center">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>{% endif %}
                     <span class="absolute -bottom-1 inset-x-0 mx-auto w-fit px-2 py-0.5 rounded-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-medium">{% t 'Change' 'বদলান' %}</span>
-                    <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" class="sr-only" onchange="this.form.submit()"></label></form>
+                    <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" class="sr-only" onchange="sendPhoto(this)"></label></form>
             <div class="min-w-0 flex-1"><h1 class="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white truncate">{{ user.get_full_name|default:user.username }}</h1>
                 <p class="mt-1 text-sm text-slate-500 dark:text-slate-400 truncate">{{ user.email|default:"" }}{% if user.phone %}<span class="block">{{ user.phone }}</span>{% endif %}</p></div>
             <a href="{% url 'logout' %}" aria-label="{% t 'Log out' 'লগ আউট' %}" title="{% t 'Log out' 'লগ আউট' %}" class="self-start shrink-0 w-10 sm:w-auto h-10 sm:px-3 justify-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium flex items-center text-rose-700 dark:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">{% icon 'logout' 'w-[18px] h-[18px]' %}<span class="hidden sm:inline">{% t 'Log out' 'লগ আউট' %}</span></a>
@@ -93,10 +94,6 @@
                     <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'City' 'শহর' %}</label>
                     {{ profile_form.city }}
                 </div>
-                <div>
-                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Photo' 'ছবি' %}</label>
-                    {{ profile_form.avatar }}
-                </div>
             </div>
 
             <div class="pt-4 flex justify-end">
@@ -127,7 +124,7 @@
             <div class="rounded-2xl bg-white dark:bg-slate-900 p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
                 <div>
                     <div class="flex items-center gap-4 mb-4">
-                        <div class="w-14 h-14 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center text-2xl overflow-hidden flex-shrink-0">
+                        <form method="post" enctype="multipart/form-data" class="shrink-0">{% csrf_token %}<input type="hidden" name="pet_photo" value="{{ pet.pk }}"><label class="relative block cursor-pointer" title="{% t 'Change photo' 'ছবি বদলান' %}"><span data-photo="w-20 h-20 rounded-xl object-cover" class="w-20 h-20 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center text-2xl overflow-hidden">
                             {% if pet.photo %}
                                 <img src="{{ pet.photo.url }}" alt="{{ pet.name }}" class="w-full h-full object-cover">
                             {% else %}
@@ -136,7 +133,7 @@
                                 {% elif pet.species == 'Bird' %}<i class="fa-solid fa-dove"></i>
                                 {% else %}<i class="fa-solid fa-paw"></i>{% endif %}
                             {% endif %}
-                        </div>
+                        </span><span class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center">{% icon 'camera' 'w-4 h-4' %}</span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-label="{% t 'Change photo' 'ছবি বদলান' %}: {{ pet.name }}" class="sr-only" onchange="sendPhoto(this)"></label></form>
                         <div>
                             <h4 class="font-semibold text-base text-slate-900 dark:text-white">{{ pet.name }}</h4>
                             <p class="text-sm text-slate-500 dark:text-slate-400">{{ pet.get_species_display|label }}{% if pet.breed %}, {{ pet.breed }}{% endif %}{% if pet.breed_type %}, {{ pet.get_breed_type_display|label }}{% endif %}</p>
@@ -241,6 +238,7 @@
                     <div>
                         <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Photo' 'ছবি' %}</label>
                         {{ pet_form.photo }}
+                        <script>document.getElementById('{{ pet_form.photo.id_for_label }}').addEventListener('change', (event) => shrinkPhoto(event.target));</script>
                     </div>
                     <div class="pt-2 flex justify-end gap-2">
                         <button type="button" onclick="document.getElementById('add-pet-modal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">{% t 'Cancel' 'বাতিল' %}</button>

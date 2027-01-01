@@ -28,7 +28,7 @@ def scrub(text, visit):
     return ' '.join(text.split())
 
 
-def _cell(value):
+def safe_cell(value):
     text = '' if value is None else str(value)
     # A spreadsheet would run a cell that starts like a formula.
     return f"'{text}" if text[:1] in ('=', '+', '-', '@', '\t', '\r') else text
@@ -39,7 +39,7 @@ def rows():
         'vaccines', 'updates', 'prescriptions').order_by('appointment_date', 'pk')
     for v in visits.iterator(chunk_size=500):
         same_patient = f'pet-{v.pet_id}' if v.pet_id else f'visit-{v.pk}'
-        yield [_cell(x) for x in (
+        yield [safe_cell(x) for x in (
             _code('C', v.pk), _code('P', same_patient), 'yes' if v.research_ok or (v.user and v.user.research_ok) else 'no', f'{v.appointment_date:%Y-%m}', v.kind.lower(), v.service_type,
             v.pet_species, v.breed_type.lower(), scrub(v.pet_breed, v), v.pet_gender.lower(), scrub(v.pet_age, v), v.weight_kg, v.temperature_c,
             v.vaccinated.lower(), ', '.join(scrub(x.name, v) for x in v.vaccines.all()), scrub(v.symptoms, v), v.diagnosis, scrub(v.tests, v), scrub(v.prescribed_medicines, v),

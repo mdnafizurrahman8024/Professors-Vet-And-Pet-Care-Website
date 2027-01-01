@@ -2,18 +2,17 @@
 {% load clinic %}
 {% block title %}{% t 'Demo data' 'ডেমো তথ্য' %}{% endblock %}
 {% block content %}
-<a href="{% url 'manage_settings' %}" class="text-slate-500 underline">{% t 'Settings' 'সেটিংস' %}</a>
 <h1 class="text-xl font-semibold mt-1 mb-5">{% t 'Demo data' 'ডেমো তথ্য' %}</h1>
 <section class="max-w-2xl p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
 {% if count %}
     <p class="font-semibold">{% t 'In the site now:' 'সাইটে এখন আছে:' %} {{ count }} {% t 'demo records' 'টি ডেমো তথ্য' %}</p>
     <p class="mt-2 text-slate-600 dark:text-slate-300">{% t 'Products, offers, news, gallery, patients, orders, reviews and messages. Each one says "demo". They also count in Results and in the money received.' 'পণ্য, অফার, খবর, গ্যালারি, রোগী, অর্ডার, রিভিউ ও মেসেজ। সবগুলোর নামে "ডেমো" লেখা আছে। ফলাফল আর টাকার হিসাবেও এগুলো ধরা হয়।' %}</p>
     <p class="mt-2 text-slate-600 dark:text-slate-300">{% t 'Removing takes only these. Your real patients, products and orders stay.' 'সরালে শুধু এগুলোই যাবে। আপনার আসল রোগী, পণ্য ও অর্ডার থাকবে।' %}</p>
-    <form method="post" class="mt-5" onsubmit="if (!confirm('{% t 'Remove all demo data?' 'সব ডেমো তথ্য সরাবেন?' %}')) return false; this.querySelector('button').disabled = true">{% csrf_token %}<input type="hidden" name="action" value="remove"><button class="w-full sm:w-auto px-6 h-12 rounded-lg bg-rose-700 hover:bg-rose-800 disabled:opacity-60 text-white font-medium">{% t 'Remove all demo data' 'সব ডেমো তথ্য সরান' %}</button></form>
+    <form method="post" class="mt-5" onsubmit="if (!confirm('{% t 'Remove all demo data?' 'সব ডেমো তথ্য সরাবেন?' %}')) return false; this.querySelector('button').disabled = true">{% csrf_token %}<input type="hidden" name="action" value="remove"><button class="btn btn-stop w-full sm:w-auto">{% t 'Remove all demo data' 'সব ডেমো তথ্য সরান' %}</button></form>
 {% else %}
     <p class="font-semibold">{% t 'There is no demo data in the site' 'সাইটে কোনো ডেমো তথ্য নেই' %}</p>
     <p class="mt-2 text-slate-600 dark:text-slate-300">{% t 'This puts sample pictures and information in every section. Everyone who opens the site sees it, and each one says "demo". Nobody gets an email. One press removes all of it again.' 'প্রতিটি অংশে নমুনা ছবি ও তথ্য বসবে। যে কেউ সাইট খুললে দেখতে পাবে, সবগুলোর নামে "ডেমো" লেখা থাকবে। কাউকে ইমেইল যাবে না। এক চাপেই আবার সব সরানো যায়।' %}</p>
-    <form method="post" class="mt-5" onsubmit="this.querySelector('button').disabled = true">{% csrf_token %}<input type="hidden" name="action" value="add"><button class="w-full sm:w-auto px-6 h-12 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-medium">{% t 'Put in the demo data' 'ডেমো তথ্য বসান' %}</button></form>
+    <form method="post" class="mt-5" onsubmit="this.querySelector('button').disabled = true">{% csrf_token %}<input type="hidden" name="action" value="add"><button class="btn btn-main w-full sm:w-auto">{% t 'Put in the demo data' 'ডেমো তথ্য বসান' %}</button></form>
     <p class="mt-2 text-slate-500">{% t 'It takes up to a minute' 'এক মিনিট পর্যন্ত লাগতে পারে' %}</p>
 {% endif %}
 </section>

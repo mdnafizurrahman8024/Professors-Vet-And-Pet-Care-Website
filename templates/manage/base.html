@@ -39,7 +39,7 @@
             <img src="{% static 'images/logo.png' %}" alt="" class="w-8 h-8 object-contain">
             <a href="{% url 'manage_home' %}" class="font-semibold flex-1">{% t 'Clinic admin' 'ক্লিনিক এডমিন' %}</a>
             {% include 'manage/_language.html' %}
-            <form action="{% url 'manage_logout' %}" method="post">{% csrf_token %}<button aria-label="{% t 'Log out' 'লগ আউট' %}" title="{% t 'Log out' 'লগ আউট' %}" class="w-9 h-9 rounded-lg border border-slate-300 dark:border-slate-700 flex items-center justify-center">{% icon 'logout' 'w-[18px] h-[18px]' %}</button></form>
+            <form action="{% url 'manage_logout' %}" method="post">{% csrf_token %}<button aria-label="{% t 'Log out' 'লগ আউট' %}" title="{% t 'Log out' 'লগ আউট' %}" class="btn btn-line min-h-9 w-9 p-0">{% icon 'logout' 'w-[18px] h-[18px]' %}</button></form>
         </div>
         {% panel_menu active unread %}
     </div>

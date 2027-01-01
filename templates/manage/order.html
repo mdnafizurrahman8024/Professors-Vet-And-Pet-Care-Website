@@ -23,7 +23,7 @@
         <label class="block"><span class="font-medium">Order status</span><select name="status" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{% for c, l in statuses %}<option value="{{ c }}" {% if c == order.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select><span class="text-slate-500">Cancelling puts the items back in stock and cannot be undone</span></label>
         <label class="block"><span class="font-medium">Message to the customer</span><input name="staff_note" maxlength="255" value="{{ order.staff_note }}" class="mt-1.5 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></label>
         {% include 'manage/_payment_history.html' %}
-        <button class="px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Save</button>
+        <button class="btn btn-main px-6">Save</button>
     </form>
 </div>
 {% endblock %}

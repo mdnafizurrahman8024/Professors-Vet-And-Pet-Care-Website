@@ -2,16 +2,16 @@
 {% load clinic %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-{% if in_settings %}<a href="{% url 'manage_settings' %}" class="text-slate-500 underline">{% t 'Settings' 'সেটিংস' %}</a>{% elif types_of %}<a href="{% url 'manage_list' types_of %}" class="text-slate-500 underline">{% t 'Back' 'ফিরে যান' %}</a>{% endif %}
+{% if types_of %}<a href="{% url 'manage_list' types_of %}" class="text-slate-500 underline">{% t 'Back' 'ফিরে যান' %}</a>{% endif %}
 <div class="flex flex-wrap items-center gap-3 mb-4">
     <h1 class="text-xl font-semibold flex-1">{{ title }}</h1>
-    {% if editable %}<a href="{% url 'manage_new' section %}" class="sm:order-last h-11 px-5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium flex items-center gap-2">{% icon 'plus' %}{% t 'Add' 'যোগ করুন' %}</a>{% endif %}
+    {% if editable %}<a href="{% url 'manage_new' section %}" class="btn btn-main sm:order-last">{% icon 'plus' %}{% t 'Add' 'যোগ করুন' %}</a>{% endif %}
     {% if searchable %}<form class="w-full sm:w-64"><input type="search" name="q" value="{{ query }}" aria-label="Search" placeholder="Search" class="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></form>{% endif %}
 </div>
 <ul class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
 {% for row in rows %}
     <li><a href="{% url 'manage_edit' section row.pk %}" class="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800">
-        {% if row.image %}<img src="{{ row.image.url }}" alt="" loading="lazy" class="w-12 h-12 rounded-lg object-cover shrink-0">{% endif %}
+        {% if row.image %}<img src="{{ row.image.url }}" alt="" loading="lazy" class="w-12 h-12 {% if row.round %}rounded-full{% else %}rounded-lg{% endif %} object-cover shrink-0">{% elif row.round %}<span class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center shrink-0">{% icon 'user' %}</span>{% endif %}
         <span class="flex-1 min-w-0"><span class="block font-medium">{{ row.name }}</span>
             <span class="flex flex-wrap gap-x-4 text-slate-500 dark:text-slate-400">{% for heading, cell in row.facts %}<span>{{ heading|say }}: <span class="text-slate-800 dark:text-slate-100">{{ cell }}</span></span>{% endfor %}</span></span>
         <span class="text-brand-700 dark:text-brand-400 font-medium">{% t 'Edit' 'বদলান' %}</span></a></li>

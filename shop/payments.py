@@ -105,6 +105,20 @@ def received_since(**moments):
     return total
 
 
+def received(first, end=None):
+    """
+    (day, order or visit, amount) for all money confirmed from `first` up to `end` and still kept.
+    A payment confirmed twice counts once, on the last day.
+    """
+    events = PaymentEvent.objects.filter(status='PAID', created_at__date__gte=first).select_related('order', 'visit').order_by('created_at')
+    latest = {(e.order_id, e.visit_id): e for e in events}
+    for event in latest.values():
+        item, day = event.order or event.visit, timezone.localdate(event.created_at)
+        amount = item.total_amount if event.order_id else item.consultation_fee
+        if item.payment_status == 'PAID' and amount and (end is None or day < end):
+            yield day, item, amount
+
+
 def totals():
     today = timezone.localtime(timezone.now()).replace(hour=0, minute=0, second=0, microsecond=0)
     to_check, to_check_count = _sums('check')

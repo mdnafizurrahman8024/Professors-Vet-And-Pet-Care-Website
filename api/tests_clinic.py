@@ -13,6 +13,7 @@ from core.models import ClinicInfo
 from shop.models import Order, Product
 
 from .tests import Base, photo
+from .tests_admin import as_sent
 
 
 class SurgeryBookingTests(Base):
@@ -290,7 +291,9 @@ class ClinicWorkTests(Base):
         self.assertEqual(self.client.get('/admin/reviews/new/').status_code, 404)
         done = self.client.post('/admin/sale/', {f'qty_{self.toy.id}': '1', 'discount': ''})
         self.assertRedirects(done, f'/admin/orders/{Order.objects.get().pk}/')
-        self.client.post('/admin/booking/', {'booking_days_ahead': 30, 'consultation_fee': 700, 'surgery_booking_open': 'on'})
+        sent = as_sent(self.client.get('/admin/booking/')) | {'booking_days_ahead': 30, 'surgery_booking_open': 'on'}
+        sent.pop('booking_open')
+        self.client.post('/admin/booking/', sent)
         clinic = ClinicInfo.current()
         self.assertEqual((clinic.booking_days_ahead, clinic.booking_open, clinic.surgery_booking_open), (30, False, True))
         self.client.force_login(self.user)

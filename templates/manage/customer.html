@@ -1,0 +1,34 @@
+{% extends 'manage/base.html' %}
+{% load clinic %}
+{% block title %}{{ person }}{% endblock %}
+{% block content %}
+<a href="{% url 'manage_list' 'customers' %}" class="text-slate-500 underline">{% t 'Customers' 'গ্রাহক' %}</a>
+<section class="mt-2 mb-5 p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+    <div class="flex flex-wrap items-center gap-4">{% include 'manage/_face.html' with size='w-20 h-20' %}
+        <div class="flex-1 min-w-0"><h1 translate="no" class="text-xl font-semibold truncate">{{ person }}</h1>
+            <p class="text-slate-500 dark:text-slate-400">{% if person.phone %}<a class="underline" href="tel:{{ person.phone }}">{{ person.phone }}</a>{% endif %}{% if person.email %}<span class="block truncate">{{ person.email }}</span>{% endif %}</p></div>
+        <a class="btn btn-line max-sm:w-full" href="{% url 'manage_talk' person.pk %}">{% icon 'message' 'w-[18px] h-[18px]' %}{% t 'Message' 'মেসেজ' %}</a></div>
+    <dl class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div><dt class="text-slate-500 dark:text-slate-400">{% t 'Visits completed' 'সম্পন্ন ভিজিট' %}</dt><dd class="text-lg font-semibold">{{ history.visits }}</dd></div>
+        <div><dt class="text-slate-500 dark:text-slate-400">{% t 'Surgeries' 'সার্জারি' %}</dt><dd class="text-lg font-semibold">{{ history.surgeries }}</dd></div>
+        <div><dt class="text-slate-500 dark:text-slate-400">{% t 'Items bought' 'কেনা পণ্য' %}</dt><dd class="text-lg font-semibold">{{ history.items }}</dd></div>
+        <div><dt class="text-slate-500 dark:text-slate-400">{% t 'Paid in total' 'মোট পরিশোধ' %}</dt><dd class="text-lg font-semibold">{{ history.paid|taka }}</dd></div></dl>
+</section>
+<div class="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[repeat(2,minmax(0,1fr))] gap-5 items-start">
+    <section class="p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h2 class="font-semibold mb-3">{% t 'Pets' 'প্রাণী' %}</h2>
+        <ul class="grid grid-cols-2 sm:grid-cols-3 gap-3">{% for p in pets %}<li>{% if p.photo %}<a href="{{ p.photo.url }}" target="_blank" rel="noopener"><img src="{{ p.photo.url }}" alt="" loading="lazy" class="w-full aspect-square rounded-lg object-cover"></a>{% else %}<span class="w-full aspect-square rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center">{% icon 'camera' %}</span>{% endif %}
+            <p translate="no" class="mt-1.5 font-medium truncate">{{ p.name }}</p><p class="text-slate-500 dark:text-slate-400 truncate">{{ p.get_species_display|label }}{% if p.breed %}, {{ p.breed }}{% endif %}</p></li>{% empty %}<li class="col-span-2 sm:col-span-3 text-slate-500 dark:text-slate-400">{% t 'No pets saved' 'কোনো প্রাণী যোগ করা নেই' %}</li>{% endfor %}</ul></section>
+    <section class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h2 class="font-semibold p-4 sm:px-5">{% t 'Latest visits and orders' 'সর্বশেষ ভিজিট ও অর্ডার' %}</h2>
+        <ul class="border-t border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+            {% for v in visits %}<li><a href="{% url 'manage_visit' v.pk %}" class="px-4 sm:px-5 py-3 flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-slate-800"><span class="flex-1 min-w-0"><span class="block truncate">{{ v.pet_name }}, {{ v.service_type|service }}</span><span class="text-slate-500 dark:text-slate-400">{{ v.appointment_date|date:"j M Y" }}</span></span>{% include 'manage/_status.html' with code=v.status label=v.get_status_display %}</a></li>{% endfor %}
+            {% for o in orders %}<li><a href="{% url 'manage_order' o.pk %}" class="px-4 sm:px-5 py-3 flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-slate-800"><span class="flex-1 min-w-0"><span class="block truncate">{{ o.order_number }}, {{ o.total_amount|taka }}</span><span class="text-slate-500 dark:text-slate-400">{{ o.created_at|date:"j M Y" }}</span></span>{% include 'manage/_status.html' with code=o.status label=o.get_status_display %}</a></li>{% endfor %}
+            {% if not visits and not orders %}<li class="px-4 sm:px-5 py-4 text-slate-500 dark:text-slate-400">{% t 'Nothing yet' 'এখনো কিছু নেই' %}</li>{% endif %}</ul></section>
+    <form method="post" class="space-y-4 p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h2 class="font-semibold">{% t 'Change the details' 'তথ্য বদলান' %}</h2>{% csrf_token %}
+        {% include 'manage/_fields.html' %}
+        <button class="btn btn-main px-6">Save</button></form>
+    <form method="post" action="{% url 'manage_customer_code' person.pk %}" class="p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">{% csrf_token %}<h2 class="font-semibold">{% t 'Forgot the password?' 'পাসওয়ার্ড ভুলে গেছেন?' %}</h2><p class="mt-1 text-slate-500 dark:text-slate-400">{% t 'Call the number of this account first, so you know it is really them. Then read the code out.' 'আগে এই অ্যাকাউন্টের নম্বরে কল করে নিশ্চিত হন। তারপর কোডটি পড়ে শোনান।' %}</p><button class="btn btn-line mt-3">{% t 'Make a code' 'কোড তৈরি করুন' %}</button></form>
+</div>
+{% endblock %}

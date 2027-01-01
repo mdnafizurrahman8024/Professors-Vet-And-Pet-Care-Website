@@ -1,3 +1,11 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* The buttons of the admin: one shape, and one meaning for each colour. */
+@layer components {
+    .btn { @apply inline-flex items-center justify-center gap-2 min-h-10 px-4 py-2 rounded-lg font-medium text-center leading-5 transition-colors disabled:opacity-60 }
+    .btn-main { @apply bg-brand-600 text-white hover:bg-brand-700 }
+    .btn-line { @apply border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 }
+    .btn-stop { @apply border border-rose-300 dark:border-rose-800 bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950 }
+}

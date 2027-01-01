@@ -6,7 +6,8 @@ from django.utils import timezone
 
 from accounts.models import Pet
 from appointments.models import Appointment, Service
-from shop.models import OrderItem, PaymentEvent
+from shop.models import OrderItem
+from shop.payments import received
 
 MONTHS = 12
 PET_LABELS = dict(Pet.SPECIES_CHOICES)
@@ -80,11 +81,8 @@ def results(month='', private=False):
     }
     if private:
         money = Counter()
-        paid = PaymentEvent.objects.filter(status='PAID', created_at__date__gte=first).select_related('order', 'visit')
-        latest = {(e.order_id, e.visit_id): e for e in paid.order_by('created_at')}  # one payment counts once
-        for event in latest.values():
-            if (event.order or event.visit).payment_status == 'PAID':
-                money[timezone.localtime(event.created_at).strftime('%Y-%m')] += event.amount
+        for day, _, amount in received(first):
+            money[day.strftime('%Y-%m')] += amount
         for key, row in totals.items():
             row['money'] = money[key]
         data |= {

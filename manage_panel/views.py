@@ -16,9 +16,10 @@ from accounts.admin_access import is_clinic_admin
 from accounts.codes import CLINIC_MINUTES, clinic_code
 from api.staff import dashboard_numbers
 from accounts.models import CustomUser, Pet
+from accounts.views import customer_history
 from appointments import services as booking
 from appointments import care
-from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service
+from appointments.models import Appointment, Service
 from appointments.prescription import prescription_url
 from appointments.reminders import due_soon, mark_told
 from appointments.services import BookingError, local_now
@@ -29,6 +30,7 @@ from core.templatetags.clinic import t
 from gallery.models import SurgeryCase, SurgeryCategory
 from inbox.models import Message
 from inbox.services import conversations, mark_read, read_by_clinic, write_to_customer
+from ledger.book import month_sums, today_sums
 from news.models import NewsPost
 from results.numbers import results
 from results.research import write_csv
@@ -41,7 +43,6 @@ from shop.slips import slip_url
 from shop.services import counter_sale, set_order_status
 
 from . import device, forms
-from .templatetags.panel import AREAS
 
 
 def staff_only(view):
@@ -104,19 +105,12 @@ SECTIONS = {
     'payment-methods': (PaymentMethod, forms.PaymentMethodForm, 'Payment methods', 'payment method', [
         ('Method', lambda m: m.name), ('Number', lambda m: m.account_number or 'Not needed'),
         ('Type', lambda m: m.account_type), ('State', lambda m: 'On' if m.is_active else 'Off')], ['name'], True),
-    'schedule': (DoctorSchedule, forms.ScheduleForm, 'Weekly schedule', 'day', [
-        ('Day', lambda d: d.get_day_of_week_display()), ('For', lambda d: d.get_kind_display().split(' (')[0]),
-        ('Hours', lambda d: f'{d.start_time:%I:%M %p} to {d.end_time:%I:%M %p}' if d.is_available else 'Closed'),
-        ('A time every', lambda d: f'{d.slot_duration_minutes} min')], [], False),
-    'closed-days': (ClosedDate, forms.ClosedDateForm, 'Closed days', 'closed day', [
-        ('Date', lambda c: c.date), ('Reason', lambda c: c.reason)], ['reason'], True),
     'customers': (CustomUser, forms.CustomerForm, 'Customers', 'customer', [
         ('Name', str), ('Phone', lambda u: u.phone), ('Email', lambda u: u.email),
         ('State', lambda u: 'On' if u.is_active else 'Off')], ['first_name', 'last_name', 'phone', 'email'], False),
 }
 # The kinds of products and photos are made while adding one; these pages only rename or delete them.
 TYPES = {'products': 'categories', 'cases': 'case-categories'}
-_IN_SETTINGS = AREAS[-1][-1]
 
 
 def items_of(section):
@@ -151,11 +145,12 @@ def dashboard(request):
         'todo': [{'count': numbers[key], 'text': text, 'url': url} for key, text, url in waiting if numbers[key]],
         'add': [{'icon': icon, 'text': text, 'url': url} for icon, text, url in (
             ('book', t('Patient', 'রোগী'), '/admin/visits/new/'), ('cart', t('Sale', 'বিক্রি'), '/admin/sale/'),
+            ('money', t('Cost', 'খরচ'), '/admin/accounts/?add=cost'), ('plus', t('Income', 'আয়'), '/admin/accounts/?add=income'),
             ('shop', t('Product', 'পণ্য'), '/admin/products/new/'), ('offers', t('Offer', 'অফার'), '/admin/offers/new/'),
-            ('camera', t('Photo or video', 'ছবি বা ভিডিও'), '/admin/cases/new/'), ('news', t('News', 'খবর'), '/admin/news/new/'))],
+            ('camera', t('Photo, video', 'ছবি, ভিডিও'), '/admin/cases/new/'), ('news', t('News', 'খবর'), '/admin/news/new/'))],
         'visits': Appointment.objects.filter(
             appointment_date=today, status__in=Appointment.ACTIVE_STATUSES).order_by('appointment_time'),
-        'due': due,
+        'due': due, 'money': today_sums(), 'month': month_sums(),
         'low_stock': Product.objects.filter(is_active=True, stock_quantity__lte=5).order_by('stock_quantity')[:8],
     })
 
@@ -177,13 +172,19 @@ def item_list(request, section):
     page = Paginator(items, 30).get_page(request.GET.get('page'))
     rows = [{'pk': item.pk, 'image': getattr(item, 'image', None) or getattr(item, 'primary_image', None)
              or getattr(item, 'photo', None) or getattr(item, 'avatar', None),
-             'name': columns[0][1](item), 'facts': [(heading, value) for heading, get in columns[1:]
+             'name': columns[0][1](item), 'round': section == 'customers', 'facts': [(heading, value) for heading, get in columns[1:]
                                                     if (value := get(item)) not in ('', None)]} for item in page]
     return render(request, 'manage/list.html', {
         'active': section, 'section': section, 'title': title, 'singular': singular, 'editable': editable is True,
-        'rows': rows, 'page': page, 'query': query, 'searchable': bool(search), 'in_settings': section in _IN_SETTINGS,
+        'rows': rows, 'page': page, 'query': query, 'searchable': bool(search),
         'types': TYPES.get(section), 'types_of': next((key for key, kind in TYPES.items() if kind == section), None),
     })
+
+
+def _about_customer(person):
+    return {'history': customer_history(person), 'pets': person.pets.order_by('-created_at'),
+            'visits': Appointment.objects.filter(user=person).order_by('-appointment_date', '-appointment_time')[:5],
+            'orders': Order.objects.filter(user=person)[:5]}
 
 
 @staff_only
@@ -197,8 +198,9 @@ def item_form(request, section, pk=None):
         form.save()
         messages.success(request, 'Saved. The website and the app now show the change.')
         return redirect('manage_list', section=section)
-    return render(request, 'manage/form.html', {
-        'active': section, 'section': section, 'title': title, 'singular': singular,
+    more = {'person': item, **_about_customer(item)} if section == 'customers' else {}
+    return render(request, 'manage/customer.html' if more else 'manage/form.html', {
+        **more, 'active': section, 'section': section, 'title': title, 'singular': singular,
         'form': form, 'item': item, 'can_delete': bool(editable), 'review': item if section == 'reviews' else None,
     })
 
@@ -209,11 +211,6 @@ def customer_code(request, pk):
     person = get_object_or_404(items_of('customers'), pk=pk, is_active=True)
     return render(request, 'manage/code.html', {
         'active': 'customers', 'person': person, 'code': clinic_code(person), 'minutes': CLINIC_MINUTES})
-
-
-@staff_only
-def settings_page(request):
-    return render(request, 'manage/settings.html', {'active': 'settings'})
 
 
 @staff_only
@@ -503,19 +500,6 @@ def results_page(request):
     return render(request, 'manage/results.html', {
         'active': 'results', 'public': ClinicInfo.current().show_results,
         'data': for_charts(results(request.GET.get('month', ''), private=True))})
-
-
-@staff_only
-def booking_settings(request):
-    form = forms.BookingForm(request.POST or None, instance=ClinicInfo.current())
-    if request.method == 'POST' and form.is_valid():
-        form.save()
-        messages.success(request, 'Saved. The website and the app follow it now.')
-        return redirect('manage_booking')
-    hours = list(DoctorSchedule.objects.all())
-    return render(request, 'manage/booking.html', {'active': 'booking', 'form': form, 'groups': [
-        ('Visit hours', 'Press a day to change its hours', [d for d in hours if d.kind == 'VISIT']),
-        ('Surgery hours', 'A surgery also blocks the visits during it', [d for d in hours if d.kind == 'SURGERY'])]})
 
 
 @staff_only

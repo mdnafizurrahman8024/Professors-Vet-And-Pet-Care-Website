@@ -24,6 +24,9 @@ WORDS = {
     'Write how the pet is, or choose one of the buttons.': 'প্রাণীটি কেমন আছে লিখুন, অথবা একটি বাটন বেছে নিন।', 'One visit can have up to 10 prescription photos.': 'একটি ভিজিটে সর্বোচ্চ ১০টি প্রেসক্রিপশনের ছবি দেওয়া যায়।',
     'The demo data is already there.': 'ডেমো তথ্য আগে থেকেই আছে।',
 
+    'This service already exists.': 'এই নামের সেবা আগে থেকেই আছে।', 'Saved in the accounts.': 'হিসাবে লেখা হয়েছে।', 'The day cannot be in the future.': 'তারিখ ভবিষ্যতের হতে পারে না।',
+    'Not saved yet. Please look at the red notes.': 'এখনো সেভ হয়নি। লাল লেখাগুলো দেখে নিন।',
+
     # Staff panel: menu
     'Overview': 'এক নজরে', 'Staff panel': 'এডমিন প্যানেল', 'Staff sections': 'এডমিনের অংশগুলো', 'Messages': 'মেসেজ', 'Orders': 'অর্ডার',
     'Payments': 'পেমেন্ট', 'Visits and surgeries': 'ভিজিট ও সার্জারি', 'Sale at the clinic': 'ক্লিনিকে বিক্রি', 'Results': 'ফলাফল',

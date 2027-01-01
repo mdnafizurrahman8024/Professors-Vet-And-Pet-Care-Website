@@ -2,11 +2,11 @@
 {% block title %}Results{% endblock %}
 {% block content %}
 <div class="flex flex-wrap items-center gap-3"><h1 class="text-xl font-semibold flex-1">Results</h1>
-    <a href="{% url 'manage_visit_new' %}" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Add a patient</a>
-    <a href="{% url 'manage_sale' %}" class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">Add a sale</a></div>
+    <a href="{% url 'manage_visit_new' %}" class="btn btn-main">Add a patient</a>
+    <a href="{% url 'manage_sale' %}" class="btn btn-line">Add a sale</a></div>
 <p class="mt-1 text-slate-500">Completed visits and items sold. {% if public %}Everyone can see this on the website and the app, except money and where patients came from.{% else %}Only you can see this right now.{% endif %} <a class="underline" href="{% url 'manage_booking' %}">Change</a></p>
 {% if data.without_disease %}<p class="mt-4 px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700">{{ data.without_disease }} completed visit{{ data.without_disease|pluralize }} have no disease filled in. <a class="underline" href="{% url 'manage_visits' %}?scope=nodisease">Fill them in</a></p>{% endif %}
 <section class="mt-5 p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-4"><div class="flex-1 min-w-64"><h2 class="font-semibold">Treatment records for research</h2><p class="mt-1 text-slate-500">Every completed visit with species, breed, age, weight, disease, treatment and outcome. Names, phone numbers, emails and addresses are left out. The consent column says who agreed; publish only those. Read the free text once before you share the file.</p></div>
-    <a href="{% url 'manage_research' %}" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 font-medium">Download as a spreadsheet</a></section>
+    <a href="{% url 'manage_research' %}" class="btn btn-line">Download as a spreadsheet</a></section>
 {% include 'results/_charts.html' %}
 {% endblock %}

@@ -1,0 +1,26 @@
+<script>
+    // A phone camera makes photos of 5 to 15 MB. The page needs a small one, so it is made smaller before it is sent.
+    async function shrinkPhoto(input) {
+        const photo = input.files[0];
+        if (!photo || photo.size < 400000) return;
+        try {
+            const picture = await createImageBitmap(photo, {imageOrientation: 'from-image'});
+            const scale = Math.min(1, 1200 / Math.max(picture.width, picture.height)), canvas = document.createElement('canvas');
+            canvas.width = Math.round(picture.width * scale); canvas.height = Math.round(picture.height * scale);
+            canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);
+            const small = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.86)), files = new DataTransfer();
+            files.items.add(new File([small], 'photo.jpg', {type: 'image/jpeg'}));
+            input.files = files.files;
+        } catch { /* the original goes, and the server says what is wrong with it */ }
+    }
+    // Shows the new photo at once, then saves it.
+    async function sendPhoto(input) {
+        if (!input.files[0]) return;
+        const box = input.closest('label'), view = box.querySelector('[data-photo]');
+        const shown = document.createElement('img');
+        shown.src = URL.createObjectURL(input.files[0]); shown.className = view.dataset.photo; shown.style.opacity = 0.5;
+        view.replaceWith(shown); box.setAttribute('aria-busy', 'true');
+        await shrinkPhoto(input);
+        input.form.submit();
+    }
+</script>

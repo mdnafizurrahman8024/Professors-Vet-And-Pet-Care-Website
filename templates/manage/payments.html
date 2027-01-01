@@ -25,9 +25,9 @@
             {% if p.slip_url %}<a class="underline" target="_blank" rel="noopener" href="{{ p.slip_url }}">Payment slip</a>{% endif %}</div>
         {% include 'manage/_status.html' with code=p.payment_status label=p.payment_label %}
         {% if p.actions %}<form method="post" action="{% url 'manage_payment' p.kind p.id %}?status={{ tab }}" class="flex flex-wrap gap-2">{% csrf_token %}
-            {% if 'approve' in p.actions %}<button name="action" value="approve" class="px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">{% if p.payment_status == 'UNPAID' %}Cash received{% else %}Approve{% endif %}</button>{% endif %}
-            {% if 'reject' in p.actions %}<button name="action" value="reject" onclick="return confirm('Mark this payment as not found? The customer can send the TrxID again.')" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700">Not found</button>{% endif %}
-            {% if 'refund' in p.actions %}<button name="action" value="refund" onclick="return confirm('Have you already sent ৳{{ p.amount|floatformat:"0g" }} back? This only records the refund.')" class="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700">Mark refunded</button>{% endif %}
+            {% if 'approve' in p.actions %}<button name="action" value="approve" class="btn btn-main">{% if p.payment_status == 'UNPAID' %}Cash received{% else %}Approve{% endif %}</button>{% endif %}
+            {% if 'reject' in p.actions %}<button name="action" value="reject" onclick="return confirm('Mark this payment as not found? The customer can send the TrxID again.')" class="btn btn-line">Not found</button>{% endif %}
+            {% if 'refund' in p.actions %}<button name="action" value="refund" onclick="return confirm('Have you already sent ৳{{ p.amount|floatformat:"0g" }} back? This only records the refund.')" class="btn btn-line">Mark refunded</button>{% endif %}
         </form>{% endif %}
     </div>
 {% empty %}<p class="px-4 py-10 text-center text-slate-500">No payments here</p>{% endfor %}

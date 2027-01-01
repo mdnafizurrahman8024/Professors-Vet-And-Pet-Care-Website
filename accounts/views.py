@@ -142,6 +142,15 @@ def dashboard_view(request):
             messages.error(request, str(error))
         return redirect(f'/accounts/dashboard/?tab={active_tab}')
 
+    if request.method == 'POST' and 'pet_photo' in request.POST:
+        pet = get_object_or_404(Pet, owner=user, pk=request.POST['pet_photo'] if request.POST['pet_photo'].isdigit() else 0)
+        try:
+            pet.photo = check_upload(request.FILES.get('photo')) or pet.photo
+            pet.save(update_fields=['photo'])
+        except PricingError as error:
+            messages.error(request, str(error))
+        return redirect('/accounts/dashboard/?tab=pets')
+
     # Profile Update handling
     if request.method == 'POST' and 'update_profile' in request.POST:
         profile_form = UserProfileForm(request.POST, request.FILES, instance=user)

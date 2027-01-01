@@ -121,10 +121,10 @@
 
     <!-- 2. HEADER: brand, extra pages, cart and the visitor's own account -->
     <header class="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 print:hidden">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-0.5 sm:gap-3">
-            <a href="{% url 'home' %}" class="flex items-center gap-2 sm:gap-3 min-w-0 mr-auto">
-                <img src="{% static 'images/logo.png' %}" alt="" class="w-9 h-9 sm:w-10 sm:h-10 object-contain shrink-0">
-                <span class="font-semibold text-sm sm:text-base leading-[18px] sm:leading-5 text-slate-900 dark:text-white">Professor's Vet <span class="whitespace-nowrap">&amp; Pet Care</span></span>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center sm:gap-2 lg:gap-3">
+            <a href="{% url 'home' %}" class="flex items-center gap-1.5 sm:gap-3 shrink-0 mr-auto">
+                <img src="{% static 'images/logo.png' %}" alt="" class="w-8 h-8 sm:w-10 sm:h-10 object-contain shrink-0">
+                <span class="font-semibold text-[13px] sm:text-base leading-4 sm:leading-5 text-slate-900 dark:text-white">Professor's <br class="sm:hidden"><span class="whitespace-nowrap">Vet &amp; Pet Care</span></span>
             </a>
             <nav class="hidden lg:flex items-center text-sm font-medium text-slate-600 dark:text-slate-300" aria-label="{% t 'More pages' 'আরও পেজ' %}">
                 <a href="{% url 'gallery_list' %}" {% if nav_section == 'gallery' %}aria-current="page"{% endif %} class="px-3 py-2 rounded-lg aria-[current=page]:text-brand-700 dark:aria-[current=page]:text-brand-400 aria-[current=page]:font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">{% t 'Gallery' 'গ্যালারি' %}</a>
@@ -132,16 +132,30 @@
                 {% if clinic.show_results %}<a href="{% url 'results' %}" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">{% t 'Results' 'ফলাফল' %}</a>{% endif %}
                 <a href="{% url 'location' %}" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">{% t 'Location' 'লোকেশন' %}</a>
             </nav>
-            <a href="{% url 'gallery_list' %}" {% if nav_section == 'gallery' %}aria-current="page"{% endif %} class="lg:hidden w-9 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 aria-[current=page]:text-brand-700 dark:aria-[current=page]:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Surgery gallery' 'সার্জারি গ্যালারি' %}">{% icon 'gallery' %}</a>
-            <a href="{% url 'inbox' %}" class="relative w-9 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Messages and updates' 'মেসেজ ও নোটিফিকেশন' %}">
+            <a href="{% url 'gallery_list' %}" {% if nav_section == 'gallery' %}aria-current="page"{% endif %} class="lg:hidden w-8 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 aria-[current=page]:text-brand-700 dark:aria-[current=page]:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Surgery gallery' 'সার্জারি গ্যালারি' %}">{% icon 'gallery' %}</a>
+            <a href="{% url 'inbox' %}" class="relative w-8 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Messages and updates' 'মেসেজ ও নোটিফিকেশন' %}">
                 {% icon 'message' %}
                 <span data-unread class="{% if not unread %}hidden {% endif %}absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-orange-600 text-white text-[11px] font-semibold flex items-center justify-center">{{ unread|default:"0" }}</span>
             </a>
-            <a href="{% url 'cart_detail' %}" class="relative w-9 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Cart' 'কার্ট' %}">
+            <a href="{% url 'cart_detail' %}" class="relative w-8 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Cart' 'কার্ট' %}">
                 {% icon 'cart' %}
                 <span id="cart-badge-count" class="{% if not cart_count %}hidden {% endif %}absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-700 text-white text-[11px] font-semibold flex items-center justify-center">{{ cart_count|default:"0" }}</span>
             </a>
-            <button id="look-btn" type="button" aria-controls="look" aria-expanded="false" class="w-9 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Language and theme' 'ভাষা ও থিম' %}" title="{% t 'Language and theme' 'ভাষা ও থিম' %}">{% icon 'settings' %}</button>
+            <div class="relative w-8 sm:w-10">
+                <button type="button" data-pop="pop-language" aria-controls="pop-language" aria-expanded="false" class="w-full h-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 aria-expanded:bg-slate-100 dark:aria-expanded:bg-slate-800 transition-colors" aria-label="{% t 'Language' 'ভাষা' %}" title="{% t 'Language' 'ভাষা' %}">{% icon 'languages' %}</button>
+                <div id="pop-language" class="hidden absolute right-0 top-11 w-40 p-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl text-sm" role="group" aria-label="{% t 'Language' 'ভাষা' %}">
+                    {% for code, name in LANGS %}<form action="{% url 'set_language' %}" method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="language" value="{{ code }}">
+                        <button translate="no" aria-pressed="{% if is_bangla and code == 'bn' or not is_bangla and code == 'en' %}true{% else %}false{% endif %}" class="group w-full h-10 px-3 rounded-lg flex items-center gap-2.5 font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 aria-pressed:text-brand-700 dark:aria-pressed:text-brand-400 aria-pressed:font-semibold">{{ name }}{% icon 'check' 'w-4 h-4 ml-auto hidden group-aria-pressed:block' %}</button></form>{% endfor %}
+                </div>
+            </div>
+            <div class="relative w-8 sm:w-10">
+                <button type="button" data-pop="pop-theme" aria-controls="pop-theme" aria-expanded="false" class="w-full h-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 aria-expanded:bg-slate-100 dark:aria-expanded:bg-slate-800 transition-colors" aria-label="{% t 'Theme' 'থিম' %}" title="{% t 'Theme' 'থিম' %}">{% icon 'sun' 'w-5 h-5 dark:hidden' %}{% icon 'moon' 'w-5 h-5 hidden dark:block' %}</button>
+                <div id="pop-theme" class="hidden absolute right-0 top-11 w-40 p-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl text-sm" role="group" aria-label="{% t 'Theme' 'থিম' %}">
+                    <button type="button" data-theme="light" aria-pressed="false" class="theme-btn group w-full h-10 px-3 rounded-lg flex items-center gap-2.5 font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 aria-pressed:text-brand-700 dark:aria-pressed:text-brand-400 aria-pressed:font-semibold">{% icon 'sun' 'w-4 h-4' %}{% t 'Light' 'লাইট' %}{% icon 'check' 'w-4 h-4 ml-auto hidden group-aria-pressed:block' %}</button>
+                    <button type="button" data-theme="dark" aria-pressed="false" class="theme-btn group w-full h-10 px-3 rounded-lg flex items-center gap-2.5 font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 aria-pressed:text-brand-700 dark:aria-pressed:text-brand-400 aria-pressed:font-semibold">{% icon 'moon' 'w-4 h-4' %}{% t 'Dark' 'ডার্ক' %}{% icon 'check' 'w-4 h-4 ml-auto hidden group-aria-pressed:block' %}</button>
+                    <button type="button" data-theme="system" aria-pressed="false" class="theme-btn group w-full h-10 px-3 rounded-lg flex items-center gap-2.5 font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 aria-pressed:text-brand-700 dark:aria-pressed:text-brand-400 aria-pressed:font-semibold">{% icon 'system' 'w-4 h-4' %}{% t 'Default' 'ডিফল্ট' %}{% icon 'check' 'w-4 h-4 ml-auto hidden group-aria-pressed:block' %}</button>
+                </div>
+            </div>
             {% if user.is_authenticated %}
             <a href="{% url 'user_dashboard' %}" class="shrink-0 flex items-center gap-2 rounded-full sm:pr-3 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'My account' 'আমার অ্যাকাউন্ট' %}">
                 {% if user.avatar %}<img src="{{ user.avatar.url }}" alt="" class="w-9 h-9 rounded-full object-cover">
@@ -151,20 +165,6 @@
             {% else %}
             <a href="{% url 'login' %}" aria-label="{% t 'Log in' 'লগ ইন' %}" class="shrink-0 ml-1 h-10 w-10 sm:w-auto justify-center sm:px-4 rounded-full bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold flex items-center gap-2 transition-colors">{% icon 'user' 'w-[18px] h-[18px]' %}<span class="hidden sm:inline">{% t 'Log in' 'লগ ইন' %}</span></a>
             {% endif %}
-        </div>
-
-        <div id="look" class="hidden absolute right-3 sm:right-6 top-[60px] w-[calc(100%-1.5rem)] max-w-xs rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-3 text-sm">
-            <p class="px-1 pb-1.5 font-medium text-slate-600 dark:text-slate-300">{% t 'Language' 'ভাষা' %}</p>
-            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800" role="group" aria-label="{% t 'Language' 'ভাষা' %}">
-                {% for code, name in LANGS %}<form action="{% url 'set_language' %}" method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="language" value="{{ code }}">
-                    <button class="w-full h-10 rounded-lg font-medium {% if is_bangla and code == 'bn' or not is_bangla and code == 'en' %}bg-white dark:bg-slate-950 shadow-sm font-semibold{% else %}text-slate-600 dark:text-slate-300{% endif %}">{{ name }}</button></form>{% endfor %}
-            </div>
-            <p class="px-1 pt-3 pb-1.5 font-medium text-slate-600 dark:text-slate-300">{% t 'Theme' 'থিম' %}</p>
-            <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800" role="group" aria-label="{% t 'Theme' 'থিম' %}">
-                <button type="button" data-theme="light" class="theme-btn h-10 rounded-lg flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300">{% icon 'sun' 'w-4 h-4' %}{% t 'Light' 'লাইট' %}</button>
-                <button type="button" data-theme="dark" class="theme-btn h-10 rounded-lg flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300">{% icon 'moon' 'w-4 h-4' %}{% t 'Dark' 'ডার্ক' %}</button>
-                <button type="button" data-theme="system" class="theme-btn h-10 rounded-lg flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300">{% icon 'system' 'w-4 h-4' %}{% t 'Default' 'ডিফল্ট' %}</button>
-            </div>
         </div>
     </header>
 
@@ -230,23 +230,27 @@
     {% include '_bottom_nav.html' %}
 
     <script>
-        const lookButton = document.getElementById('look-btn'), look = document.getElementById('look');
-        function showLook(open) {
-            look.classList.toggle('hidden', !open);
-            lookButton.setAttribute('aria-expanded', String(open));
+        // The small menus under the language and theme icons: one open at a time.
+        const popButtons = document.querySelectorAll('[data-pop]');
+        function showPop(chosen) {
+            popButtons.forEach((button) => {
+                const open = button === chosen;
+                document.getElementById(button.dataset.pop).classList.toggle('hidden', !open);
+                button.setAttribute('aria-expanded', String(open));
+            });
         }
-        lookButton.addEventListener('click', (event) => { event.stopPropagation(); showLook(look.classList.contains('hidden')); });
-        document.addEventListener('click', (event) => { if (!look.contains(event.target)) showLook(false); });
-        document.addEventListener('keydown', (event) => { if (event.key === 'Escape') showLook(false); });
+        document.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-pop]');
+            showPop(button && button.getAttribute('aria-expanded') === 'false' ? button : null);
+        });
+        document.addEventListener('keydown', (event) => { if (event.key === 'Escape') showPop(null); });
 
         const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
         function applyTheme() {
             const theme = localStorage.getItem('theme') || 'system';
             document.documentElement.classList.toggle('dark', theme === 'dark' || (theme === 'system' && systemDark.matches));
             document.querySelectorAll('.theme-btn').forEach((button) => {
-                const on = button.dataset.theme === theme;
-                ['bg-white', 'dark:bg-slate-950', 'shadow-sm', 'font-semibold'].forEach((name) => button.classList.toggle(name, on));
-                button.setAttribute('aria-pressed', String(on));
+                button.setAttribute('aria-pressed', String(button.dataset.theme === theme));
             });
         }
         document.querySelectorAll('.theme-btn').forEach((button) => button.addEventListener('click', () => {

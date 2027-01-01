@@ -13,6 +13,7 @@ from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from accounts.admin_access import is_clinic_admin
+from accounts.codes import CLINIC_MINUTES, clinic_code
 from api.staff import dashboard_numbers
 from accounts.models import CustomUser, Pet
 from appointments import services as booking
@@ -144,7 +145,7 @@ def dashboard(request):
         ('reviews_pending', t('reviews to approve', 'রিভিউ অনুমোদন বাকি'), '/admin/reviews/'),
     ]
     due = due_soon()
-    numbers['to_tell'] = sum(1 for d in due if not d['way'] and not d['told'] and (d['day'] - today).days <= 7)
+    numbers['to_tell'] = sum(d['call_now'] for d in due)
     return render(request, 'manage/dashboard.html', {
         'active': 'dashboard', 'numbers': numbers,
         'todo': [{'count': numbers[key], 'text': text, 'url': url} for key, text, url in waiting if numbers[key]],
@@ -200,6 +201,14 @@ def item_form(request, section, pk=None):
         'active': section, 'section': section, 'title': title, 'singular': singular,
         'form': form, 'item': item, 'can_delete': bool(editable), 'review': item if section == 'reviews' else None,
     })
+
+
+@staff_only
+@require_POST
+def customer_code(request, pk):
+    person = get_object_or_404(items_of('customers'), pk=pk, is_active=True)
+    return render(request, 'manage/code.html', {
+        'active': 'customers', 'person': person, 'code': clinic_code(person), 'minutes': CLINIC_MINUTES})
 
 
 @staff_only
@@ -381,6 +390,7 @@ def visit_form(request, pk=None):
         'had_before': care.had_before(visit) if visit else [], 'breed_types': Pet.BREED_TYPES,
         'photos': visit.prescriptions.all() if visit else [], 'updates': visit.updates.all() if visit else [],
         'today': local_now().date().isoformat(),
+        'account': booking.account_with_phone(visit.owner_phone) if visit and not visit.user_id else None,
         'events': visit.payment_events.select_related('staff') if visit else [],
         'statuses': Appointment.STATUS_CHOICES, 'payment_statuses': Appointment.PAYMENT_STATUS_CHOICES})
 

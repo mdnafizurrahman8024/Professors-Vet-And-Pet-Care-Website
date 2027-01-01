@@ -132,7 +132,7 @@ class RecordsTests(TestCase):
         self.assertEqual(self.client.get(got['updates'][0]['photo_url']).status_code, 200)
 
     def test_reminders_without_an_account(self):
-        due = self.today + 3 * DAY
+        due = self.today + DAY
         silent, mailed = self.visit(owner_phone='01712345678', owner_name='Karim'), self.visit(owner_email='salma@example.com')
         for v in (silent, mailed):
             Vaccine.objects.create(visit=v, pet_name='Mini', name='Rabies', next_due=due, by_clinic=True)

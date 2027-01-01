@@ -16,6 +16,7 @@ from .backends import _wrong_key, phone_variants
 from .models import CustomUser, EmailCode
 
 MINUTES = 10
+CLINIC_MINUTES = 30
 TRIES = 5
 PER_HOUR = 5
 WRONG = 'This code is wrong or too old. Please ask for a new one.'
@@ -34,6 +35,19 @@ def _digest(user, purpose, code):
     return salted_hmac('email-code', f'{user.pk}:{purpose}:{user.email}:{code}', algorithm='sha256').hexdigest()
 
 
+def _new_code(user, purpose):
+    code = f'{secrets.randbelow(10 ** 6):06d}'
+    EmailCode.objects.filter(user=user, created_at__lte=timezone.now() - timedelta(days=1)).delete()
+    EmailCode.objects.filter(user=user, purpose=purpose, used=False).update(used=True)
+    EmailCode.objects.create(user=user, purpose=purpose, digest=_digest(user, purpose, code))
+    return code
+
+
+def clinic_code(user):
+    """For an owner without an email who forgot the password. The clinic calls the number and reads it out."""
+    return _new_code(user, 'CLINIC')
+
+
 def send_code(user, purpose):
     """Says nothing about whether the account exists, so callers can give everyone the same answer."""
     if not can_email():
@@ -41,13 +55,10 @@ def send_code(user, purpose):
     if not user or not user.email:
         return
     now = timezone.now()
-    sent = EmailCode.objects.filter(user=user, created_at__gt=now - timedelta(hours=1))
+    sent = EmailCode.objects.filter(user=user, created_at__gt=now - timedelta(hours=1)).exclude(purpose='CLINIC')
     if sent.filter(created_at__gt=now - timedelta(seconds=45)).exists() or sent.count() >= PER_HOUR:
         return
-    code = f'{secrets.randbelow(10 ** 6):06d}'
-    EmailCode.objects.filter(user=user, created_at__lte=now - timedelta(days=1)).delete()
-    EmailCode.objects.filter(user=user, purpose=purpose, used=False).update(used=True)
-    EmailCode.objects.create(user=user, purpose=purpose, digest=_digest(user, purpose, code))
+    code = _new_code(user, purpose)
     send([user.email], f'{code} is your code',
          f"Your code for Professor's Vet & Pet Care is {code}\nআপনার কোড {code}\n\n"
          f'It works for {MINUTES} minutes. The clinic never asks for it, so do not share it.\n'
@@ -61,7 +72,7 @@ def check_code(user, purpose, code):
         with transaction.atomic():
             row = EmailCode.objects.select_for_update().filter(
                 user=user, purpose=purpose, used=False, tries__lt=TRIES,
-                created_at__gt=timezone.now() - timedelta(minutes=MINUTES)).order_by('-id').first()
+                created_at__gt=timezone.now() - timedelta(minutes=CLINIC_MINUTES if purpose == 'CLINIC' else MINUTES)).order_by('-id').first()
             if row and constant_time_compare(row.digest, _digest(user, purpose, code)):
                 EmailCode.objects.filter(pk=row.pk).update(used=True)
                 return user
@@ -77,6 +88,20 @@ def new_password(user, password):
     Token.objects.filter(user=user).delete()
     cache.delete(_wrong_key(user))
     return user
+
+
+def reset_password(user, code, password):
+    """With the code from the email, or the one the clinic gave on the phone. Only the first proves the email."""
+    try:
+        check_code(user, 'RESET', code)
+        proven = True
+    except PricingError:
+        check_code(user, 'CLINIC', code)
+        proven = False
+    if proven:
+        user.is_verified = True
+        user.save(update_fields=['is_verified'])
+    return new_password(user, password)
 
 
 def email_proven(user):

@@ -129,7 +129,7 @@ class ReminderTests(CareBase):
     def test_each_reminder_goes_out_once_and_again_after_a_change(self):
         visit = self.visit(status='CONFIRMED', appointment_date=self.today + DAY)
         self.visit(follow_up_date=self.today + 2 * DAY, pet_name='Leo')
-        Vaccine.objects.create(user=self.user, pet=self.pet, pet_name='Mini', name='Rabies', next_due=self.today + 5 * DAY)
+        Vaccine.objects.create(user=self.user, pet=self.pet, pet_name='Mini', name='Rabies', next_due=self.today + DAY)
         with self.captureOnCommitCallbacks(execute=True):
             self.assertEqual(reminders.send_reminders(), 3)
         self.assertEqual(len(mail.outbox), 3)

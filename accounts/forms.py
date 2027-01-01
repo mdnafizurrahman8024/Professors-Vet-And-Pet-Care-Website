@@ -3,8 +3,12 @@ from django.contrib.auth import authenticate
 from django.core.exceptions import ValidationError
 from django.contrib.auth.password_validation import validate_password
 from .admin_access import is_admin_email
-from .backends import phone_variants
+from .backends import clean_number, phone_variants
 from .models import CustomUser, Pet
+
+BAD_PHONE = 'Please check the phone number. It has 11 digits, such as 01712345678.'
+NEED_ONE = 'Please give a phone number or an email.'
+
 
 def clean_photo(photo):
     """Photos only, under a random name, so the original file name is never published."""
@@ -26,14 +30,14 @@ class UserRegistrationForm(forms.ModelForm):
         })
     )
     email = forms.EmailField(
-        required=True,
+        required=False,
         widget=forms.EmailInput(attrs={
             'class': 'w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none',
             'placeholder': 'name@example.com'
         })
     )
     phone = forms.CharField(
-        required=True,
+        required=False,
         widget=forms.TextInput(attrs={
             'class': 'w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none',
             'placeholder': '+8801XXXXXXXXX'
@@ -63,7 +67,9 @@ class UserRegistrationForm(forms.ModelForm):
         return clean_photo(self.cleaned_data.get('avatar'))
 
     def clean_email(self):
-        email = self.cleaned_data.get('email').strip().lower()
+        email = (self.cleaned_data.get('email') or '').strip().lower()
+        if not email:
+            return None
         if CustomUser.objects.filter(email__iexact=email).exists():
             raise ValidationError("An account with this email already exists.")
         if is_admin_email(email):
@@ -71,13 +77,19 @@ class UserRegistrationForm(forms.ModelForm):
         return email
 
     def clean_phone(self):
-        phone = self.cleaned_data.get('phone').strip()
+        if not self.cleaned_data.get('phone'):
+            return None
+        phone = clean_number(self.cleaned_data['phone'])
+        if not phone:
+            raise ValidationError(BAD_PHONE)
         if CustomUser.objects.filter(phone__in=phone_variants(phone)).exists():
             raise ValidationError("An account with this phone number already exists.")
         return phone
 
     def clean(self):
         cleaned_data = super().clean()
+        if not cleaned_data.get('email') and not cleaned_data.get('phone') and not self.errors:
+            self.add_error('phone', NEED_ONE)
         p1 = cleaned_data.get('password')
         p2 = cleaned_data.get('confirm_password')
         if p1 and p2 and p1 != p2:
@@ -145,9 +157,19 @@ class UserProfileForm(forms.ModelForm):
 
     def clean_phone(self):
         phone = (self.cleaned_data.get('phone') or '').strip()
+        if phone and phone != self.initial.get('phone'):
+            phone = clean_number(phone)
+            if not phone:
+                raise ValidationError(BAD_PHONE)
         if phone and CustomUser.objects.filter(phone__in=phone_variants(phone)).exclude(pk=self.instance.pk).exists():
             raise ValidationError("Another account uses this phone number.")
         return phone or None
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if not cleaned_data.get('email') and not cleaned_data.get('phone') and not self.errors:
+            self.add_error('phone', NEED_ONE)  # without both nobody could log in again
+        return cleaned_data
 
 
 class PetForm(forms.ModelForm):

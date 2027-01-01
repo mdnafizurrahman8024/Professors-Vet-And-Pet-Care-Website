@@ -8,6 +8,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
+from accounts.backends import phone_variants
 from accounts.models import CustomUser, Pet
 from core.bangla import DAYS, MONTHS, clock, digits
 from core.models import ClinicInfo
@@ -405,13 +406,22 @@ def staff_save(data, staff, visit=None):
     if not visit.user_id and visit.owner_email:
         # The owner proved this address is theirs, so the visit belongs in that account.
         visit.user = CustomUser.objects.filter(email__iexact=visit.owner_email, is_verified=True, is_active=True).first()
+    if not visit.user_id and data.get('link_account'):
+        visit.user = account_with_phone(visit.owner_phone)
     visit.save()
+    if visit.user_id:
+        Vaccine.objects.filter(visit=visit, user=None).update(user=visit.user_id)
     if before:
         _tell_what_changed(visit, before)
     if data.get('payment_status') and data['payment_status'] != visit.payment_status:
         set_payment(visit, data['payment_status'], staff)
         visit.save()
     return visit
+
+
+def account_with_phone(phone):
+    """Nobody has proven that the number is theirs, so the clinic decides whether a visit goes into this account."""
+    return CustomUser.objects.filter(phone__in=phone_variants(phone), is_active=True, is_staff=False).first() if phone else None
 
 
 def visits_of(user):

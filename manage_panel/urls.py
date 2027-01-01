@@ -31,6 +31,7 @@ urlpatterns = [
     path('sale/', views.sale, name='manage_sale'),
     path('results/', views.results_page, name='manage_results'),
     path('booking/', views.booking_settings, name='manage_booking'),
+    path('customers/<int:pk>/code/', views.customer_code, name='manage_customer_code'),
     path('<slug:section>/', views.item_list, name='manage_list'),
     path('<slug:section>/new/', views.item_form, name='manage_new'),
     path('<slug:section>/<int:pk>/', views.item_form, name='manage_edit'),

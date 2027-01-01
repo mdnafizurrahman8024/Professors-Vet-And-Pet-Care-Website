@@ -18,10 +18,10 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
 from accounts.admin_access import is_admin_email, is_clinic_admin
-from accounts.backends import EmailOrPhoneBackend, phone_variants
-from accounts.codes import check_code, email_proven, find_user, new_password, send_code
+from accounts.backends import EmailOrPhoneBackend, clean_number, phone_variants
+from accounts.codes import check_code, email_proven, find_user, new_password, reset_password, send_code
 from accounts.google import google_user
-from accounts.forms import UserRegistrationForm
+from accounts.forms import BAD_PHONE, NEED_ONE, UserRegistrationForm
 from accounts.models import CustomUser, Pet
 from accounts.privacy import delete_account, is_yes
 from accounts.views import customer_history
@@ -160,10 +160,7 @@ def login_with_code(request):
 def reset_with_code(request):
     user = find_user(str(request.data.get('credential', '')))
     new = _good_password(request.data.get('new_password'), None)  # checked first, so the code is not wasted
-    check_code(user, 'RESET', request.data.get('code'))
-    user.is_verified = True
-    user.save(update_fields=['is_verified'])
-    return _welcome(new_password(user, new), request)
+    return _welcome(reset_password(user, request.data.get('code'), new), request)
 
 
 @api_view(['POST'])
@@ -252,23 +249,30 @@ def me(request):
         if 'full_name' in data:
             user.first_name, _, user.last_name = str(data['full_name']).strip().partition(' ')
         if 'email' in data:
-            email = str(data['email']).strip().lower()
+            email = str(data['email'] or '').strip().lower()
             try:
-                validate_email(email)
+                if email:
+                    validate_email(email)
             except DjangoValidationError:
                 raise ValidationError({'detail': 'Enter a valid email address.'})
-            if CustomUser.objects.filter(email__iexact=email).exclude(pk=user.pk).exists():
+            if email and CustomUser.objects.filter(email__iexact=email).exclude(pk=user.pk).exists():
                 raise ValidationError({'detail': 'Another account uses this email.'})
             if email != (user.email or '').lower() and (is_admin_email(email) or is_admin_email(user.email)):
                 raise ValidationError({'detail': 'This email cannot be used or changed here.'})
             if email != (user.email or '').lower():
                 user.is_verified = False
-            user.email = email
+            user.email = email or None
         if 'phone' in data:
-            phone = str(data['phone']).strip()
+            phone = str(data['phone'] or '').strip()
+            if phone and phone != user.phone:
+                phone = clean_number(phone)
+                if not phone:
+                    raise ValidationError({'detail': BAD_PHONE})
             if phone and CustomUser.objects.filter(phone__in=phone_variants(phone)).exclude(pk=user.pk).exists():
                 raise ValidationError({'detail': 'Another account uses this phone number.'})
-            user.phone = phone[:20] or None
+            user.phone = phone or None
+        if not user.email and not user.phone:
+            raise ValidationError({'detail': NEED_ONE})
         if data.get('avatar'):
             user.avatar = check_upload(request.FILES.get('avatar'))
         elif 'avatar' in data:

@@ -11,7 +11,7 @@ from rest_framework.authtoken.models import Token
 from .models import CustomUser, Pet
 from .forms import UserRegistrationForm, UserLoginForm, UserProfileForm, PetForm
 from .backends import EmailOrPhoneBackend
-from .codes import check_code, email_proven, find_user, new_password, send_code
+from .codes import check_code, email_proven, find_user, reset_password, send_code
 from .google import google_user
 from .privacy import delete_account
 from core.templatetags.clinic import t
@@ -57,11 +57,7 @@ def register_view(request):
                 avatar=form.cleaned_data['avatar'],
             )
 
-            # Log the user in
-            backend = EmailOrPhoneBackend()
-            authenticated_user = backend.authenticate(request, username=email, password=password)
-            if authenticated_user:
-                login(request, authenticated_user, backend='accounts.backends.EmailOrPhoneBackend')
+            login(request, user, backend='accounts.backends.EmailOrPhoneBackend')
 
             messages.success(request, t('Your account is ready.', 'আপনার অ্যাকাউন্ট তৈরি হয়েছে।'))
             
@@ -282,7 +278,9 @@ def _code_page(request, purpose):
     if request.method == 'POST':
         user = find_user(credential)
         try:
-            if 'code' not in request.POST:
+            if 'have_code' in request.POST:
+                step = 'enter'  # the clinic gave them one on the phone
+            elif 'code' not in request.POST:
                 send_code(user, purpose)
                 step = 'enter'
             else:
@@ -290,20 +288,19 @@ def _code_page(request, purpose):
                 new = request.POST.get('new_password', '')
                 if purpose == 'RESET' and password_problem(new, None):
                     raise PricingError(password_problem(new, None))
-                check_code(user, purpose, request.POST['code'])
-                if purpose == 'RESET':
-                    user.is_verified = True
-                    user.save(update_fields=['is_verified'])
-                    new_password(user, new)
+                if purpose == 'LOGIN':
+                    check_code(user, purpose, request.POST['code'])
+                else:
+                    reset_password(user, request.POST['code'], new)
                     messages.success(request, t('Your new password is saved.', 'নতুন পাসওয়ার্ড সেভ হয়েছে।'))
-                elif email_proven(user):
+                if purpose == 'LOGIN' and email_proven(user):
                     _password_gone(request)
                 _sign_in(request, user, request.POST.get('remember_me') == 'on')
                 return redirect(next_url)
         except PricingError as error:
             messages.error(request, str(error))
     return render(request, 'accounts/code.html', {
-        'step': step, 'credential': credential, 'is_reset': purpose == 'RESET', 'next': safe_next(request, '')})
+        'step': step, 'credential': credential, 'by_clinic': 'have_code' in request.POST or 'by_clinic' in request.POST, 'is_reset': purpose == 'RESET', 'next': safe_next(request, '')})
 
 
 def password_reset_view(request):

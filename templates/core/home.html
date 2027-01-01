@@ -67,18 +67,5 @@
 </section>
 {% endif %}
 
-<section data-rise id="doctor-profile" class="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16">
-    <div class="grid md:grid-cols-[240px_1fr] rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-        <img src="{{ clinic.doctor_photo_url }}" alt="{{ clinic.tr.doctor_name }}" class="w-full h-72 md:h-full object-cover object-top bg-slate-100 dark:bg-slate-800">
-        <div class="p-6 lg:p-10">
-            <h2 class="text-2xl font-semibold text-slate-900 dark:text-white">{{ clinic.tr.doctor_name|default:"Dr. Abdulla Al Mamun Bhuyan" }}</h2>
-            <p class="mt-1 text-brand-700 dark:text-brand-400 font-medium">{{ clinic.tr.doctor_degrees }}</p>
-            <p class="mt-4 leading-7 text-slate-600 dark:text-slate-300 max-w-2xl">{{ clinic.tr.doctor_designation }}<br>{{ clinic.tr.doctor_institution }}</p>
-            <div class="mt-6 flex flex-wrap gap-3">
-                {% if clinic.show_results %}<a href="{% url 'results' %}" class="h-11 px-5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-sm flex items-center hover:border-brand-700 transition-colors">{% t 'See the clinic\'s results' 'ক্লিনিকের ফলাফল দেখুন' %}</a>{% endif %}
-                <a href="{% url 'location' %}" class="h-11 px-5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-sm flex items-center gap-2 hover:border-brand-700 transition-colors">{% icon 'pin' 'w-[18px] h-[18px]' %}{% t 'Map and directions' 'ম্যাপ ও রাস্তা' %}</a>
-            </div>
-        </div>
-    </div>
-</section>
+{% include 'core/_doctor.html' %}
 {% endblock %}

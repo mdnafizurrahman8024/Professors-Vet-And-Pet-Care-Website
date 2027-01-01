@@ -365,7 +365,7 @@ class PrivacyTests(Base):
 
     def test_photo_when_opening_an_account(self):
         for name, page in (('web', self.client), ('app', self.api)):
-            data = {'full_name': 'Nila', 'email': f'{name}@example.com', 'phone': f'0181100{len(name)}{ord(name[0])}',
+            data = {'full_name': 'Nila', 'email': f'{name}@example.com', 'phone': '01811000003' if name == 'web' else '01811000004',
                     'password': 'nila-Pass-9', 'avatar': photo('my-real-name.png')}
             url = '/accounts/register/' if name == 'web' else '/api/v1/auth/register/'
             answer = page.post(url, {**data, 'confirm_password': data['password']})

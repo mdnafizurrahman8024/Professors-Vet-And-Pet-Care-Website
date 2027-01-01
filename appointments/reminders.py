@@ -17,7 +17,7 @@ from .models import Appointment, Vaccine
 from .services import BookingError, local_now
 
 log = logging.getLogger(__name__)
-VACCINE_DAYS = 7  # how long before a vaccine is due
+VACCINE_DAYS = 1  # the owner is told the day before a vaccine is due
 VISIT_DAYS = 2
 SEND_FROM_HOUR = 8
 
@@ -62,9 +62,14 @@ def _day_bn(day):
 
 
 def _way(user, visit):
-    """How a reminder can reach the owner by itself: 'app', 'email', or '' when the clinic has to call or write."""
+    """
+    How a reminder can reach the owner by itself: 'app', 'email', 'inbox' when it only waits in the account
+    until they open it, or '' when the clinic has to call or write.
+    """
     if user:
-        return 'app' if user.is_active and user.reminders_on else ''
+        if not user.is_active or not user.reminders_on:
+            return ''
+        return 'app' if (user.email and can_email()) or user.devices.exists() else 'inbox'
     return 'email' if visit and visit.owner_email and can_email() else ''
 
 
@@ -171,12 +176,15 @@ def run_once_a_day():
 
 
 def _due_row(item, kind, day, what, user, visit, told, words):
+    way = _way(user, visit)
+    left = (day - local_now().date()).days
     phone = (user and user.phone) or (visit.owner_phone if visit else '')
     text = f'{words[1]}\n\n{words[0]}\n\n{ClinicInfo.current().clinic_name}, {ClinicInfo.current().cell_number}'
     # wa.me wants the number with the country code and nothing else.
     number = ''.join(ch for ch in phone_variants(phone)[-1] if ch.isdigit()) if phone else ''
     return {'day': day, 'pet_name': item.pet_name, 'what': what, 'kind': kind, 'id': item.pk, 'visit': visit and visit.pk,
-            'name': str(user) if user else visit.owner_name if visit else '', 'phone': phone, 'told': told, 'way': _way(user, visit),
+            'name': str(user) if user else visit.owner_name if visit else '', 'phone': phone, 'told': told, 'way': way,
+            'call_now': not way and not told and left <= (VACCINE_DAYS if kind == 'vaccine' else VISIT_DAYS),
             'whatsapp': f'https://wa.me/{number}?text={quote(text)}' if number else '',
             'sms': f'sms:+{number}?&body={quote(text)}' if number else ''}
 

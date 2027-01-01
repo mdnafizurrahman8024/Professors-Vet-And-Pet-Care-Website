@@ -163,7 +163,7 @@ def _make(public, private):
                                     published_at=now - timedelta(days=days), bangla={'title': f'{bn} (ডেমো)', 'summary': text_bn, 'body': f'{text_bn}\n\nএটি একটি ডেমো লেখা।'})
             for title, bn, kind, picture, days, text, text_bn in (
                 ('Water for pets on hot days', 'গরমের দিনে প্রাণীর পানি', 'TIP', 'summer-water', 2, 'Put clean water in the shade and change it twice a day.', 'ছায়ায় পরিষ্কার পানি রাখুন, দিনে দুইবার বদলান।'),
-                ('When the next vaccine is due', 'পরের টিকা কবে', 'TIP', 'vaccine-day', 6, 'The app reminds you a week before the day.', 'তারিখের এক সপ্তাহ আগে অ্যাপ মনে করিয়ে দেয়।'),
+                ('When the next vaccine is due', 'পরের টিকা কবে', 'TIP', 'vaccine-day', 6, 'The app reminds you the day before.', 'তারিখের আগের দিন অ্যাপ মনে করিয়ে দেয়।'),
                 ('New waiting room for cats', 'বিড়ালের জন্য আলাদা বসার জায়গা', 'UPDATE', 'clinic-care', 12, 'Cats now wait away from dogs, so they stay calm.', 'বিড়াল এখন কুকুর থেকে দূরে বসে, তাই শান্ত থাকে।'))]
     gallery = [SurgeryCase.objects.create(
         title=f'{title} (demo)', category=_category(SurgeryCategory, slug, made), pet_name=pet, pet_species=animal, pet_breed='Local', case_summary=was,
@@ -264,7 +264,7 @@ def _make(public, private):
     Review.objects.bulk_create([Review(user=owner, pet_name=pet, pet_species=animal, photo=public[photo], problem=problem, story=story, helped=a, treatment=b, service=c, status=status, reply=reply)
                                 for owner, pet, animal, photo, problem, story, a, b, c, status, reply in (
                                     (owners[0], 'Tommy', 'Dog', 'leg-after', 'Cut on the leg', 'A demo review: the wound was treated the same evening.', 5, 5, 4, 'APPROVED', 'Thank you. (demo)'),
-                                    (owners[1], 'Mini', 'Cat', 'pet-cat', 'Vaccines', 'A demo review: the reminder came a week before.', 5, 4, 5, 'APPROVED', ''),
+                                    (owners[1], 'Mini', 'Cat', 'pet-cat', 'Vaccines', 'A demo review: the reminder came the day before.', 5, 4, 5, 'APPROVED', ''),
                                     (owners[2], 'Rocky', 'Dog', 'teeth', 'Bad smell from the mouth', 'A demo review that waits for the clinic to approve it.', 4, 5, 4, 'PENDING', ''))])
     Message.objects.bulk_create([
         Message(user=owners[0], sender=owners[0], to_clinic=True, text='Tommy is eating well now. When should I come again? (demo)', read_at=now),

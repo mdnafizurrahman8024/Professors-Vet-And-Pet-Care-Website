@@ -50,13 +50,18 @@ class CustomUser(AbstractUser):
 
     objects = CustomUserManager()
 
+    def save(self, *args, **kwargs):
+        # Django's own forms turn a missing email into '', and only one account could have that.
+        self.email, self.phone = self.email or None, self.phone or None
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.get_full_name() or self.email or self.phone or self.username
 
 
 class EmailCode(models.Model):
-    """A one-time code sent by email. Only a digest is stored, never the code."""
-    PURPOSES = [('LOGIN', 'Log in'), ('RESET', 'New password'), ('VERIFY', 'Confirm email')]
+    """A one-time code sent by email, or read out by the clinic. Only a digest is stored, never the code."""
+    PURPOSES = [('LOGIN', 'Log in'), ('RESET', 'New password'), ('VERIFY', 'Confirm email'), ('CLINIC', 'New password, by phone')]
 
     user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='email_codes')
     purpose = models.CharField(max_length=10, choices=PURPOSES)

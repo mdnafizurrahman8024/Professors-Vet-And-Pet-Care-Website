@@ -31,6 +31,7 @@
     {% t 'Best selling items' 'সবচেয়ে বেশি বিক্রি হওয়া পণ্য' as title %}{% include 'results/_ranking.html' with rows=data.products %}
     {% t 'Most common diseases' 'সবচেয়ে বেশি দেখা রোগ' as title %}{% include 'results/_ranking.html' with rows=data.diseases %}
     {% t 'Kinds of pets treated' 'কোন কোন প্রাণী এসেছে' as title %}{% include 'results/_ranking.html' with rows=data.species %}
+    {% if data.breeds %}{% t 'Deshi, cross or foreign' 'দেশি, ক্রস নাকি বিদেশি' as title %}{% include 'results/_ranking.html' with rows=data.breeds %}{% endif %}
     {% t 'Types of surgery done' 'কী কী সার্জারি হয়েছে' as title %}{% include 'results/_ranking.html' with rows=data.surgeries %}
     {% t 'Services given' 'কী কী সেবা দেওয়া হয়েছে' as title %}{% include 'results/_ranking.html' with rows=data.services %}
     {% if data.diseases_by_pet %}<section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><h2 class="font-semibold text-slate-900 dark:text-white">{% t 'Diseases by kind of pet' 'কোন প্রাণীর কী রোগ' %}</h2>

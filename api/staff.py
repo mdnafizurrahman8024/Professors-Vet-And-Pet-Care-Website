@@ -192,7 +192,7 @@ class AppointmentViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = s.StaffAppointmentSerializer
 
     def get_queryset(self):
-        visits = Appointment.objects.prefetch_related('vaccines')
+        visits = Appointment.objects.prefetch_related('vaccines', 'prescriptions', 'updates')
         scope = self.request.query_params.get('scope')
         today = local_now().date()
         if scope == 'today':

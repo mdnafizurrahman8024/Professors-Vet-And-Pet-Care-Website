@@ -114,7 +114,7 @@ def build(visit, bangla):
     pdf.facts([
         (t('Pet', 'প্রাণী'), visit.pet_name),
         (t('Date', 'তারিখ'), date(visit.appointment_date)),
-        (t('Kind', 'ধরন'), ', '.join(x for x in (label(kind), visit.pet_breed) if x)),
+        (t('Kind', 'ধরন'), ', '.join(x for x in (label(kind), visit.pet_breed, label(visit.get_breed_type_display())) if x)),
         (t('Reference', 'নম্বর'), visit.booking_id),
         (t('Sex and age', 'লিঙ্গ ও বয়স'), ', '.join(x for x in (label(visit.get_pet_gender_display()), say(visit.pet_age or '')) if x)),
         (t('Owner', 'মালিক'), visit.owner_name),

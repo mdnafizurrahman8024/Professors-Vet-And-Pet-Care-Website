@@ -1,7 +1,7 @@
 """Consent for research, and deleting an account for good."""
 from django.db import transaction
 
-from appointments.models import Appointment
+from appointments.models import Appointment, PrescriptionPhoto, RecoveryUpdate
 from appointments.services import cancel
 from community.models import Review
 from inbox.models import Message
@@ -26,7 +26,9 @@ def _files(user):
     orders = Order.objects.filter(user=user)
     found = [user.avatar, *(p.photo for p in Pet.objects.filter(owner=user)), *(r.photo for r in Review.objects.filter(user=user)),
              *(m.photo for m in Message.objects.filter(user=user)),
-             *(f for o in orders for f in (o.prescription_file, o.payment_proof))]
+             *(f for o in orders for f in (o.prescription_file, o.payment_proof)),
+             *(p.file for p in PrescriptionPhoto.objects.filter(visit__user=user)),
+             *(u.photo for u in RecoveryUpdate.objects.filter(visit__user=user))]
     return [(f.storage, f.name) for f in found if f]
 
 
@@ -65,6 +67,10 @@ def delete_account(user, proof):
         for field in _WORDS:
             if getattr(visit, field):
                 setattr(visit, field, scrub(getattr(visit, field), visit))
+        visit.prescriptions.all().delete()  # the paper shows the owner's name
+        for update in visit.updates.all():
+            update.note, update.photo = scrub(update.note, visit), None
+            update.save(update_fields=['note', 'photo'])
         visit.pet_name, visit.owner_name, visit.owner_phone, visit.owner_email, visit.owner_address = 'Pet', '', '', None, ''
         visit.cancel_reason = visit.offered_note = ''
         visit.user = visit.pet = None

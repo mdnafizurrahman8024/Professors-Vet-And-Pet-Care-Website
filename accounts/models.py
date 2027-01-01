@@ -82,10 +82,17 @@ class Pet(models.Model):
         ('Unknown', 'Unknown (অজ্ঞাত)'),
     ]
 
+    BREED_TYPES = [
+        ('LOCAL', 'Deshi, local (দেশি)'),
+        ('CROSS', 'Cross (ক্রস)'),
+        ('EXOTIC', 'Exotic, foreign (বিদেশি)'),
+    ]
+
     owner = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='pets')
     name = models.CharField(max_length=100)
     species = models.CharField(max_length=50, choices=SPECIES_CHOICES, default='Dog')
     breed = models.CharField(max_length=100, blank=True, null=True)
+    breed_type = models.CharField(max_length=10, choices=BREED_TYPES, blank=True, default='')
     gender = models.CharField(max_length=20, choices=GENDER_CHOICES, default='Unknown')
     age_years = models.PositiveIntegerField(default=0)
     age_months = models.PositiveIntegerField(default=0)

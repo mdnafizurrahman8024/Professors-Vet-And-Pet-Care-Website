@@ -10,6 +10,7 @@ from shop.models import OrderItem, PaymentEvent
 
 MONTHS = 12
 PET_LABELS = dict(Pet.SPECIES_CHOICES)
+BREED_LABELS = dict(Pet.BREED_TYPES)
 
 
 def _back(day, months):
@@ -35,11 +36,11 @@ def results(month='', private=False):
     chosen = {month} if month else set(keys)
 
     totals = {key: {'month': key, 'patients': 0, 'surgeries': 0, 'items': 0} for key in keys}
-    species, diseases, services, surgeries, places = (Counter() for _ in range(5))
+    species, diseases, services, surgeries, places, breeds = (Counter() for _ in range(6))
     by_pet = defaultdict(Counter)
     visits = Appointment.objects.filter(status='COMPLETED', appointment_date__gte=first).order_by()
-    for day, pet, disease, kind, service, source in visits.values_list(
-            'appointment_date', 'pet_species', 'diagnosis', 'kind', 'service_type', 'source'):
+    for day, pet, disease, kind, service, source, breed in visits.values_list(
+            'appointment_date', 'pet_species', 'diagnosis', 'kind', 'service_type', 'source', 'breed_type'):
         key = day.strftime('%Y-%m')
         if key not in totals:
             continue
@@ -48,6 +49,8 @@ def results(month='', private=False):
         if key in chosen:
             pet = pet or 'Other'
             species[pet] += 1
+            if breed:
+                breeds[breed] += 1
             places['clinic' if source == 'CLINIC' else 'online'] += 1
             (surgeries if kind == 'SURGERY' else services)[service] += 1
             if disease:
@@ -70,6 +73,7 @@ def results(month='', private=False):
         'surgery_count': sum(t['surgeries'] for k, t in totals.items() if k in chosen),
         'items_sold': sum(t['items'] for k, t in totals.items() if k in chosen),
         'products': _top(products), 'species': _top(species, labels=PET_LABELS), 'diseases': _top(diseases),
+        'breeds': _top(breeds, labels=BREED_LABELS),
         'services': _top(services, labels=names), 'surgeries': _top(surgeries, labels=names),
         'diseases_by_pet': [{'name': name, 'label': PET_LABELS.get(name, name), 'diseases': _top(by_pet[name], 5)}
                             for name, _ in species.most_common() if by_pet[name]],

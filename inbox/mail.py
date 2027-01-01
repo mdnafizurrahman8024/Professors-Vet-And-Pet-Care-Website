@@ -21,7 +21,7 @@ def _deliver(message):
 
 
 def send(to, subject, text, reply_to=None):
-    to = [address for address in to if address]
+    to = [address for address in to if address and not address.endswith('.invalid')]  # demo people have such an address
     if not to or not can_email():
         return
     message = EmailMessage(' '.join(subject.split())[:150], text, None, to, reply_to=[reply_to] if reply_to else None)

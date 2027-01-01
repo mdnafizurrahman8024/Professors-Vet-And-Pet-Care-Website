@@ -173,3 +173,16 @@ class ClinicInfo(Bilingual):
 
     def __str__(self):
         return self.clinic_name
+
+
+class DemoItem(models.Model):
+    """Remembers which records core/demo.py made, so that exactly those can be removed again."""
+    model = models.CharField(max_length=60)  # "shop.product"
+    item = models.PositiveBigIntegerField()
+    file = models.CharField(max_length=255, blank=True, default='')  # model "file": "default:demo/dog.webp"
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['model', 'item'], name='one_mark_per_demo_item')]
+
+    def __str__(self):
+        return f'{self.model} {self.item}'

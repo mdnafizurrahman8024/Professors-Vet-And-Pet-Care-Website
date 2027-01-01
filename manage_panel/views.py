@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import ProtectedError, Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,11 +16,13 @@ from accounts.admin_access import is_clinic_admin
 from api.staff import dashboard_numbers
 from accounts.models import CustomUser, Pet
 from appointments import services as booking
-from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service, Vaccine
+from appointments import care
+from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service
 from appointments.prescription import prescription_url
-from appointments.reminders import add_vaccine, due_soon
+from appointments.reminders import due_soon, mark_told
 from appointments.services import BookingError, local_now
 from community.models import Review
+from core import demo
 from core.models import ClinicInfo, NoticeOffer
 from core.templatetags.clinic import t
 from gallery.models import SurgeryCase, SurgeryCategory
@@ -136,9 +139,12 @@ def dashboard(request):
         ('payments_to_check', t('payments to check', 'পেমেন্ট যাচাই বাকি'), '/admin/payments/'),
         ('orders_pending', t('new orders', 'নতুন অর্ডার'), '/admin/orders/?status=PENDING'),
         ('unread', t('new messages and alerts', 'নতুন মেসেজ ও খবর'), '/admin/messages/'),
+        ('to_tell', t('owners to call about a vaccine or visit', 'জনকে টিকা বা ভিজিটের কথা জানাতে হবে'), '#due'),
         ('refund_due', t('refunds to send', 'টাকা ফেরত বাকি'), '/admin/payments/?status=refund'),
         ('reviews_pending', t('reviews to approve', 'রিভিউ অনুমোদন বাকি'), '/admin/reviews/'),
     ]
+    due = due_soon()
+    numbers['to_tell'] = sum(1 for d in due if not d['way'] and not d['told'] and (d['day'] - today).days <= 7)
     return render(request, 'manage/dashboard.html', {
         'active': 'dashboard', 'numbers': numbers,
         'todo': [{'count': numbers[key], 'text': text, 'url': url} for key, text, url in waiting if numbers[key]],
@@ -148,7 +154,7 @@ def dashboard(request):
             ('camera', t('Photo or video', 'ছবি বা ভিডিও'), '/admin/cases/new/'), ('news', t('News', 'খবর'), '/admin/news/new/'))],
         'visits': Appointment.objects.filter(
             appointment_date=today, status__in=Appointment.ACTIVE_STATUSES).order_by('appointment_time'),
-        'due': due_soon(),
+        'due': due,
         'low_stock': Product.objects.filter(is_active=True, stock_quantity__lte=5).order_by('stock_quantity')[:8],
     })
 
@@ -199,6 +205,24 @@ def item_form(request, section, pk=None):
 @staff_only
 def settings_page(request):
     return render(request, 'manage/settings.html', {'active': 'settings'})
+
+
+@staff_only
+def demo_page(request):
+    if request.method == 'POST':
+        try:
+            if request.POST.get('action') == 'remove':
+                removed, kept = demo.remove()
+                messages.success(request, t(f'Removed {removed} demo records.', f'{removed}টি ডেমো তথ্য সরানো হয়েছে।'))
+                if kept:
+                    messages.info(request, t(f'{kept} stayed, because their name no longer says demo.',
+                                             f'{kept}টি রাখা হয়েছে, কারণ সেগুলোর নামে আর ডেমো লেখা নেই।'))
+            else:
+                messages.success(request, t(f'Added {demo.add()} demo records.', 'ডেমো তথ্য বসানো হয়েছে।'))
+        except PricingError as error:
+            messages.error(request, str(error))
+        return redirect('manage_demo')
+    return render(request, 'manage/demo.html', {'active': 'demo', 'count': demo.count()})
 
 
 @staff_only
@@ -300,6 +324,8 @@ def visits(request):
     elif scope == 'surgery':
         items = items.filter(kind='SURGERY', appointment_date__gte=today, status__in=Appointment.ACTIVE_STATUSES).order_by(
             'appointment_date', 'appointment_time')
+    elif scope == 'done':
+        items = items.filter(status='COMPLETED')
     elif scope == 'nodisease':
         items = items.filter(status='COMPLETED', diagnosis='')
     elif scope == 'payment':
@@ -312,6 +338,7 @@ def visits(request):
         'active': 'visits', 'page': Paginator(items, 30).get_page(request.GET.get('page')), 'query': query,
         'scope': scope, 'filters': [('upcoming', 'Upcoming'), ('request', 'To answer'), ('today', 'Today'), ('surgery', 'Surgeries'),
                                     ('payment', 'Payment to check'),
+                                    ('done', 'Treated'),
                                     ('all', 'All')]})
 
 
@@ -322,8 +349,13 @@ def visit_form(request, pk=None):
     values = request.POST
     if request.method == 'POST':
         try:
-            saved = booking.staff_save(request.POST, request.user, visit)
-            messages.success(request, 'Saved.')
+            with transaction.atomic():
+                saved = booking.staff_save(request.POST, request.user, visit)
+                if 'vaccine_list' in request.POST:
+                    care.save_vaccines(saved, request.POST)
+                care.remove_prescriptions(saved, request.POST.getlist('remove_prescription'))
+                care.add_prescriptions(saved, request.FILES.getlist('prescriptions'))
+            messages.success(request, 'Saved. You can change it at any time.')
             return redirect('manage_visit', pk=saved.pk)
         except (PricingError, BookingError) as error:
             messages.error(request, str(error))
@@ -345,24 +377,40 @@ def visit_form(request, pk=None):
         'genders': Appointment.GENDER_CHOICES, 'vaccinations': Appointment.VACCINATED_CHOICES,
         'outcomes': Appointment.OUTCOME_CHOICES, 'diagnoses': booking.diagnosis_choices(), 'clash': booking.overlapping(visit) if visit else [],
         'slip_url': slip_url(visit) if visit else '', 'prescription_url': prescription_url(visit) if visit else '',
-        'common_vaccines': Vaccine.COMMON,
+        'vaccines': care.vaccine_rows(visit, request.POST if request.method == 'POST' else None),
+        'had_before': care.had_before(visit) if visit else [], 'breed_types': Pet.BREED_TYPES,
+        'photos': visit.prescriptions.all() if visit else [], 'updates': visit.updates.all() if visit else [],
+        'today': local_now().date().isoformat(),
         'events': visit.payment_events.select_related('staff') if visit else [],
         'statuses': Appointment.STATUS_CHOICES, 'payment_statuses': Appointment.PAYMENT_STATUS_CHOICES})
 
 
 @staff_only
 @require_POST
-def visit_vaccine(request, pk):
+def visit_update(request, pk):
+    """How the pet is doing now. It can be added any day after the visit."""
     visit = get_object_or_404(Appointment, pk=pk)
     try:
         if request.POST.get('remove'):
-            visit.vaccines.filter(pk=request.POST['remove']).delete()
+            with transaction.atomic():
+                care.remove_update(visit, request.POST['remove'])
+            messages.success(request, 'Removed.')
         else:
-            add_vaccine(request.POST, visit=visit)
-        messages.success(request, 'Saved.')
-    except BookingError as error:
+            care.add_update(visit, request.POST, request.FILES.get('photo'))
+            messages.success(request, 'The update is saved.')
+    except (PricingError, BookingError) as error:
         messages.error(request, str(error))
-    return redirect('manage_visit', pk=pk)
+    return redirect(f"{reverse('manage_visit', args=[pk])}#recovery")
+
+
+@staff_only
+@require_POST
+def reminder_told(request):
+    pk = request.POST.get('id', '')
+    if pk.isdigit():
+        mark_told(request.POST.get('kind'), pk)
+        messages.success(request, 'Marked as told.')
+    return redirect('/admin/#due')
 
 
 @staff_only

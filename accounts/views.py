@@ -15,9 +15,10 @@ from .codes import check_code, email_proven, find_user, new_password, send_code
 from .google import google_user
 from .privacy import delete_account
 from core.templatetags.clinic import t
+from appointments.care import usual_vaccines
 from appointments.models import Appointment, Vaccine
 from appointments.reminders import add_vaccine
-from appointments.services import BookingError
+from appointments.services import BookingError, visits_of
 from shop.models import Order, OrderItem
 from shop.pricing import PricingError
 from shop.services import check_upload
@@ -133,7 +134,9 @@ def dashboard_view(request):
 
     # Fetch user data
     pets = Pet.objects.filter(owner=user).prefetch_related('vaccines').order_by('-created_at')
-    appointments = Appointment.objects.filter(user=user).order_by('-appointment_date', '-appointment_time')
+    for pet in pets:
+        pet.usual_vaccines = usual_vaccines(pet.species)
+    appointments = visits_of(user) if active_tab == 'appointments' else []
     orders = Order.objects.filter(user=user).prefetch_related('items').order_by('-created_at')
     if request.method == 'POST' and 'change_photo' in request.POST:
         try:
@@ -181,7 +184,7 @@ def dashboard_view(request):
         'pets': pets,
         'appointments': appointments,
         'orders': orders,
-        'active_tab': active_tab, 'common_vaccines': Vaccine.COMMON,
+        'active_tab': active_tab,
         'history': customer_history(user), 'verifying': 'verify' in request.GET,
     })
 

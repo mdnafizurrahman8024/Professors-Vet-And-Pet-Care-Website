@@ -1,5 +1,5 @@
 {% extends 'manage/base.html' %}
-{% load clinic %}
+{% load clinic care %}
 {% block title %}{% if visit %}{{ visit.booking_id }}{% else %}Add a patient{% endif %}{% endblock %}
 {% block content %}
 <a href="{% url 'manage_visits' %}" class="text-slate-500 underline">Visits and surgeries</a>
@@ -25,28 +25,28 @@
     </div>
     {% if visit.user_id %}<a class="inline-block mt-4 underline" href="{% url 'manage_talk' visit.user_id %}">Write to the owner</a>{% endif %}
 </section>{% endif %}
-<form method="post" class="grid lg:grid-cols-2 gap-6 items-start">{% csrf_token %}
-    <section class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid sm:grid-cols-2 gap-4">
-        <label class="block sm:col-span-2 font-medium">Service<select name="service_type" class="{{ INPUT }} mt-1.5">{% if v.service_type and v.service_type not in service_names %}<option selected>{{ v.service_type }}</option>{% endif %}{% for s in services %}{% ifchanged s.kind %}{% if not forloop.first %}</optgroup>{% endif %}<optgroup label="{{ s.get_kind_display|label }}">{% endifchanged %}<option value="{{ s.name }}" {% if s.name == v.service_type %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</optgroup></select></label>
+<form id="patient" method="post" enctype="multipart/form-data" class="grid lg:grid-cols-2 gap-6 items-start">{% csrf_token %}<input type="hidden" name="vaccine_list" value="1">
+    <section class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4">
+        <label class="block col-span-2 font-medium">Service<select name="service_type" class="{{ INPUT }} mt-1.5">{% if v.service_type and v.service_type not in service_names %}<option selected>{{ v.service_type }}</option>{% endif %}{% for s in services %}{% ifchanged s.kind %}{% if not forloop.first %}</optgroup>{% endif %}<optgroup label="{{ s.get_kind_display|label }}">{% endifchanged %}<option value="{{ s.name }}" {% if s.name == v.service_type %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</optgroup></select></label>
         <label class="block font-medium">Date<input type="date" name="date" required value="{{ v.date }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Time<input type="time" name="time" required value="{{ v.time }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Fee (৳)<input type="number" name="fee" min="0" step="1" value="{{ v.fee }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Pet's name<input name="pet_name" value="{{ v.pet_name }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Kind of pet<select name="pet_species" class="{{ INPUT }} mt-1.5">{% for code, name in species %}<option value="{{ code }}" {% if code == v.pet_species %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
         <label class="block font-medium">Age<input name="pet_age" value="{{ v.pet_age }}" class="{{ INPUT }} mt-1.5"></label>
+        <fieldset class="col-span-2"><legend class="font-medium mb-1.5">Deshi, cross or foreign</legend><div class="grid grid-cols-2 sm:grid-cols-4 gap-2"><label class="min-h-11 px-3 py-2 rounded-lg flex items-center justify-center text-center cursor-pointer border border-slate-300 dark:border-slate-700 hover:border-brand-600 has-[:checked]:bg-brand-600 has-[:checked]:border-brand-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600"><input type="radio" name="breed_type" value="" class="sr-only" {% if not v.breed_type %}checked{% endif %}>Not known</label>{% for c, l in breed_types %}<label class="min-h-11 px-3 py-2 rounded-lg flex items-center justify-center text-center cursor-pointer border border-slate-300 dark:border-slate-700 hover:border-brand-600 has-[:checked]:bg-brand-600 has-[:checked]:border-brand-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600"><input type="radio" name="breed_type" value="{{ c }}" class="sr-only" {% if c == v.breed_type %}checked{% endif %}>{{ l|label }}</label>{% endfor %}</div></fieldset>
+        <label class="block font-medium col-span-2">Breed<input name="pet_breed" value="{{ v.pet_breed }}" placeholder="German Shepherd, Persian" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Owner's name<input name="owner_name" value="{{ v.owner_name }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Phone {% if visit.owner_phone %}<a class="float-right font-normal underline" href="tel:{{ visit.owner_phone }}">Call</a>{% endif %}<input name="owner_phone" value="{{ v.owner_phone }}" class="{{ INPUT }} mt-1.5"></label>
-        <details class="sm:col-span-2 rounded-lg border border-slate-300 dark:border-slate-700"><summary class="px-4 py-3 font-medium cursor-pointer list-none flex items-center gap-2">{% icon 'plus' 'w-4 h-4' %}{% t 'Breed, weight, temperature, address and more' 'জাত, ওজন, তাপমাত্রা, ঠিকানা ও অন্যান্য' %}</summary>
-            <div class="p-4 pt-1 grid sm:grid-cols-2 gap-4">
+        <label class="block font-medium col-span-2">Email<input type="email" name="owner_email" value="{{ v.owner_email }}" class="{{ INPUT }} mt-1.5"><span class="font-normal text-slate-500">With an email the vaccine reminder goes by itself, even without an account</span></label>
+        <details class="col-span-2 rounded-lg border border-slate-300 dark:border-slate-700"><summary class="px-4 py-3 font-medium cursor-pointer list-none flex items-center gap-2">{% icon 'plus' 'w-4 h-4' %}{% t 'Weight, temperature, address and more' 'ওজন, তাপমাত্রা, ঠিকানা ও অন্যান্য' %}</summary>
+            <div class="p-4 pt-1 grid grid-cols-2 gap-x-3 gap-y-4 items-end">
         <label class="block font-medium">Minutes<input type="number" name="duration_minutes" min="5" max="720" value="{{ v.duration_minutes }}" placeholder="From the service" class="{{ INPUT }} mt-1.5"></label>
-        <label class="block font-medium">Breed<input name="pet_breed" value="{{ v.pet_breed }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Sex<select name="pet_gender" class="{{ INPUT }} mt-1.5"><option value="">Not known</option>{% for c, l in genders %}<option value="{{ c }}" {% if c == v.pet_gender %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
-        <label class="block font-medium">Vaccinated<select name="vaccinated" class="{{ INPUT }} mt-1.5"><option value="">Not known</option>{% for c, l in vaccinations %}<option value="{{ c }}" {% if c == v.vaccinated %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
         <label class="block font-medium">Weight (kg)<input type="number" name="weight_kg" min="0.01" max="2000" step="0.01" value="{{ v.weight_kg }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Temperature (°C)<input type="number" name="temperature_c" min="25" max="45" step="0.1" value="{{ v.temperature_c }}" class="{{ INPUT }} mt-1.5"></label>
-        <label class="block font-medium">Email<input type="email" name="owner_email" value="{{ v.owner_email }}" class="{{ INPUT }} mt-1.5"></label>
         <label class="block font-medium">Location<input name="owner_address" value="{{ v.owner_address }}" class="{{ INPUT }} mt-1.5"></label>
-        <label class="block sm:col-span-2 font-medium">Lab tests and results<textarea name="tests" rows="2" class="{{ INPUT }} mt-1.5">{{ v.tests }}</textarea></label>
+        <label class="block col-span-2 font-medium">Lab tests and results<textarea name="tests" rows="2" class="{{ INPUT }} mt-1.5">{{ v.tests }}</textarea></label>
             </div></details>
     </section>
     <section class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
@@ -66,18 +66,73 @@
         {% if prescription_url %}<p class="flex gap-4"><a class="underline font-medium" target="_blank" rel="noopener" href="{{ prescription_url }}?lang=bn">Prescription in Bangla (PDF)</a><a class="underline font-medium" target="_blank" rel="noopener" href="{{ prescription_url }}?lang=en">Prescription in English (PDF)</a></p>{% endif %}
         {% if visit.transaction_id %}<p>Paid by {{ visit.payment_method }}: <span class="font-semibold select-all">{{ visit.transaction_id }}</span></p>{% endif %}
         {% if visit %}{% include 'manage/_payment_history.html' %}{% endif %}
-        <button class="px-6 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Save</button>
     </section>
+    <section class="lg:col-span-2 p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h2 class="font-semibold">Vaccines</h2>
+        <p class="mt-1 text-slate-500">Tap what the pet got. The owner is reminded a week before the next date</p>
+        {% if had_before %}<p class="mt-2">Had before: {% for x in had_before %}<span class="font-medium">{{ x.name }}</span>{% if x.given_on %} <span>{{ x.given_on|date:"j M Y" }}</span>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+        <div class="mt-4 grid lg:grid-cols-2 gap-4">
+            <fieldset><legend class="font-medium mb-1.5">Vaccinated</legend><div class="grid grid-cols-2 sm:grid-cols-4 gap-2"><label class="min-h-11 px-3 py-2 rounded-lg flex items-center justify-center text-center cursor-pointer border border-slate-300 dark:border-slate-700 hover:border-brand-600 has-[:checked]:bg-brand-600 has-[:checked]:border-brand-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600"><input type="radio" name="vaccinated" value="" class="sr-only" {% if not v.vaccinated %}checked{% endif %}>Not known</label>{% for c, l in vaccinations %}<label class="min-h-11 px-3 py-2 rounded-lg flex items-center justify-center text-center cursor-pointer border border-slate-300 dark:border-slate-700 hover:border-brand-600 has-[:checked]:bg-brand-600 has-[:checked]:border-brand-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600"><input type="radio" name="vaccinated" value="{{ c }}" class="sr-only" {% if c == v.vaccinated %}checked{% endif %}>{{ l|label }}</label>{% endfor %}</div></fieldset>
+            <fieldset><legend class="font-medium mb-1.5">When were they given</legend><div class="grid grid-cols-2 gap-2"><label class="min-h-11 px-3 py-2 rounded-lg flex items-center justify-center text-center cursor-pointer border border-slate-300 dark:border-slate-700 hover:border-brand-600 has-[:checked]:bg-brand-600 has-[:checked]:border-brand-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600"><input type="radio" name="when_given" value="now" class="sr-only" checked>At this visit</label><label class="min-h-11 px-3 py-2 rounded-lg flex items-center justify-center text-center cursor-pointer border border-slate-300 dark:border-slate-700 hover:border-brand-600 has-[:checked]:bg-brand-600 has-[:checked]:border-brand-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600"><input type="radio" name="when_given" value="before" class="sr-only">Earlier, date not known</label></div></fieldset></div>
+        <div id="vaccines" class="mt-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-2 items-start">{% for x in vaccines %}<div data-vaccine data-animals="{{ x.animals }}" data-days="{{ x.days }}" {% if x.full %}data-full="1"{% endif %} {% if x.on and visit %}data-saved="1"{% endif %} class="rounded-lg border border-slate-300 dark:border-slate-700 has-[[data-tick]:checked]:border-brand-600">
+            <label class="flex items-center gap-3 px-3 min-h-11 cursor-pointer font-medium"><input type="checkbox" name="vac" value="{{ x.name }}" data-tick {% if x.on %}checked{% endif %} class="w-5 h-5 accent-emerald-700">{{ x.name }}</label>
+            <div data-dates {% if not x.on %}hidden{% endif %} class="px-3 pb-3"><div class="grid grid-cols-2 gap-2"><label class="text-slate-500">Given on<input type="date" name="given:{{ x.name }}" value="{{ x.given }}" data-given aria-label="Given on" class="{{ INPUT }} mt-1"></label><label class="text-slate-500">Next date<input type="date" name="next:{{ x.name }}" value="{{ x.next }}" data-next aria-label="Next date" class="{{ INPUT }} mt-1"></label></div></div></div>{% endfor %}</div>
+        <details class="mt-3"><summary class="cursor-pointer font-medium text-brand-700 dark:text-brand-400 py-2">Another vaccine</summary><div class="mt-2 grid sm:grid-cols-[1fr_10rem_10rem] gap-3"><label class="block font-medium">Vaccine<input name="other_vaccine" maxlength="100" class="{{ INPUT }} mt-1.5"></label><label class="block font-medium">Given on<input type="date" name="other_given" value="{{ v.date }}" class="{{ INPUT }} mt-1.5"></label><label class="block font-medium">Next date<input type="date" name="other_next" class="{{ INPUT }} mt-1.5"></label></div></details>
+    </section>
+    <section class="lg:col-span-2 p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h2 class="font-semibold">Photo of the prescription</h2>
+        <p class="mt-1 text-slate-500">Photos or PDF, up to 8 MB each. The owner sees them under My visits</p>
+        {% if photos %}<div class="mt-4 flex flex-wrap gap-3">{% for p in photos %}<div class="w-28"><a href="{{ p|file_url }}" target="_blank" rel="noopener" aria-label="Open the prescription" class="w-28 h-36 rounded-lg overflow-hidden border border-slate-300 dark:border-slate-700 flex items-center justify-center underline">{% if p.is_pdf %}PDF{% else %}<img src="{{ p|file_url }}" alt="" class="w-full h-full object-cover">{% endif %}</a><label class="mt-1.5 flex items-center gap-2"><input type="checkbox" name="remove_prescription" value="{{ p.pk }}" class="w-4 h-4"><span>Remove</span></label></div>{% endfor %}</div>{% endif %}
+        <input type="file" name="prescriptions" multiple accept="image/*,application/pdf" aria-label="Photo of the prescription" class="mt-4 block w-full">
+    </section>
+    <button class="lg:col-span-2 w-full sm:w-60 h-12 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium">Save</button>
 </form>
-{% if visit %}<section class="mt-6 p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-    <h2 class="font-semibold">Vaccines given at this visit</h2>
-    <p class="mt-1 text-slate-500">The owner is reminded a week before the next date</p>
-    {% for x in visit.vaccines.all %}<form method="post" action="{% url 'manage_visit_vaccine' visit.pk %}" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">{% csrf_token %}<span class="font-medium">{{ x.name }}</span><span>{{ x.given_on|date:"j F Y" }}</span>{% if x.next_due %}<span>Next: {{ x.next_due|date:"j F Y" }}</span>{% endif %}<button name="remove" value="{{ x.pk }}" class="underline text-rose-700 dark:text-rose-300">Remove</button></form>{% endfor %}
-    <form method="post" action="{% url 'manage_visit_vaccine' visit.pk %}" class="mt-4 grid sm:grid-cols-[1fr_10rem_10rem_auto] gap-3 items-end">{% csrf_token %}
-        <label class="block font-medium">Vaccine<input name="name" list="vaccines" maxlength="100" required class="{{ INPUT }} mt-1.5"></label>
-        <datalist id="vaccines">{% for x in common_vaccines %}<option value="{{ x }}">{{ x }}</option>{% endfor %}</datalist>
-        <label class="block font-medium">Given on<input type="date" name="given_on" value="{{ v.date }}" class="{{ INPUT }} mt-1.5"></label>
-        <label class="block font-medium">Next date<input type="date" name="next_due" class="{{ INPUT }} mt-1.5"></label>
-        <button class="px-5 py-2.5 rounded-lg border border-brand-600 text-brand-700 dark:text-brand-400 font-medium">Add vaccine</button></form>
+{% if visit %}<section id="recovery" class="mt-6 p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+    <h2 class="font-semibold">Recovery updates</h2>
+    <p class="mt-1 text-slate-500">Add one whenever there is news, even weeks later. The owner sees it under My visits</p>
+    {% for u in updates %}<div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 flex gap-4">{% if u.photo %}<a href="{{ u|file_url }}" target="_blank" rel="noopener" class="shrink-0" aria-label="Open the photo"><img src="{{ u|file_url }}" alt="" class="w-20 h-20 rounded-lg object-cover"></a>{% endif %}
+        <div class="flex-1 min-w-0"><p class="font-medium">{{ u.day|date:"j F Y" }}{% if u.outcome %}, {{ u.get_outcome_display|label }}{% endif %}</p>{% if u.note %}<p class="whitespace-pre-line" translate="no">{{ u.note }}</p>{% endif %}</div>
+        <form method="post" action="{% url 'manage_visit_update' visit.pk %}" onsubmit="return confirm('{% t 'Remove this update?' 'এই আপডেট বাদ দেবেন?' %}')">{% csrf_token %}<button name="remove" value="{{ u.pk }}" class="underline text-rose-700 dark:text-rose-300">Remove</button></form></div>{% endfor %}
+    <form method="post" enctype="multipart/form-data" action="{% url 'manage_visit_update' visit.pk %}" class="mt-5 space-y-4">{% csrf_token %}
+        <fieldset><legend class="font-medium mb-1.5">How is the pet now</legend><div class="grid grid-cols-2 sm:grid-cols-5 gap-2">{% for c, l in outcomes %}<label class="min-h-11 px-3 py-2 rounded-lg flex items-center justify-center text-center cursor-pointer border border-slate-300 dark:border-slate-700 hover:border-brand-600 has-[:checked]:bg-brand-600 has-[:checked]:border-brand-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600"><input type="radio" name="outcome" value="{{ c }}" class="sr-only">{{ l|label }}</label>{% endfor %}</div></fieldset>
+        <div class="grid sm:grid-cols-[10rem_1fr] gap-4">
+            <label class="block font-medium">Day<input type="date" name="day" value="{{ today }}" max="{{ today }}" class="{{ INPUT }} mt-1.5"></label>
+            <label class="block font-medium">What changed<textarea name="note" rows="2" maxlength="2000" class="{{ INPUT }} mt-1.5"></textarea></label></div>
+        <label class="block font-medium">Photo (optional)<input type="file" name="photo" accept="image/*" class="mt-1.5 block w-full font-normal"></label>
+        <button class="px-5 py-2.5 rounded-lg border border-brand-600 text-brand-700 dark:text-brand-400 font-medium">Save the update</button></form>
 </section>{% endif %}
+<script>
+(() => {
+    const form = document.getElementById('patient'), list = document.getElementById('vaccines'), rows = [...list.querySelectorAll('[data-vaccine]')];
+    const part = (row, name) => row.querySelector(`[data-${name}]`);
+    const plus = (day, days) => { const d = new Date(`${day}T12:00`); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };
+    const now = () => form.elements.when_given.value === 'now';
+    const fill = (row) => {
+        const on = part(row, 'tick').checked, day = form.elements.date.value;
+        part(row, 'dates').hidden = !on;
+        part(row, 'given').value = on && now() ? day : '';
+        part(row, 'next').value = on && now() && day ? plus(day, Number(row.dataset.days)) : '';
+    };
+    // Every vaccine of this animal means full, some of them means partly. It can still be changed by hand.
+    const count = () => {
+        const all = rows.filter((row) => !row.hidden && row.dataset.full), on = all.filter((row) => part(row, 'tick').checked);
+        if (on.length) form.elements.vaccinated.value = on.length === all.length ? 'YES' : 'PARTLY';
+    };
+    const show = () => rows.forEach((row) => {
+        const fits = !row.dataset.animals || row.dataset.animals.split(' ').includes(form.elements.pet_species.value);
+        row.hidden = !fits;
+        row.querySelectorAll('input').forEach((input) => { input.disabled = !fits; });
+        part(row, 'dates').hidden = !part(row, 'tick').checked;
+    });
+    rows.forEach((row) => part(row, 'tick').addEventListener('change', () => { fill(row); count(); }));
+    form.elements.pet_species.addEventListener('change', show);
+    form.querySelectorAll('[name=when_given]').forEach((radio) => radio.addEventListener('change', () =>
+        rows.filter((row) => part(row, 'tick').checked && !row.dataset.saved).forEach(fill)));
+    form.querySelectorAll('[name=vaccinated]').forEach((radio) => radio.addEventListener('change', () => {
+        if (radio.value !== 'YES') return;
+        rows.filter((row) => !row.hidden && row.dataset.full && !part(row, 'tick').checked).forEach((row) => { part(row, 'tick').checked = true; fill(row); });
+    }));
+    show();
+})();
+</script>
 {% endblock %}

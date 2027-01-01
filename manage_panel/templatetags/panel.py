@@ -20,7 +20,7 @@ AREAS = [
         ('news', 'News', 'খবর', '/admin/news/')], ['case-categories']),
     ('results', 'chart', 'Results', 'ফলাফল', '/admin/results/', [], ['results']),
     ('settings', 'settings', 'Settings', 'সেটিংস', '/admin/settings/', [], [
-        'settings', 'clinic', 'booking', 'services', 'payment-methods', 'schedule', 'closed-days', 'customers', 'device']),
+        'settings', 'clinic', 'booking', 'services', 'payment-methods', 'schedule', 'closed-days', 'customers', 'device', 'demo']),
 ]
 
 SETTINGS = [
@@ -30,6 +30,7 @@ SETTINGS = [
     ('money', 'Payment numbers', 'পেমেন্ট নম্বর', 'bKash, Nagad, bank, cash', 'বিকাশ, নগদ, ব্যাংক, ক্যাশ', '/admin/payment-methods/'),
     ('users', 'Customers', 'গ্রাহক', 'People with an account', 'যাদের অ্যাকাউন্ট আছে', '/admin/customers/'),
     ('download', 'Install and notifications', 'অ্যাপ নামানো ও নোটিফিকেশন', 'On this phone or computer', 'এই ফোন বা কম্পিউটারে', '/admin/device/'),
+    ('gallery', 'Demo data', 'ডেমো তথ্য', 'Sample pictures and patients, to show the site', 'সাইট দেখানোর জন্য নমুনা ছবি ও রোগী', '/admin/demo/'),
 ]
 
 

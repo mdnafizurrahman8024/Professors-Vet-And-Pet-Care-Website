@@ -1,7 +1,9 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.conf import settings
+from accounts.models import Pet
 from core.bilingual import Bilingual
+from core.storages import private_storage
 import uuid
 import datetime
 
@@ -95,8 +97,8 @@ class Appointment(models.Model):
     ]
 
     GENDER_CHOICES = [('Male', 'Male (পুরুষ)'), ('Female', 'Female (মহিলা)')]
-    VACCINATED_CHOICES = [('YES', 'Vaccinated (টিকা দেওয়া)'), ('PARTLY', 'Partly vaccinated (আংশিক)'),
-                          ('NO', 'Not vaccinated (টিকা দেওয়া নেই)')]
+    VACCINATED_CHOICES = [('YES', 'All vaccines (সব টিকা)'), ('PARTLY', 'Some vaccines (কিছু টিকা)'),
+                          ('NO', 'No vaccine (একটিও না)')]
     OUTCOME_CHOICES = [
         ('RECOVERED', 'Recovered (সুস্থ)'), ('IMPROVING', 'Improving (উন্নতি হচ্ছে)'),
         ('SAME', 'No change (একই আছে)'), ('REFERRED', 'Referred elsewhere (অন্যত্র পাঠানো)'),
@@ -130,6 +132,7 @@ class Appointment(models.Model):
     pet_name = models.CharField(max_length=100)
     pet_species = models.CharField(max_length=50, default='Dog')
     pet_breed = models.CharField(max_length=100, blank=True, null=True)
+    breed_type = models.CharField(max_length=10, choices=Pet.BREED_TYPES, blank=True, default='')
     pet_age = models.CharField(max_length=50, blank=True, null=True)
     
     kind = models.CharField(max_length=10, choices=KIND_CHOICES, default='VISIT')
@@ -214,7 +217,14 @@ class Appointment(models.Model):
 
 class Vaccine(models.Model):
     """One vaccine a pet got, and when the next dose is due. Staff add it, or the owner writes down an old one."""
-    COMMON = ['Rabies', 'DHPPi', 'Leptospirosis', 'Kennel cough', 'Cat flu (FVRCP)', 'Feline leukaemia', 'Deworming', 'Tick and flea']
+    # name, the animals it is for (empty means all), days until the next one. The doctor can change every date.
+    USUAL = [
+        ('Rabies', (), 365), ('DHPPi', ('Dog',), 365), ('Leptospirosis', ('Dog',), 365), ('Coronavirus', ('Dog',), 365),
+        ('Kennel cough', ('Dog',), 365), ('Cat flu (FVRCP)', ('Cat',), 365), ('Feline leukaemia', ('Cat',), 365),
+        ('Deworming', (), 90), ('Tick and flea', (), 30),
+    ]
+    NOT_VACCINES = ('Deworming', 'Tick and flea')  # given on the same list, but "fully vaccinated" does not depend on them
+    COMMON = [name for name, _, _ in USUAL]
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, related_name='vaccines')
     pet = models.ForeignKey('accounts.Pet', on_delete=models.CASCADE, null=True, blank=True, related_name='vaccines')
@@ -232,3 +242,36 @@ class Vaccine(models.Model):
 
     def __str__(self):
         return f'{self.pet_name}: {self.name}'
+
+
+class PrescriptionPhoto(models.Model):
+    """The paper the doctor wrote, photographed or scanned. Opened by a signed link only."""
+    visit = models.ForeignKey(Appointment, on_delete=models.CASCADE, related_name='prescriptions')
+    file = models.FileField(upload_to='prescriptions/', storage=private_storage)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
+
+    @property
+    def is_pdf(self):
+        return self.file.name.lower().endswith('.pdf')
+
+    def __str__(self):
+        return f'{self.visit_id}: {self.file.name}'
+
+
+class RecoveryUpdate(models.Model):
+    """How the pet is doing some days after the visit."""
+    visit = models.ForeignKey(Appointment, on_delete=models.CASCADE, related_name='updates')
+    day = models.DateField()
+    outcome = models.CharField(max_length=20, choices=Appointment.OUTCOME_CHOICES, blank=True, default='')
+    note = models.TextField(blank=True, default='')
+    photo = models.ImageField(upload_to='recovery/', storage=private_storage, blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-day', '-id']
+
+    def __str__(self):
+        return f'{self.visit_id}: {self.day} {self.outcome}'

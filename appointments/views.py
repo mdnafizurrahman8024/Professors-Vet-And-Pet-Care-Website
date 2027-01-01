@@ -49,6 +49,7 @@ def book_appointment_view(request):
             'owner_name', 'owner_phone', 'owner_email', 'owner_address', 'pet_name', 'pet_species',
             'pet_breed', 'pet_age', 'service_type', 'symptoms')}
         details['pet_species'] = details['pet_species'] or 'Dog'
+        details['breed_type'] = services.breed_type(request.POST.get('breed_type'))
         chosen = request.POST.get('pet_id', '')
         pet = user_pets.filter(id=chosen).first() if chosen.isdigit() else None
         details['pet_name'] = details['pet_name'] or (pet.name if pet else 'Pet')
@@ -77,10 +78,10 @@ def book_appointment_view(request):
         'owner_name': user.get_full_name() if user else '', 'owner_phone': getattr(user, 'phone', None) or '',
         'owner_email': getattr(user, 'email', None) or '', 'owner_address': getattr(user, 'address', None) or '',
         'pet_name': initial_pet.name if initial_pet else '', 'pet_species': initial_pet.species if initial_pet else '',
-        'pet_breed': (initial_pet.breed or '') if initial_pet else ''}
+        'pet_breed': (initial_pet.breed or '') if initial_pet else '', 'breed_type': initial_pet.breed_type if initial_pet else ''}
     return render(request, 'appointments/book.html', {
         'user_pets': user_pets, 'initial_pet': initial_pet, 'form': form,
-        'chosen': chosen, 'kind': kind, 'species': Pet.SPECIES_CHOICES,
+        'chosen': chosen, 'kind': kind, 'species': Pet.SPECIES_CHOICES, 'breed_types': Pet.BREED_TYPES,
         'min_date': today.isoformat(),
         'max_date': (today + timedelta(days=ClinicInfo.current().booking_days_ahead)).isoformat(),
         'default_date': request.POST.get('appointment_date') or (

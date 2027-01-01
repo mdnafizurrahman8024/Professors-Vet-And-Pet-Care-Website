@@ -8,11 +8,12 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
+from accounts.models import CustomUser, Pet
 from core.bangla import DAYS, MONTHS, clock, digits
 from core.models import ClinicInfo
 from inbox.services import tell_clinic, tell_customer
 
-from .models import KIND_CHOICES, Appointment, ClosedDate, DoctorSchedule, Service
+from .models import KIND_CHOICES, Appointment, ClosedDate, DoctorSchedule, Service, Vaccine
 
 SURGERY_MINUTES = 120
 Held = namedtuple('Held', 'kind starts ends')
@@ -320,7 +321,11 @@ _STAFF_TEXT = {
     'diagnosis': 120, 'doctor_advice': 5000, 'prescribed_medicines': 5000, 'cancel_reason': 255, 'tests': 5000,
 }
 _STAFF_CHOICES = {'pet_gender': Appointment.GENDER_CHOICES, 'vaccinated': Appointment.VACCINATED_CHOICES,
-                  'outcome': Appointment.OUTCOME_CHOICES}
+                  'outcome': Appointment.OUTCOME_CHOICES, 'breed_type': Pet.BREED_TYPES}
+
+
+def breed_type(value):
+    return value if value in dict(Pet.BREED_TYPES) else ''
 
 
 def _measured(data, key, low, high):
@@ -397,6 +402,9 @@ def staff_save(data, staff, visit=None):
         visit.status = data['status']
     if before and (visit.status not in ('PENDING', 'CONFIRMED') or before[1:] != (visit.appointment_date, visit.appointment_time)):
         _clear_offer(visit)
+    if not visit.user_id and visit.owner_email:
+        # The owner proved this address is theirs, so the visit belongs in that account.
+        visit.user = CustomUser.objects.filter(email__iexact=visit.owner_email, is_verified=True, is_active=True).first()
     visit.save()
     if before:
         _tell_what_changed(visit, before)
@@ -404,6 +412,16 @@ def staff_save(data, staff, visit=None):
         set_payment(visit, data['payment_status'], staff)
         visit.save()
     return visit
+
+
+def visits_of(user):
+    """Everything this person booked, and visits the clinic wrote down for the same confirmed email before there was an account."""
+    if user.is_verified and user.email:
+        older = list(Appointment.objects.filter(user=None, owner_email__iexact=user.email).values_list('pk', flat=True))
+        if older:
+            Appointment.objects.filter(pk__in=older, user=None).update(user=user)
+            Vaccine.objects.filter(visit__in=older, user=None).update(user=user)
+    return Appointment.objects.filter(user=user).prefetch_related('vaccines', 'prescriptions', 'updates')
 
 
 def _tell_what_changed(visit, before):

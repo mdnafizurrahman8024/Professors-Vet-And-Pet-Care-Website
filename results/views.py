@@ -14,7 +14,7 @@ def for_charts(data):
     for row in data['months']:
         row['height'] = round(100 * row['patients'] / tallest)
         row['date'] = date.fromisoformat(f"{row['month']}-01")
-    lists = [data[key] for key in ('products', 'species', 'diseases', 'services', 'surgeries')]
+    lists = [data[key] for key in ('products', 'species', 'breeds', 'diseases', 'services', 'surgeries')]
     for rows in [*lists, *[group['diseases'] for group in data['diseases_by_pet']]]:
         most = max([r['count'] for r in rows] + [1])
         for row in rows:

@@ -3,7 +3,9 @@ from django.db import transaction
 from rest_framework import serializers
 
 from accounts.models import Pet
-from appointments.models import Appointment, ClosedDate, DoctorSchedule, Service, Vaccine
+from appointments.care import file_url
+from appointments.models import (
+    Appointment, ClosedDate, DoctorSchedule, PrescriptionPhoto, RecoveryUpdate, Service, Vaccine)
 from appointments.prescription import prescription_url
 from community.models import Review
 from core.bilingual import keep_bangla
@@ -218,7 +220,7 @@ class ClinicSerializer(BilingualSerializer):
 class PetSerializer(serializers.ModelSerializer):
     class Meta:
         model = Pet
-        fields = ['id', 'name', 'species', 'breed', 'gender', 'age_years', 'age_months', 'weight_kg',
+        fields = ['id', 'name', 'species', 'breed', 'breed_type', 'gender', 'age_years', 'age_months', 'weight_kg',
                   'medical_history', 'photo']
 
 
@@ -228,7 +230,32 @@ class VaccineSerializer(serializers.ModelSerializer):
         fields = ['id', 'pet', 'pet_name', 'name', 'given_on', 'next_due', 'by_clinic']
 
 
+class PrescriptionPhotoSerializer(serializers.ModelSerializer):
+    url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PrescriptionPhoto
+        fields = ['id', 'url', 'is_pdf']
+
+    def get_url(self, obj):
+        return file_url(obj)
+
+
+class RecoveryUpdateSerializer(serializers.ModelSerializer):
+    photo_url = serializers.SerializerMethodField()
+    outcome_display = serializers.CharField(source='get_outcome_display', read_only=True)
+
+    class Meta:
+        model = RecoveryUpdate
+        fields = ['id', 'day', 'outcome', 'outcome_display', 'note', 'photo_url']
+
+    def get_photo_url(self, obj):
+        return file_url(obj)
+
+
 class AppointmentSerializer(serializers.ModelSerializer):
+    prescriptions = PrescriptionPhotoSerializer(many=True, read_only=True)
+    updates = RecoveryUpdateSerializer(many=True, read_only=True)
     slip_url = serializers.SerializerMethodField()
     prescription_url = serializers.SerializerMethodField()
     vaccines = VaccineSerializer(many=True, read_only=True)
@@ -244,11 +271,12 @@ class AppointmentSerializer(serializers.ModelSerializer):
         model = Appointment
         fields = [
             'id', 'booking_id', 'owner_name', 'owner_phone', 'owner_email', 'owner_address', 'pet_name',
-            'pet_species', 'pet_breed', 'pet_age', 'kind', 'service_type', 'duration_minutes', 'appointment_date', 'appointment_time',
+            'pet_species', 'pet_breed', 'breed_type', 'pet_age', 'kind', 'service_type', 'duration_minutes', 'appointment_date', 'appointment_time',
             'time_display', 'symptoms', 'status', 'source', 'diagnosis', 'doctor_advice', 'prescribed_medicines', 'consultation_fee',
             'payment_method', 'payment_status', 'transaction_id', 'cancel_reason', 'can_change', 'created_at', 'slip_url',
             'has_offer', 'offered_date', 'offered_time', 'offered_display', 'offered_note', 'pet_gender', 'weight_kg',
-            'temperature_c', 'vaccinated', 'tests', 'outcome', 'follow_up_date', 'prescription_url', 'vaccines']
+            'temperature_c', 'vaccinated', 'tests', 'outcome', 'follow_up_date', 'prescription_url', 'vaccines',
+            'prescriptions', 'updates']
 
     def get_slip_url(self, obj):
         return slip_url(obj)

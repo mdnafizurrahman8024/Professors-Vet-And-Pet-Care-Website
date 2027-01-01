@@ -138,7 +138,7 @@
                         </div>
                         <div>
                             <h4 class="font-semibold text-base text-slate-900 dark:text-white">{{ pet.name }}</h4>
-                            <p class="text-sm text-slate-500 dark:text-slate-400">{{ pet.get_species_display|label }}{% if pet.breed %}, {{ pet.breed }}{% endif %}</p>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">{{ pet.get_species_display|label }}{% if pet.breed %}, {{ pet.breed }}{% endif %}{% if pet.breed_type %}, {{ pet.get_breed_type_display|label }}{% endif %}</p>
                             <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                                 {% if pet.gender != 'Unknown' %}{{ pet.get_gender_display|label }}, {% endif %}{{ pet.age_years }} {% t 'years' 'বছর' %}{% if pet.age_months %} {{ pet.age_months }} {% t 'months' 'মাস' %}{% endif %}
                             </span>
@@ -157,7 +157,7 @@
                             {% if not v.by_clinic %}<form method="post" action="{% url 'delete_vaccine' v.pk %}">{% csrf_token %}<button class="underline text-slate-500">{% t 'Remove' 'বাদ দিন' %}</button></form>{% endif %}</div>{% empty %}<p class="mt-1 text-slate-500 dark:text-slate-400">{% t 'Write them down and we remind you before the next one' 'লিখে রাখুন, পরেরটির আগে মনে করিয়ে দেব' %}</p>{% endfor %}
                         <details class="mt-2"><summary class="cursor-pointer font-medium text-brand-700 dark:text-brand-400">{% t 'Add a vaccine' 'টিকা যোগ করুন' %}</summary>
                             <form method="post" action="{% url 'add_vaccine' %}" class="mt-2 grid grid-cols-2 gap-2">{% csrf_token %}<input type="hidden" name="pet" value="{{ pet.pk }}">
-                                <label class="col-span-2">{% t 'Which vaccine' 'কোন টিকা' %}<select name="name" class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">{% for x in common_vaccines %}<option value="{{ x }}">{{ x|say }}</option>{% endfor %}</select></label>
+                                <label class="col-span-2">{% t 'Which vaccine' 'কোন টিকা' %}<select name="name" class="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">{% for x in pet.usual_vaccines %}<option value="{{ x }}">{{ x|say }}</option>{% endfor %}</select></label>
                                 <label>{% t 'Given on' 'দেওয়ার তারিখ' %}<input type="date" name="given_on" class="mt-1 w-full h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
                                 <label>{% t 'Next date' 'পরের তারিখ' %}<input type="date" name="next_due" class="mt-1 w-full h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"></label>
                                 <button class="col-span-2 h-10 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold">{% t 'Save' 'সেভ করুন' %}</button></form></details>
@@ -209,9 +209,15 @@
                             {{ pet_form.gender }}
                         </div>
                     </div>
-                    <div>
-                        <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Breed' 'জাত' %}</label>
-                        {{ pet_form.breed }}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Deshi, cross or foreign' 'দেশি, ক্রস নাকি বিদেশি' %}</label>
+                            {{ pet_form.breed_type }}
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">{% t 'Breed' 'জাত' %}</label>
+                            {{ pet_form.breed }}
+                        </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
@@ -316,6 +322,7 @@
                             </details>{% endif %}
                         </td>
                     </tr>
+                    {% if apt.prescriptions.all or apt.vaccines.all or apt.updates.all %}<tr class="block md:table-row"><td colspan="6" class="block md:table-cell px-2 md:px-3 pb-5">{% include 'accounts/_care.html' with visit=apt %}</td></tr>{% endif %}
                     {% empty %}
                     <tr>
                         <td colspan="6" class="py-8 text-center text-slate-400">

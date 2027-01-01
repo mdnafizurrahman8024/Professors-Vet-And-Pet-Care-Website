@@ -157,11 +157,12 @@ class PetForm(forms.ModelForm):
 
     class Meta:
         model = Pet
-        fields = ['name', 'species', 'breed', 'gender', 'age_years', 'age_months', 'weight_kg', 'medical_history', 'photo']
+        fields = ['name', 'species', 'breed', 'breed_type', 'gender', 'age_years', 'age_months', 'weight_kg', 'medical_history', 'photo']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm', 'placeholder': "Pet's name"}),
             'species': forms.Select(attrs={'class': 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm'}),
             'breed': forms.TextInput(attrs={'class': 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm', 'placeholder': "e.g. Persian, German Shepherd, Local"}),
+            'breed_type': forms.Select(attrs={'class': 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm'}),
             'gender': forms.Select(attrs={'class': 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm'}),
             'age_years': forms.NumberInput(attrs={'class': 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm', 'min': 0}),
             'age_months': forms.NumberInput(attrs={'class': 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm', 'min': 0, 'max': 11}),

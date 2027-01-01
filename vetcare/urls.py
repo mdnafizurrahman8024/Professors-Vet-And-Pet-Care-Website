@@ -3,6 +3,7 @@ from django.conf import settings
 from django.views.generic import RedirectView
 from django.views.static import serve
 
+from appointments.care import visit_file
 from appointments.prescription import prescription
 from results.views import results_page
 from shop.slips import payment_slip
@@ -21,6 +22,7 @@ urlpatterns = [
     path('results/', results_page, name='results'),
     path('slip/<str:token>/', payment_slip, name='payment_slip'),
     path('prescription/<str:token>/', prescription, name='prescription'),
+    path('visit-file/<str:token>/', visit_file, name='visit_file'),
     # The admin's address before January 2027
     re_path(r'^manage/(?P<rest>.*)$', RedirectView.as_view(url='/admin/%(rest)s', query_string=True)),
     path('api/v1/', include('api.urls')),

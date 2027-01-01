@@ -1,13 +1,16 @@
 """Vaccines, and the reminders owners get about them, about tomorrow's booking and about the next visit."""
 import logging
 from datetime import timedelta
+from urllib.parse import quote
 
 from django.conf import settings
 from django.db.models import Q
 from django.utils.dateparse import parse_date
 
+from accounts.backends import phone_variants
 from core.bangla import DAYS, MONTHS, clock, digits, to_bangla
 from core.models import ClinicInfo
+from inbox.mail import can_email
 from inbox.services import tell_customer
 
 from .models import Appointment, Vaccine
@@ -58,8 +61,11 @@ def _day_bn(day):
     return f'{DAYS[day.weekday()]}, {digits(day.day)} {MONTHS[day.month - 1]}'
 
 
-def _wants(user):
-    return user is None or (user.is_active and user.reminders_on)
+def _way(user, visit):
+    """How a reminder can reach the owner by itself: 'app', 'email', or '' when the clinic has to call or write."""
+    if user:
+        return 'app' if user.is_active and user.reminders_on else ''
+    return 'email' if visit and visit.owner_email and can_email() else ''
 
 
 def _visits_tomorrow(today):
@@ -87,29 +93,46 @@ def follow_ups(today, days):
 def vaccines_due(today, days):
     """The newest record of each vaccine only: a later dose replaces the older date."""
     due = Vaccine.objects.filter(next_due__range=(today, today + timedelta(days=days))).select_related('user', 'visit').order_by('next_due')
+    due = list(due)
+    later = {}
+    same = Q(pet_id__in={v.pet_id for v in due if v.pet_id}) | Q(pet_id=None, visit_id__in={v.visit_id for v in due if not v.pet_id})
+    for pet, visit, name, given in Vaccine.objects.filter(same, given_on__gt=today - timedelta(days=3650)).values_list(
+            'pet_id', 'visit_id', 'name', 'given_on') if due else ():
+        key = (pet, None if pet else visit, name.lower())
+        later[key] = max(given, later.get(key, given))
     found = []
     for v in due:
-        same = Q(pet_id=v.pet_id) if v.pet_id else Q(visit_id=v.visit_id)
-        if not Vaccine.objects.filter(same, name__iexact=v.name, given_on__gt=v.given_on or v.created_at.date()).exists():
+        newest = later.get((v.pet_id, None if v.pet_id else v.visit_id, v.name.lower()))
+        if not newest or newest <= (v.given_on or v.created_at.date()):
             found.append(v)
     return found
 
 
+def _follow_up_words(visit):
+    day = visit.follow_up_date
+    return (f'The doctor asked to see {visit.pet_name} again on {_day(day)}. Please book a time.',
+            f'ডাক্তার {visit.pet_name}-কে {_day_bn(day)} আবার দেখতে চেয়েছেন। একটি সময় বুক করুন।')
+
+
+def _vaccine_words(v):
+    return (f'{v.pet_name} is due for {v.name} on {_day(v.next_due)}. Please book a time.',
+            f'{v.pet_name}-এর {to_bangla(v.name)} দেওয়ার তারিখ {_day_bn(v.next_due)}। একটি সময় বুক করুন।')
+
+
 def _follow_ups(today):
     for visit in follow_ups(today, VISIT_DAYS):
-        day = visit.follow_up_date
-        if visit.reminded_follow_up != day:
-            yield (visit, 'reminded_follow_up', day, visit,
-                   f'The doctor asked to see {visit.pet_name} again on {_day(day)}. Please book a time.',
-                   f'ডাক্তার {visit.pet_name}-কে {_day_bn(day)} আবার দেখতে চেয়েছেন। একটি সময় বুক করুন।')
+        if visit.reminded_follow_up != visit.follow_up_date:
+            yield (visit, 'reminded_follow_up', visit.follow_up_date, visit, *_follow_up_words(visit))
 
 
 def _vaccines(today):
     for v in vaccines_due(today, VACCINE_DAYS):
         if v.reminded_for != v.next_due:
-            yield (v, 'reminded_for', v.next_due, v.visit,
-                   f'{v.pet_name} is due for {v.name} on {_day(v.next_due)}. Please book a time.',
-                   f'{v.pet_name}-এর {to_bangla(v.name)} দেওয়ার তারিখ {_day_bn(v.next_due)}। একটি সময় বুক করুন।')
+            yield (v, 'reminded_for', v.next_due, v.visit, *_vaccine_words(v))
+
+
+def _mark(item, field, day):
+    return type(item).objects.filter(pk=item.pk).filter(Q(**{field: None}) | ~Q(**{field: day})).update(**{field: day})
 
 
 def send_reminders(today=None):
@@ -117,9 +140,11 @@ def send_reminders(today=None):
     today = today or local_now().date()
     sent = 0
     for item, field, day, visit, text, text_bn in [*_visits_tomorrow(today), *_follow_ups(today), *_vaccines(today)]:
+        # Nobody is marked as told when nothing can be sent. They stay on the clinic's own list.
+        if not _way(item.user, visit):
+            continue
         # Only one server process can move the date, so nobody gets the same reminder twice.
-        changed = type(item).objects.filter(pk=item.pk).exclude(**{field: day}).update(**{field: day})
-        if changed and _wants(item.user) and (item.user_id or (visit and visit.owner_email)):
+        if _mark(item, field, day):
             tell_customer('REMINDER', text, text_bn, visit=visit, user=item.user)
             sent += 1
     return sent
@@ -145,14 +170,31 @@ def run_once_a_day():
         log.exception('The reminders could not be sent')
 
 
+def _due_row(item, kind, day, what, user, visit, told, words):
+    phone = (user and user.phone) or (visit.owner_phone if visit else '')
+    text = f'{words[1]}\n\n{words[0]}\n\n{ClinicInfo.current().clinic_name}, {ClinicInfo.current().cell_number}'
+    # wa.me wants the number with the country code and nothing else.
+    number = ''.join(ch for ch in phone_variants(phone)[-1] if ch.isdigit()) if phone else ''
+    return {'day': day, 'pet_name': item.pet_name, 'what': what, 'kind': kind, 'id': item.pk, 'visit': visit and visit.pk,
+            'name': str(user) if user else visit.owner_name if visit else '', 'phone': phone, 'told': told, 'way': _way(user, visit),
+            'whatsapp': f'https://wa.me/{number}?text={quote(text)}' if number else '',
+            'sms': f'sms:+{number}?&body={quote(text)}' if number else ''}
+
+
 def due_soon(days=14):
-    """For the clinic: whom to call. People without an account cannot be reminded by the app."""
+    """Everything due, with how each owner is told. Where 'way' is empty the clinic calls or presses WhatsApp or SMS."""
     today = local_now().date()
-    rows = [{'day': v.follow_up_date, 'pet_name': v.pet_name, 'what': 'Next visit', 'name': v.owner_name, 'phone': v.owner_phone,
-             'visit': v.pk, 'told': v.reminded_follow_up == v.follow_up_date} for v in follow_ups(today, days)]
-    for v in vaccines_due(today, days):
-        owner = v.user
-        rows.append({'day': v.next_due, 'pet_name': v.pet_name, 'what': v.name, 'visit': v.visit_id,
-                     'name': str(owner) if owner else v.visit.owner_name, 'phone': (owner and owner.phone) or (v.visit.owner_phone if v.visit else ''),
-                     'told': v.reminded_for == v.next_due})
+    rows = [_due_row(v, 'visit', v.follow_up_date, 'Next visit', v.user, v, v.reminded_follow_up == v.follow_up_date,
+                     _follow_up_words(v)) for v in follow_ups(today, days)]
+    rows += [_due_row(v, 'vaccine', v.next_due, v.name, v.user, v.visit, v.reminded_for == v.next_due, _vaccine_words(v))
+             for v in vaccines_due(today, days)]
     return sorted(rows, key=lambda row: row['day'])
+
+
+def mark_told(kind, pk):
+    """The clinic called or wrote to this owner itself."""
+    model, field, date = (Vaccine, 'reminded_for', 'next_due') if kind == 'vaccine' else (
+        Appointment, 'reminded_follow_up', 'follow_up_date')
+    item = model.objects.filter(pk=pk).first()
+    if item and getattr(item, date):
+        _mark(item, field, getattr(item, date))

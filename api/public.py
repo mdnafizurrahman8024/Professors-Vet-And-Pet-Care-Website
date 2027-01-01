@@ -327,7 +327,7 @@ def _signed_in(request):
 
 @api_view(['GET'])
 def my_appointments(request):
-    return Response(many(s.AppointmentSerializer, Appointment.objects.filter(user=request.user).prefetch_related('vaccines'), request))
+    return Response(many(s.AppointmentSerializer, booking.visits_of(request.user), request))
 
 
 @api_view(['POST'])
@@ -344,6 +344,7 @@ def book(request):
     for key, label in (('pet_name', "your pet's name"), ('symptoms', 'the reason for the visit')):
         if not details[key]:
             raise ValidationError({'detail': f'Please enter {label}.'})
+    details['breed_type'] = booking.breed_type(data.get('breed_type'))
     pet = Pet.objects.filter(pk=data.get('pet_id') or 0, owner=user).first() if user else None
     appointment = booking.book(
         day=_day(data.get('date')), time_text=str(data.get('time', '')), details=details, user=user, pet=pet,

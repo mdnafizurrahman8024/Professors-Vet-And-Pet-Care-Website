@@ -1,4 +1,6 @@
 {% load clinic %}{% if GOOGLE_CLIENT_ID %}
+{# Google knows this computer as localhost only. #}
+<script>if (location.hostname === '127.0.0.1') location.hostname = 'localhost';</script>
 <div class="flex items-center gap-4 my-5 text-sm text-slate-500"><span class="flex-1 border-t border-slate-200 dark:border-slate-800"></span>{% t 'or' 'অথবা' %}<span class="flex-1 border-t border-slate-200 dark:border-slate-800"></span></div>
 <form id="google-form" method="post" action="{% url 'google_login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% csrf_token %}<input type="hidden" name="credential"></form>
 <div id="google-button" class="flex justify-center min-h-11"></div>

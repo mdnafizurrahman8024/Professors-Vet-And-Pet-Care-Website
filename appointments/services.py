@@ -8,8 +8,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
-from accounts.backends import clean_number, phone_variants
-from accounts.forms import BAD_PHONE, NEED_PHONE
+from accounts.backends import phone_variants
 from accounts.models import CustomUser, Pet
 from core.bangla import DAYS, MONTHS, clock, digits
 from core.models import ClinicInfo
@@ -184,8 +183,8 @@ def book(*, day, time_text, details, user=None, pet=None, payment_method='COD', 
         details['owner_name'] = details.get('owner_name') or user.get_full_name()
         details['owner_phone'] = details.get('owner_phone') or user.phone or ''
         details['owner_email'] = details.get('owner_email') or user.email
-    if clinic.contact_required and not clean_number(details.get('owner_phone')):
-        raise BookingError(BAD_PHONE if details.get('owner_phone') else NEED_PHONE)
+    if clinic.contact_required and not (details.get('owner_phone') or details.get('owner_email')):
+        raise BookingError('Please enter a phone number or email, so the clinic can reach you.')
     fee = service.fee if service.fee is not None else clinic.consultation_fee if service.kind == 'VISIT' else 0
     # When the clinic has not set a price yet there is nothing to pay in advance.
     method, trx, payment_status = check_payment(payment_method or 'COD', transaction_id) if fee else ('COD', '', 'UNPAID')

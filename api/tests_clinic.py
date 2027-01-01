@@ -76,12 +76,11 @@ class SurgeryBookingTests(Base):
             'date': self.day.isoformat(), 'time': '10:30'}, format='json')
         self.assertEqual((moved.status_code, moved.data['duration_minutes']), (200, 90))
 
-    def test_a_booking_needs_a_phone_number_unless_the_clinic_switches_it_off(self):
-        for phone, words in (('', 'WhatsApp number'), ('12', '11 digits')):
-            self.assertIn(words, self.book('12:00', owner_phone=phone, owner_email='rima@mail.com').data['message'])
-        self.assertContains(self.client.get('/appointments/book/'), 'type="tel" required')
-        ClinicInfo.objects.update(contact_required=False)
+    def test_owner_details_are_optional_unless_the_clinic_asks(self):
         self.assertEqual(self.book('10:00', owner_phone='').data['owner_phone'], '')
+        self.assertContains(self.client.get('/appointments/book/'), 'optional')
+        ClinicInfo.objects.update(contact_required=True)
+        self.assertEqual(self.book('12:00', owner_phone='').status_code, 400)
         done = self.book('12:00', owner_phone='', owner_email='rima@mail.com', owner_address='Kazihata')
         self.assertEqual(done.status_code, 201)
         found = self.api.post('/api/v1/track/', {'reference': done.data['booking_id'], 'phone': 'Rima@mail.com'}, format='json')

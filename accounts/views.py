@@ -321,10 +321,9 @@ def google_login_view(request):
     _sign_in(request, user)
     if safe_next(request, '').startswith('/admin/'):
         return redirect(safe_next(request, 'manage_home'))
-    if not user.phone and not user.is_staff:  # Google gives the email only
-        messages.info(request, t('One more step: add your phone or WhatsApp number, so the clinic can reach you.',
-                                 'আর একটি ধাপ: আপনার ফোন বা WhatsApp নম্বর দিন, যাতে ক্লিনিক জানাতে পারে।'))
-        return redirect('/accounts/dashboard/?tab=profile')
+    if not user.has_usable_password() and not user.phone:
+        messages.info(request, t('Add your phone number, so the clinic can call you.',
+                                 'আপনার ফোন নম্বর যোগ করুন, যাতে ক্লিনিক কল করতে পারে।'))
     return redirect(safe_next(request, 'user_dashboard'))
 
 

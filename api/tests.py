@@ -370,6 +370,16 @@ class AdminAccessTests(Base):
         self.assertNotContains(page, 'evil.example', status_code=403)
         self.assertEqual(old.post('/shop/cart/update/', '{}', content_type='application/json').json()['message'][:13], 'This page was')
 
+    def test_language_and_theme_are_behind_one_icon(self):
+        page = self.client.get('/').content.decode()
+        panel = page[page.index('id="look"'):page.index('</header>')]
+        for part in ('value="en"', 'value="bn"', 'data-theme="light"', 'data-theme="dark"', 'data-theme="system"'):
+            self.assertEqual((page.count(part), panel.count(part)), (1, 1), part)
+        self.client.force_login(self.user)
+        page = self.client.get('/accounts/dashboard/')
+        self.assertContains(page, 'href="/accounts/logout/"')
+        self.assertContains(page, 'Visits and surgeries (0)')
+
     def test_every_class_has_a_style(self):
         from styles.build import ROOT, without_style
         known = set(json.loads((ROOT / 'styles' / 'no_style.json').read_text(encoding='utf-8')))

@@ -132,7 +132,7 @@ def dashboard_view(request):
     pets = Pet.objects.filter(owner=user).prefetch_related('vaccines').order_by('-created_at')
     for pet in pets:
         pet.usual_vaccines = usual_vaccines(pet.species)
-    appointments = visits_of(user) if active_tab == 'appointments' else []
+    appointments = visits_of(user)
     orders = Order.objects.filter(user=user).prefetch_related('items').order_by('-created_at')
     if request.method == 'POST' and 'change_photo' in request.POST:
         try:

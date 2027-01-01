@@ -141,7 +141,7 @@
                 {% icon 'cart' %}
                 <span id="cart-badge-count" class="{% if not cart_count %}hidden {% endif %}absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-700 text-white text-[11px] font-semibold flex items-center justify-center">{{ cart_count|default:"0" }}</span>
             </a>
-            <button id="menu-btn" type="button" aria-controls="site-menu" aria-expanded="false" class="w-9 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Menu, language and theme' 'মেনু, ভাষা ও থিম' %}">{% icon 'menu' %}</button>
+            <button id="look-btn" type="button" aria-controls="look" aria-expanded="false" class="w-9 h-10 sm:w-10 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'Language and theme' 'ভাষা ও থিম' %}" title="{% t 'Language and theme' 'ভাষা ও থিম' %}">{% icon 'settings' %}</button>
             {% if user.is_authenticated %}
             <a href="{% url 'user_dashboard' %}" class="shrink-0 flex items-center gap-2 rounded-full sm:pr-3 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="{% t 'My account' 'আমার অ্যাকাউন্ট' %}">
                 {% if user.avatar %}<img src="{{ user.avatar.url }}" alt="" class="w-9 h-9 rounded-full object-cover">
@@ -153,31 +153,17 @@
             {% endif %}
         </div>
 
-        <div id="site-menu" class="hidden absolute right-3 sm:right-6 top-[60px] w-[calc(100%-1.5rem)] max-w-xs rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-2 text-sm">
+        <div id="look" class="hidden absolute right-3 sm:right-6 top-[60px] w-[calc(100%-1.5rem)] max-w-xs rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-3 text-sm">
+            <p class="px-1 pb-1.5 font-medium text-slate-600 dark:text-slate-300">{% t 'Language' 'ভাষা' %}</p>
             <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800" role="group" aria-label="{% t 'Language' 'ভাষা' %}">
                 {% for code, name in LANGS %}<form action="{% url 'set_language' %}" method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="language" value="{{ code }}">
                     <button class="w-full h-10 rounded-lg font-medium {% if is_bangla and code == 'bn' or not is_bangla and code == 'en' %}bg-white dark:bg-slate-950 shadow-sm font-semibold{% else %}text-slate-600 dark:text-slate-300{% endif %}">{{ name }}</button></form>{% endfor %}
             </div>
-            <div class="grid grid-cols-3 gap-1 p-1 mt-2 rounded-xl bg-slate-100 dark:bg-slate-800" role="group" aria-label="{% t 'Theme' 'থিম' %}">
+            <p class="px-1 pt-3 pb-1.5 font-medium text-slate-600 dark:text-slate-300">{% t 'Theme' 'থিম' %}</p>
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800" role="group" aria-label="{% t 'Theme' 'থিম' %}">
                 <button type="button" data-theme="light" class="theme-btn h-10 rounded-lg flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300">{% icon 'sun' 'w-4 h-4' %}{% t 'Light' 'লাইট' %}</button>
                 <button type="button" data-theme="dark" class="theme-btn h-10 rounded-lg flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300">{% icon 'moon' 'w-4 h-4' %}{% t 'Dark' 'ডার্ক' %}</button>
-                <button type="button" data-theme="system" class="theme-btn h-10 rounded-lg flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300">{% icon 'system' 'w-4 h-4' %}{% t 'Auto' 'অটো' %}</button>
-            </div>
-            <div class="mt-2 font-medium text-slate-700 dark:text-slate-200">
-                {% if user.is_authenticated %}
-                <a href="{% url 'user_dashboard' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Profile and photo' 'প্রোফাইল ও ছবি' %}</a>
-                <a href="{% url 'inbox' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Messages to the clinic' 'ক্লিনিককে মেসেজ' %}</a>
-                <a href="{% url 'user_dashboard' %}?tab=appointments" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'My visits' 'আমার ভিজিট' %}</a>
-                <a href="{% url 'user_dashboard' %}?tab=orders" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'My orders' 'আমার অর্ডার' %}</a>
-                {% else %}
-                <a href="{% url 'register' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Create an account' 'নতুন অ্যাকাউন্ট খুলুন' %}</a>
-                {% endif %}
-                <div class="my-1 border-t border-slate-200 dark:border-slate-800"></div>
-                <a href="{% url 'home' %}#doctor-profile" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'About the doctor' 'ডাক্তার পরিচিতি' %}</a>
-                {% if clinic.show_results %}<a href="{% url 'results' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Clinic results' 'ক্লিনিকের ফলাফল' %}</a>{% endif %}
-                <a href="{% url 'location' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Map and directions' 'ম্যাপ ও রাস্তা' %}</a>
-                <button type="button" data-install class="hidden w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Keep it as an app' 'অ্যাপ করে রাখুন' %}</button>
-                {% if user.is_authenticated %}<a href="{% url 'logout' %}" class="block px-3 py-2.5 rounded-lg text-rose-700 dark:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Log out' 'লগ আউট' %}</a>{% endif %}
+                <button type="button" data-theme="system" class="theme-btn h-10 rounded-lg flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300">{% icon 'system' 'w-4 h-4' %}{% t 'Default' 'ডিফল্ট' %}</button>
             </div>
         </div>
     </header>
@@ -234,6 +220,8 @@
         </div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div class="mt-10 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-x-6 gap-y-2 text-slate-500 dark:text-slate-400">
             <p class="w-full sm:w-auto sm:mr-auto">© {% now "Y" %} Professor's Vet &amp; Pet Care. {% t 'All rights reserved.' 'সর্বস্বত্ব সংরক্ষিত।' %}</p>
+            <a href="{% url 'home' %}#doctor-profile" class="hover:underline">{% t 'Doctor' 'ডাক্তার' %}</a>
+            {% if clinic.show_results %}<a href="{% url 'results' %}" class="hover:underline">{% t 'Results' 'ফলাফল' %}</a>{% endif %}
             <a href="{% url 'gallery_list' %}" class="hover:underline">{% t 'Gallery' 'গ্যালারি' %}</a>
             <a href="{% url 'location' %}" class="hover:underline">{% t 'Map' 'ম্যাপ' %}</a>
             <a href="{% url 'privacy' %}" class="hover:underline">{% t 'Privacy' 'গোপনীয়তা' %}</a>
@@ -242,14 +230,14 @@
     {% include '_bottom_nav.html' %}
 
     <script>
-        const menuButton = document.getElementById('menu-btn'), siteMenu = document.getElementById('site-menu');
-        function showMenu(open) {
-            siteMenu.classList.toggle('hidden', !open);
-            menuButton.setAttribute('aria-expanded', String(open));
+        const lookButton = document.getElementById('look-btn'), look = document.getElementById('look');
+        function showLook(open) {
+            look.classList.toggle('hidden', !open);
+            lookButton.setAttribute('aria-expanded', String(open));
         }
-        menuButton.addEventListener('click', (event) => { event.stopPropagation(); showMenu(siteMenu.classList.contains('hidden')); });
-        document.addEventListener('click', (event) => { if (!siteMenu.contains(event.target)) showMenu(false); });
-        document.addEventListener('keydown', (event) => { if (event.key === 'Escape') showMenu(false); });
+        lookButton.addEventListener('click', (event) => { event.stopPropagation(); showLook(look.classList.contains('hidden')); });
+        document.addEventListener('click', (event) => { if (!look.contains(event.target)) showLook(false); });
+        document.addEventListener('keydown', (event) => { if (event.key === 'Escape') showLook(false); });
 
         const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
         function applyTheme() {

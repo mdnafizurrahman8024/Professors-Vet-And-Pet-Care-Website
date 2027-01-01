@@ -373,6 +373,8 @@ class AdminAccessTests(Base):
         for shortcut in app['shortcuts']:
             self.assertIn(self.client.get(shortcut['url']).status_code, (200, 302))
         self.assertContains(self.client.get('/'), 'data-install')
+        for path in ('/', '/admin/login/'):  # an iPhone never offers it, so the steps are on the page
+            self.assertContains(self.client.get(path), 'Add to Home Screen')
         self.assertContains(self.client.get('/?lang=bn'), 'Add to Home Screen বাছুন')
         self.assertEqual(self.client.get('/health/').content, b'ok')
 

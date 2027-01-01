@@ -347,25 +347,14 @@
         {% endif %}
     </script>
 
-    <dialog id="install-help" aria-labelledby="install-title" class="w-[calc(100%-2rem)] max-w-sm rounded-2xl p-6 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm backdrop:bg-slate-950/60">
-        <h2 id="install-title" class="text-base font-semibold">{% t 'Keep it on your iPhone' 'আইফোনে অ্যাপ করে রাখুন' %}</h2>
-        <ol class="mt-3 space-y-2 list-decimal pl-5 leading-6">
-            <li>{% t 'Open this page in Safari' 'পেজটি Safari-তে খুলুন' %}</li>
-            <li>{% t 'Press Share, the box with an arrow up' 'Share চাপুন, তীর চিহ্ন দেওয়া বাক্সটি' %}</li>
-            <li translate="no">{% t 'Choose Add to Home Screen' 'Add to Home Screen বাছুন' %}</li>
-        </ol>
-        <form method="dialog"><button class="mt-5 w-full h-11 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold transition-colors">{% t 'OK' 'ঠিক আছে' %}</button></form>
-    </dialog>
+    {% include 'core/_iphone.html' %}
     <script>
-        // Chrome and Edge offer to install the site; an iPhone never does, so there the steps are shown.
-        const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-        const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
         function showInstall() {
-            const show = !installed && (window.installOffer || iPhone);
+            const show = !onHomeScreen && (window.installOffer || iPhone);
             document.querySelectorAll('[data-install]').forEach((el) => el.classList.toggle('hidden', !show));
         }
         document.querySelectorAll('[data-install]').forEach((el) => el.addEventListener('click', async () => {
-            if (!window.installOffer) { document.getElementById('install-help').showModal(); return; }
+            if (!window.installOffer) { showIPhoneSteps(); return; }
             window.installOffer.prompt();
             await window.installOffer.userChoice;
             window.installOffer = null;

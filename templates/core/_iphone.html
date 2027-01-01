@@ -1,0 +1,26 @@
+{% load clinic %}
+{# An iPhone never offers to install a site, so the steps of the browser in use are shown. #}
+<dialog id="install-help" aria-labelledby="install-title" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl p-6 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm backdrop:bg-slate-950/60">
+    <h2 id="install-title" class="text-base font-semibold">{% t 'Keep it on your iPhone' 'আইফোনে অ্যাপ করে রাখুন' %}</h2>
+    <ol translate="no" data-steps class="mt-3 space-y-3 list-decimal pl-5 leading-6">
+        <li data-in="inside" hidden>{% t 'This page is open inside another app. Press the three dots and choose Open in browser' 'পেজটি অন্য অ্যাপের ভেতরে খোলা। তিন ডট চেপে Open in browser বাছুন' %}</li>
+        <li data-in="inside" hidden>{% t 'There, press this button again' 'সেখানে আবার এই বোতামটি চাপুন' %}</li>
+        <li data-in="safari" hidden>{% t 'Press Share, the box with an arrow up. If you do not see it, press the three dots first' 'Share চাপুন, তীর চিহ্ন দেওয়া বাক্সটি। না দেখলে আগে তিন ডট চাপুন' %}</li>
+        <li data-in="chrome" hidden>{% t 'In Chrome press Share, the box with an arrow up beside the address' 'Chrome-এ ঠিকানার পাশের Share চাপুন, তীর চিহ্ন দেওয়া বাক্সটি' %}</li>
+        <li data-in="safari chrome" hidden>{% t 'Scroll down and choose Add to Home Screen' 'নিচে নেমে Add to Home Screen বাছুন' %}</li>
+        <li data-in="safari chrome" hidden>{% t 'Keep Open as Web App on if it is there, then press Add' 'Open as Web App থাকলে চালু রাখুন, তারপর Add চাপুন' %}</li>
+    </ol>
+    <form method="dialog"><button class="mt-5 w-full h-11 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold transition-colors">{% t 'OK' 'ঠিক আছে' %}</button></form>
+</dialog>
+<script>
+    // An iPad says it is a Mac, but no Mac has a touch screen.
+    window.iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    window.onHomeScreen = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    window.showIPhoneSteps = () => {
+        const agent = navigator.userAgent;
+        const browser = /FBAN|FBAV|Instagram|Messenger/.test(agent) ? 'inside' : /CriOS/.test(agent) ? 'chrome' : 'safari';
+        const help = document.getElementById('install-help');
+        help.querySelectorAll('[data-in]').forEach((step) => { step.hidden = !step.dataset.in.split(' ').includes(browser); });
+        help.showModal();
+    };
+</script>

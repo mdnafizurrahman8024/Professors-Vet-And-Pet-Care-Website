@@ -21,7 +21,7 @@
             document.querySelectorAll('[data-install]').forEach((el) => el.classList.remove('hidden'));
         });
         async function installAdmin() {
-            if (!window.installOffer) return;
+            if (!window.installOffer) { if (iPhone) showIPhoneSteps(); return; }
             window.installOffer.prompt();
             await window.installOffer.userChoice;
             window.installOffer = null;
@@ -53,5 +53,7 @@
     {% block content %}{% endblock %}
 </main>
 {% endblock %}
+{% include 'core/_iphone.html' %}
+<script>if (iPhone && !onHomeScreen) document.querySelectorAll('[data-install]').forEach((el) => el.classList.remove('hidden'));</script>
 </body>
 </html>

@@ -4,7 +4,7 @@
         <p class="flex items-baseline justify-between gap-3 text-sm"><span class="text-slate-500 dark:text-slate-400">{{ offer.tr.badge_text }}</span>
             <strong class="font-semibold text-brand-700 dark:text-brand-400 whitespace-nowrap">{% if offer.discount_percentage %}{{ offer.discount_percentage }}% {% t 'off' 'ছাড়' %}{% elif offer.discount_amount %}{{ offer.discount_amount|taka }} {% t 'off' 'ছাড়' %}{% elif offer.offer_price %}{{ offer.offer_price|taka }}{% endif %}</strong></p>
         <h3 class="mt-1 font-semibold text-slate-900 dark:text-white">{{ offer.tr.title }}</h3>
-        <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300 line-clamp-3">{{ offer.tr.content }}</p>
+        <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300 line-clamp-3">{{ offer.tr.content|quiet_phone }}</p>
         <div class="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
             <span class="text-slate-500 dark:text-slate-400">{% if offer.end_date %}{% t 'Until' 'শেষ' %} {{ offer.end_date|date:"j M Y" }}{% endif %}</span>
             {% if offer.discount_code %}<span class="px-2.5 py-1 rounded-lg border border-dashed border-slate-400 font-semibold select-all">{{ offer.discount_code }}</span>

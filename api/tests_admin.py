@@ -254,6 +254,13 @@ class SearchEngineTests(Base):
         self.assertContains(self.client.get('/accounts/login/'), 'content="noindex"')
         self.assertNotContains(self.client.get('/accounts/login/'), 'rel="canonical"')
 
+    def test_phone_number_stays_out_of_search_results(self):
+        from core.templatetags.clinic import quiet_phone
+        for number in ('+8801316254500', '01316254500', '01316-254500', '০১৩১৬২৫৪৫০০'):
+            self.assertEqual(quiet_phone(f'<b>call {number} now'), f'&lt;b&gt;call <span data-nosnippet>{number}</span> now')
+        for text in ('Order 2027-01-02 at 11:30', '৳1,200 for 20 tablets', ''):
+            self.assertEqual(quiet_phone(text), text)
+
     def test_clinic_text_cannot_end_the_script(self):
         clinic = ClinicInfo.current()
         clinic.clinic_physical_address = '</script><b>x'

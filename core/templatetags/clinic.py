@@ -4,12 +4,14 @@ import re
 from django import template
 from django.conf import settings
 from django.templatetags.static import static
-from django.utils.html import format_html
+from django.utils.html import conditional_escape, format_html
 from django.utils.safestring import mark_safe
 
 from core import bangla as bn
 
 register = template.Library()
+# A mobile number, in English or Bangla digits
+PHONE = re.compile(r'(?:\+?(?:88|৮৮))?[0০][1১][3-9৩-৯](?:[ -]?\d){8}')
 _PAIR = re.compile(r'^(.*?)\s*\(([^()]*[\u0980-\u09FF][^()]*)\)\s*$')
 
 # Lucide icons (ISC licence), one stroke and one size everywhere.
@@ -77,6 +79,12 @@ def label(text):
 def parts(text):
     """'Sat - Thu: 4 PM | Friday: 10 AM' on separate lines."""
     return [part.strip() for part in str(text or '').split('|') if part.strip()]
+
+
+@register.filter
+def quiet_phone(text):
+    """People see a phone number in a notice; search engines are asked not to show it in their results."""
+    return mark_safe(PHONE.sub(r'<span data-nosnippet>\g<0></span>', conditional_escape(text or '')))
 
 
 @register.filter

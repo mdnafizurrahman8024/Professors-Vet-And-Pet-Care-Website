@@ -15,7 +15,7 @@ from news.models import NewsPost
 from shop.models import Product
 
 from .models import ClinicInfo, DemoItem
-from .templatetags.clinic import t
+from .templatetags.clinic import PHONE, t
 
 # The public pages, and the text under their name in the search results.
 PAGES = {
@@ -57,7 +57,7 @@ def page_tags(context):
     elif name in DETAILS and context.get(DETAILS[name][0]):
         key, field, pictures = DETAILS[name]
         item = context[key]
-        about = Truncator(' '.join(strip_tags(getattr(item.tr, field) or '').split())).chars(155)
+        about = Truncator(' '.join(PHONE.sub('', strip_tags(getattr(item.tr, field) or '')).split())).chars(155)
         image = next((getattr(item, p).url for p in pictures if getattr(item, p)), '')
         if DemoItem.objects.filter(model=item._meta.label_lower, item=item.pk).exists():
             return {'hidden': True}  # a sample is never a search result

@@ -10,14 +10,20 @@
 | ফ্রি প্ল্যান | ১৫ মিনিট কেউ না ঢুকলে ঘুমায়, খুলতে প্রায় ১ মিনিট লাগে। Gmail-এ ইমেইল যায় না | ব্যবসার কাজে ব্যবহার নিষেধ |
 | চালু রাখার খরচ | Starter, মাসে ৭ ডলার | আলাদা Pro প্ল্যান লাগে |
 
-প্রথমে **ফ্রি** প্ল্যানে চালিয়ে দেখুন (`render.yaml`-এ এখন `plan: free`)। গ্রাহকদের দেওয়ার আগে **Starter** করুন: `plan: starter` লিখে push করলেই হয়।
+প্রথমে **ফ্রি** প্ল্যানে চালিয়ে দেখুন (`render.yaml`-এ এখন `plan: free`)। গ্রাহকদের দেওয়ার আগে **Starter** করুন: Blueprint হলে `plan: starter` লিখে push করুন, Web Service হলে Render-এর **Settings**-এ প্ল্যান বদলান।
 
 ## ২. Render-এ চালু করা
 
 1. https://render.com-এ GitHub দিয়ে অ্যাকাউন্ট খুলুন।
-2. **New > Blueprint** থেকে এই repository ও branch বাছুন। `render.yaml` নিজে পড়ে নেবে।
+2. **New > Web Service > Public Git Repository**-তে এই repository-র ঠিকানা দিন। এই পথে ফ্রি প্ল্যানে কার্ড লাগে না। (**New > Blueprint** সব ঘর `render.yaml` থেকে নিজে ভরে, কিন্তু আগে কার্ড চায়।)
+   - Branch: `unified-admin`, Region: Singapore, Compute: **Free**
+   - Build Command: `bash build.sh`
+   - Start Command: `gunicorn vetcare.wsgi:application --workers 1 --threads 8 --timeout 90`
+   - Advanced > Health Check Path: `/health/`
+   - **Add from .env**-এ `render.yaml`-এর বাকি মানগুলোও দিন: `PYTHON_VERSION=3.12.0`, `DEBUG=False`, `ALLOWED_HOSTS=*`, `ADMIN_EMAILS`, `SUPABASE_S3_REGION`, আর নতুন একটি লম্বা `SECRET_KEY`।
+   - এভাবে দিলে push করার পর Render-এ **Manual Deploy** চাপতে হয়।
 3. পাঁচটি ঘরে নিজের `.env` থেকে মান বসান: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_S3_ACCESS_KEY`, `SUPABASE_S3_SECRET_KEY`, `GOOGLE_CLIENT_ID`।
-   - `SECRET_KEY` Render নিজে বানায়।
+   - `SECRET_KEY` Blueprint-এ Render নিজে বানায়।
    - ফ্রি প্ল্যানে `EMAIL_...` ঘর দেবেন না। Gmail সেখানে যায় না, আর ঘর খালি থাকলে সাইট ইমেইলের বদলে ক্লিনিককে জানাতে বলে। Starter করার পর **Environment**-এ `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` যোগ করুন।
 4. ছবি অবশ্যই Supabase Storage-এ যেতে হবে। Render-এর নিজের ডিস্কের ফাইল প্রতিবার নতুন সংস্করণে মুছে যায়।
 5. অ্যাপে **সেটিংস > সার্ভারের ঠিকানা**-তে নতুন ঠিকানা দিন। সবার জন্য দিতে হলে অ্যাপটি এই ঠিকানা দিয়ে নতুন করে বানাতে হবে:

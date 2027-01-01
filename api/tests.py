@@ -377,6 +377,9 @@ class AdminAccessTests(Base):
             self.assertEqual((page.count(part), page[language:theme].count(part)), (1, 1), part)
         for part in ('data-theme="light"', 'data-theme="dark"', 'data-theme="system"'):
             self.assertEqual((page.count(part), page[theme:page.index('</header>')].count(part)), (1, 1), part)
+        self.assertIn('>EN</span>', page)
+        self.assertContains(self.client.get('/?lang=bn'), '>BN</span>')
+        self.client.get('/?lang=en')
         self.client.force_login(self.user)
         page = self.client.get('/accounts/dashboard/')
         self.assertContains(page, 'href="/accounts/logout/"')

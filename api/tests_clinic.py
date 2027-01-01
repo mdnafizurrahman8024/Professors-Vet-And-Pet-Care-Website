@@ -1,4 +1,5 @@
 """Surgery booking, optional contact details, reviews, walk-in patients, counter sales and results."""
+from accounts.models import CustomUser
 from datetime import time, timedelta
 
 from django.db import connection
@@ -76,11 +77,19 @@ class SurgeryBookingTests(Base):
             'date': self.day.isoformat(), 'time': '10:30'}, format='json')
         self.assertEqual((moved.status_code, moved.data['duration_minutes']), (200, 90))
 
-    def test_owner_details_are_optional_unless_the_clinic_asks(self):
-        self.assertEqual(self.book('10:00', owner_phone='').data['owner_phone'], '')
-        self.assertContains(self.client.get('/appointments/book/'), 'optional')
+    def test_a_booking_needs_a_phone_number_or_an_email(self):
+        for phone, words in (('', 'phone number or email'), ('12', '11 digits')):
+            self.assertIn(words, self.book('12:00', owner_phone=phone).data['message'])
+        self.assertFalse(Appointment.objects.exists())
+        # With an account the clinic already has one of the two.
+        mail_only = CustomUser.objects.create_user(email='only@example.com', password='x')
+        self.sign_in(mail_only)
+        self.assertEqual(self.book('14:00', owner_phone='').data['owner_email'], 'only@example.com')
+        self.api.force_authenticate(None)
+        self.api.credentials()
+        ClinicInfo.objects.update(contact_required=False)
+        self.assertEqual(self.book('10:00', owner_phone='').status_code, 201)
         ClinicInfo.objects.update(contact_required=True)
-        self.assertEqual(self.book('12:00', owner_phone='').status_code, 400)
         done = self.book('12:00', owner_phone='', owner_email='rima@mail.com', owner_address='Kazihata')
         self.assertEqual(done.status_code, 201)
         found = self.api.post('/api/v1/track/', {'reference': done.data['booking_id'], 'phone': 'Rima@mail.com'}, format='json')

@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: professors-vet-care
+    name: pvpcrajshahi
     runtime: python
     # Near the Supabase database, which is in Ireland (eu-west-1). One page asks it several questions,
     # and from Singapore each of them takes 0.2 seconds.

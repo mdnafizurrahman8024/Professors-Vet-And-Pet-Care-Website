@@ -2,8 +2,9 @@ services:
   - type: web
     name: professors-vet-care
     runtime: python
-    # Near Bangladesh and the Supabase database.
-    region: singapore
+    # Near the Supabase database, which is in Ireland (eu-west-1). One page asks it several questions,
+    # and from Singapore each of them takes 0.2 seconds.
+    region: frankfurt
     # free: to try it. It sleeps after 15 quiet minutes and cannot send Gmail.
     # starter: always awake. Change this word, then add the EMAIL_ values of .env under Environment.
     plan: free
@@ -23,7 +24,7 @@ services:
       - key: ADMIN_EMAILS
         value: professorsvetandpetcare@gmail.com
       - key: SUPABASE_S3_REGION
-        value: ap-southeast-1
+        value: eu-west-1
       # Render asks for these five. Copy them from .env. See docs/HOSTING_AND_FIREBASE_BN.md
       - key: DATABASE_URL
         sync: false

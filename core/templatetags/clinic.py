@@ -2,6 +2,8 @@
 import re
 
 from django import template
+from django.conf import settings
+from django.templatetags.static import static
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
@@ -118,3 +120,9 @@ def rating(value):
                     for n in range(1, 6))
     return format_html('<span class="inline-flex items-center gap-0.5" role="img" aria-label="{} / 5">{}</span>',
                        value, mark_safe(stars))
+
+
+@register.simple_tag
+def styles(name):
+    """A new number after every change, so nobody sees a new page with the old styles."""
+    return f"{static(f'css/{name}.css')}?v={int((settings.BASE_DIR / 'static' / 'css' / f'{name}.css').stat().st_mtime)}"

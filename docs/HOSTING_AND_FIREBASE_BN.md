@@ -16,7 +16,7 @@
 
 1. https://render.com-এ GitHub দিয়ে অ্যাকাউন্ট খুলুন।
 2. **New > Web Service > Public Git Repository**-তে এই repository-র ঠিকানা দিন। এই পথে ফ্রি প্ল্যানে কার্ড লাগে না। (**New > Blueprint** সব ঘর `render.yaml` থেকে নিজে ভরে, কিন্তু আগে কার্ড চায়।)
-   - Branch: `unified-admin`, Region: Singapore, Compute: **Free**
+   - Branch: `unified-admin`, Region: **Frankfurt** (ডাটাবেজ আয়ারল্যান্ডে, তাই কাছের অঞ্চল। Singapore দিলে প্রতি পাতা কয়েক সেকেন্ড দেরি হয়), Compute: **Free**
    - Build Command: `bash build.sh`
    - Start Command: `gunicorn vetcare.wsgi:application --workers 1 --threads 8 --timeout 90`
    - Advanced > Health Check Path: `/health/`

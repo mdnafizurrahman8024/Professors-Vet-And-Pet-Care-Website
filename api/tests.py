@@ -355,6 +355,27 @@ class AdminAccessTests(Base):
         away = self.client.post('/admin/login/?next=//evil.example/admin/', {'email': self.staff.email, 'password': 'clinic-Pass-9'})
         self.assertRedirects(away, '/admin/')
 
+    def test_a_log_in_page_that_was_open_for_long(self):
+        old = self.client_class(enforce_csrf_checks=True)
+        self.assertEqual(old.post('/accounts/google/?next=/admin/', {'credential': 'x'}).url, '/admin/login/')
+        self.assertContains(old.get('/admin/login/'), 'open for too long')
+        self.assertRedirects(old.post('/accounts/login/', {}), '/accounts/login/')
+        old.force_login(self.staff)  # in another tab
+        self.assertRedirects(old.post('/accounts/google/?next=/admin/', {'credential': 'x'}), '/admin/')
+        self.assertRedirects(old.post('/accounts/google/?next=//evil.example/', {'credential': 'x'}), '/accounts/dashboard/')
+        old.force_login(self.user)
+        self.assertRedirects(old.post('/accounts/google/?next=/admin/', {'credential': 'x'}), '/admin/login/')
+        page = old.post('/appointments/book/', {'pet_name': 'Mini'}, headers={'referer': 'https://evil.example/'})
+        self.assertContains(page, 'nothing was saved', status_code=403)
+        self.assertNotContains(page, 'evil.example', status_code=403)
+        self.assertEqual(old.post('/shop/cart/update/', '{}', content_type='application/json').json()['message'][:13], 'This page was')
+
+    def test_every_class_has_a_style(self):
+        from styles.build import ROOT, without_style
+        known = set(json.loads((ROOT / 'styles' / 'no_style.json').read_text(encoding='utf-8')))
+        self.assertEqual(without_style() - known, set(), 'Run: python styles/build.py')
+        self.assertNotContains(self.client.get('/'), 'cdn.tailwindcss.com')
+
     def test_the_admin_can_be_installed(self):
         app = self.client.get('/admin/app.webmanifest').json()
         self.assertEqual((app['start_url'], app['scope'], app['display']), ('/admin/', '/admin/', 'standalone'))

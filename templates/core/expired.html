@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% load clinic %}
+{% block title %}{% t 'Please try again' 'আবার চেষ্টা করুন' %} | Professor's Vet & Pet Care{% endblock %}
+{% block content %}
+<section class="max-w-md mx-auto px-4 py-16">
+    <h1 class="text-2xl font-semibold text-slate-900 dark:text-white">{% t 'Please try again' 'আবার চেষ্টা করুন' %}</h1>
+    <p class="mt-2 leading-7 text-slate-600 dark:text-slate-300">{% t 'The page was open for too long, so nothing was saved. Open it again and send it once more.' 'পেজটি অনেকক্ষণ খোলা ছিল, তাই কিছু জমা হয়নি। আবার খুলে আরেকবার পাঠান।' %}</p>
+    <a href="{{ back }}" class="press mt-6 inline-flex items-center h-12 px-6 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold">{% t 'Open the page again' 'পেজটি আবার খুলুন' %}</a>
+</section>
+{% endblock %}

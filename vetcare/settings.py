@@ -107,6 +107,7 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'vetcare.urls'
+CSRF_FAILURE_VIEW = 'core.expired.page_expired'
 
 TEMPLATES = [
     {

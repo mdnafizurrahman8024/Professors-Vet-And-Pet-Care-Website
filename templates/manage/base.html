@@ -9,11 +9,7 @@
     <link rel="apple-touch-icon" href="{% static 'images/admin-192.png' %}">
     <link rel="manifest" href="{% url 'manage_manifest' %}">
     <meta name="theme-color" content="#065f46">
-    <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = {darkMode: 'media', theme: {extend: {
-            colors: {brand: {50: '#ecfdf5', 100: '#d1fae5', 400: '#34d399', 500: '#10b981', 600: '#047857', 700: '#065f46', 800: '#064e3b'}},
-            fontFamily: {sans: ['Plus Jakarta Sans', 'Hind Siliguri', 'system-ui', 'sans-serif']}}}}
         // Chrome offers to install the admin; the page keeps the offer until the button is pressed.
         window.addEventListener('beforeinstallprompt', (event) => {
             event.preventDefault();
@@ -33,6 +29,7 @@
     <style>body { font-variant-numeric: tabular-nums } a, button { transition: background-color .15s, color .15s, border-color .15s } summary::-webkit-details-marker { display: none }
         /* Stays in view, except on small or sideways phones where it would cover the work. */
         @media (min-width: 768px) and (min-height: 600px) { .bar { position: sticky; top: 0 } }</style>
+    <link rel="stylesheet" href="{% styles 'admin' %}">
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-sm font-sans">
 {% block body %}

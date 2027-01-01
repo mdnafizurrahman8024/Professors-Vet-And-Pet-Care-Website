@@ -1,3 +1,4 @@
+from django.http import HttpResponse
 from django.shortcuts import render
 from shop.models import Product
 from gallery.models import SurgeryCase
@@ -31,3 +32,8 @@ def location(request):
 def privacy(request):
     """Also the page Google Play asks for: what is kept, and how an account is deleted."""
     return render(request, 'core/privacy.html')
+
+
+def health(request):
+    """The host asks this every few seconds, which also lets the daily reminders start without a visitor."""
+    return HttpResponse('ok', content_type='text/plain')

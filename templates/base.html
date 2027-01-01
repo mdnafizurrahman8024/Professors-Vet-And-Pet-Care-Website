@@ -14,7 +14,8 @@
     <title>{% block title %}{% trans "Professor's Vet & Pet Care | Rajshahi" %}{% endblock %}</title>
     <link rel="icon" type="image/png" href="{% static 'images/logo.png' %}">
     <link rel="manifest" href="{% static 'manifest.json' %}">
-    <link rel="apple-touch-icon" href="{% static 'images/logo.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'images/app-192.png' %}">
+    <script>window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); window.installOffer = event; window.showInstall && showInstall(); });</script>
 
     <!-- Tailwind CSS (Tailwind CDN with arbitrary values & modern plugins) -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -224,6 +225,7 @@
                 <a href="{% url 'home' %}#doctor-profile" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'About the doctor' 'ডাক্তার পরিচিতি' %}</a>
                 {% if clinic.show_results %}<a href="{% url 'results' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Clinic results' 'ক্লিনিকের ফলাফল' %}</a>{% endif %}
                 <a href="{% url 'location' %}" class="block px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Map and directions' 'ম্যাপ ও রাস্তা' %}</a>
+                <button type="button" data-install class="hidden w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Keep it as an app' 'অ্যাপ করে রাখুন' %}</button>
                 {% if user.is_authenticated %}<a href="{% url 'logout' %}" class="block px-3 py-2.5 rounded-lg text-rose-700 dark:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800">{% t 'Log out' 'লগ আউট' %}</a>{% endif %}
             </div>
         </div>
@@ -256,7 +258,10 @@
             <div>
                 <p class="flex items-center gap-3"><img src="{% static 'images/logo.png' %}" alt="" class="h-10 w-auto"><span class="font-semibold text-slate-900 dark:text-white">Professor's Vet &amp; Pet Care</span></p>
                 <p class="mt-3 leading-6 max-w-sm">{% t 'Run by' 'তত্ত্বাবধানে' %} {{ clinic.tr.doctor_name|default:"" }}, {% t 'Department of Veterinary and Animal Sciences, University of Rajshahi' 'ভেটেরিনারি অ্যান্ড অ্যানিমেল সায়েন্সেস বিভাগ, রাজশাহী বিশ্ববিদ্যালয়' %}</p>
-                {% if clinic.facebook_url %}<a href="{{ clinic.facebook_url }}" target="_blank" rel="noopener" class="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-[#1877f2] hover:bg-[#1465d1] text-white font-semibold transition-colors">{% icon 'facebook' 'w-[18px] h-[18px]' %}{% t 'Facebook page' 'ফেসবুক পেজ' %}</a>{% endif %}
+                <div class="mt-4 flex flex-wrap gap-2">
+                {% if clinic.facebook_url %}<a href="{{ clinic.facebook_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-[#1877f2] hover:bg-[#1465d1] text-white font-semibold transition-colors">{% icon 'facebook' 'w-[18px] h-[18px]' %}{% t 'Facebook page' 'ফেসবুক পেজ' %}</a>{% endif %}
+                <button type="button" data-install class="hidden h-10 px-4 rounded-lg border border-brand-700 dark:border-brand-400 text-brand-700 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-950 font-semibold transition-colors"><span class="inline-flex items-center gap-2">{% icon 'download' 'w-[18px] h-[18px]' %}{% t 'Keep it as an app' 'অ্যাপ করে রাখুন' %}</span></button>
+                </div>
             </div>
             <div>
                 <p class="font-semibold text-slate-900 dark:text-white">{% t 'Chamber hours' 'চেম্বারের সময়' %}</p>
@@ -340,6 +345,34 @@
             } catch (error) { /* offline: try again next time */ }
         }, 45000);
         {% endif %}
+    </script>
+
+    <dialog id="install-help" aria-labelledby="install-title" class="w-[calc(100%-2rem)] max-w-sm rounded-2xl p-6 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm backdrop:bg-slate-950/60">
+        <h2 id="install-title" class="text-base font-semibold">{% t 'Keep it on your iPhone' 'আইফোনে অ্যাপ করে রাখুন' %}</h2>
+        <ol class="mt-3 space-y-2 list-decimal pl-5 leading-6">
+            <li>{% t 'Open this page in Safari' 'পেজটি Safari-তে খুলুন' %}</li>
+            <li>{% t 'Press Share, the box with an arrow up' 'Share চাপুন, তীর চিহ্ন দেওয়া বাক্সটি' %}</li>
+            <li translate="no">{% t 'Choose Add to Home Screen' 'Add to Home Screen বাছুন' %}</li>
+        </ol>
+        <form method="dialog"><button class="mt-5 w-full h-11 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold transition-colors">{% t 'OK' 'ঠিক আছে' %}</button></form>
+    </dialog>
+    <script>
+        // Chrome and Edge offer to install the site; an iPhone never does, so there the steps are shown.
+        const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+        function showInstall() {
+            const show = !installed && (window.installOffer || iPhone);
+            document.querySelectorAll('[data-install]').forEach((el) => el.classList.toggle('hidden', !show));
+        }
+        document.querySelectorAll('[data-install]').forEach((el) => el.addEventListener('click', async () => {
+            if (!window.installOffer) { document.getElementById('install-help').showModal(); return; }
+            window.installOffer.prompt();
+            await window.installOffer.userChoice;
+            window.installOffer = null;
+            showInstall();
+        }));
+        window.addEventListener('appinstalled', () => { window.installOffer = null; showInstall(); });
+        showInstall();
     </script>
 
     <!-- Global Cart Script -->

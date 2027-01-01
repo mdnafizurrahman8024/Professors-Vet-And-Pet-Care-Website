@@ -10,15 +10,15 @@
 | ফ্রি প্ল্যান | ১৫ মিনিট কেউ না ঢুকলে ঘুমায়, খুলতে প্রায় ১ মিনিট লাগে। Gmail-এ ইমেইল যায় না | ব্যবসার কাজে ব্যবহার নিষেধ |
 | চালু রাখার খরচ | Starter, মাসে ৭ ডলার | আলাদা Pro প্ল্যান লাগে |
 
-**Render Starter** নিন। পরীক্ষার জন্য প্রথমে ফ্রি প্ল্যানেও দেখা যায় (`render.yaml`-এ `plan: free`)।
+প্রথমে **ফ্রি** প্ল্যানে চালিয়ে দেখুন (`render.yaml`-এ এখন `plan: free`)। গ্রাহকদের দেওয়ার আগে **Starter** করুন: `plan: starter` লিখে push করলেই হয়।
 
 ## ২. Render-এ চালু করা
 
 1. https://render.com-এ GitHub দিয়ে অ্যাকাউন্ট খুলুন।
 2. **New > Blueprint** থেকে এই repository ও branch বাছুন। `render.yaml` নিজে পড়ে নেবে।
-3. যে ঘরগুলো চাইবে সেখানে নিজের `.env` থেকে মান বসান: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_S3_ACCESS_KEY`, `SUPABASE_S3_SECRET_KEY`, `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `GOOGLE_CLIENT_ID`।
+3. পাঁচটি ঘরে নিজের `.env` থেকে মান বসান: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_S3_ACCESS_KEY`, `SUPABASE_S3_SECRET_KEY`, `GOOGLE_CLIENT_ID`।
    - `SECRET_KEY` Render নিজে বানায়।
-   - `CSRF_TRUSTED_ORIGINS`: সাইটের পুরো ঠিকানা, যেমন `https://professors-vet-care.onrender.com`
+   - ফ্রি প্ল্যানে `EMAIL_...` ঘর দেবেন না। Gmail সেখানে যায় না, আর ঘর খালি থাকলে সাইট ইমেইলের বদলে ক্লিনিককে জানাতে বলে। Starter করার পর **Environment**-এ `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` যোগ করুন।
 4. ছবি অবশ্যই Supabase Storage-এ যেতে হবে। Render-এর নিজের ডিস্কের ফাইল প্রতিবার নতুন সংস্করণে মুছে যায়।
 5. অ্যাপে **সেটিংস > সার্ভারের ঠিকানা**-তে নতুন ঠিকানা দিন। সবার জন্য দিতে হলে অ্যাপটি এই ঠিকানা দিয়ে নতুন করে বানাতে হবে:
 
@@ -38,7 +38,7 @@ Render ফ্রিতে একটি ঠিকানা দেয়, যে�
 
 ডোমেইন নিজের নামে ও ক্লিনিকের ইমেইলে কিনুন। তারপর Render-এ **Settings > Custom Domains > Add**, আর সেখানে যে DNS রেকর্ড দেখাবে তা ডোমেইনের প্যানেলে বসান। HTTPS নিজে থেকেই আসে।
 
-ডোমেইন বসানোর পর `CSRF_TRUSTED_ORIGINS`-এ কমা দিয়ে `https://আপনার-ডোমেইন` যোগ করুন, আর Google Client ID-র **Authorized JavaScript origins**-এও যোগ করুন।
+ডোমেইন বসানোর পর Google Client ID-র **Authorized JavaScript origins**-এও যোগ করুন।
 
 ## ৪. অ্যাপ বন্ধ থাকলেও ফোনে নোটিফিকেশন (Firebase, ফ্রি)
 
@@ -55,4 +55,4 @@ Firebase প্রজেক্ট একটাই, Google সাইন-ইনও
 
 ## ৫. প্রতিদিনের রিমাইন্ডার
 
-সকাল ৮টার পর প্রথম যে কেউ সাইট বা অ্যাপ খুললে সেদিনের রিমাইন্ডার চলে যায়, আলাদা কিছু লাগে না। হাতে চালাতে চাইলে: `python manage.py send_reminders`
+Starter প্ল্যানে সকাল ৮টার পর নিজে থেকেই যায়। ফ্রি প্ল্যানে বা নিজের কম্পিউটারে সকাল ৮টার পর প্রথম কেউ সাইট বা অ্যাপ খুললে যায়। হাতে চালাতে চাইলে: `python manage.py send_reminders`

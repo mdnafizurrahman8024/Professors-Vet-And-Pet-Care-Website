@@ -2,45 +2,36 @@ services:
   - type: web
     name: professors-vet-care
     runtime: python
-    # Near Bangladesh and the Supabase database. The free plan sleeps and cannot send Gmail.
+    # Near Bangladesh and the Supabase database.
     region: singapore
-    plan: starter
-    buildCommand: "./build.sh"
-    startCommand: "gunicorn vetcare.wsgi:application"
+    # free: to try it. It sleeps after 15 quiet minutes and cannot send Gmail.
+    # starter: always awake. Change this word, then add the EMAIL_ values of .env under Environment.
+    plan: free
+    buildCommand: "bash build.sh"
+    startCommand: "gunicorn vetcare.wsgi:application --workers 1 --threads 8 --timeout 90"
+    # Also starts the daily reminders, so a vaccine notice does not wait for a visitor.
+    healthCheckPath: /health/
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
       - key: DEBUG
         value: "False"
       - key: ALLOWED_HOSTS
         value: "*"
       - key: SECRET_KEY
         generateValue: true
-      # https:// address of the site, and of its own domain after a comma
-      - key: CSRF_TRUSTED_ORIGINS
-        sync: false
-      - key: PYTHON_VERSION
-        value: 3.12.0
-      # Fill these in on the Render dashboard. See docs/SUPABASE_SETUP_BN.md
+      - key: ADMIN_EMAILS
+        value: professorsvetandpetcare@gmail.com
+      - key: SUPABASE_S3_REGION
+        value: ap-southeast-1
+      # Render asks for these five. Copy them from .env. See docs/HOSTING_AND_FIREBASE_BN.md
       - key: DATABASE_URL
         sync: false
       - key: SUPABASE_URL
         sync: false
-      - key: SUPABASE_S3_REGION
-        value: ap-southeast-1
       - key: SUPABASE_S3_ACCESS_KEY
         sync: false
       - key: SUPABASE_S3_SECRET_KEY
         sync: false
-      - key: ADMIN_EMAILS
-        value: professorsvetandpetcare@gmail.com
-      - key: ADMIN_PASSWORD
-        sync: false
       - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: FIREBASE_SERVICE_ACCOUNT
-        sync: false
-      - key: EMAIL_HOST
-        sync: false
-      - key: EMAIL_HOST_USER
-        sync: false
-      - key: EMAIL_HOST_PASSWORD
         sync: false

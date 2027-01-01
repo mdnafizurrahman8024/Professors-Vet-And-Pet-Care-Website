@@ -1,7 +1,9 @@
 import io
+import json
 from datetime import time, timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
@@ -360,6 +362,19 @@ class AdminAccessTests(Base):
         worker = self.client.get('/admin/sw.js')
         self.assertIn('javascript', worker['Content-Type'])
         self.assertNotIn(b'OFFLINE', worker.content)
+
+    def test_the_site_can_be_kept_as_an_app(self):
+        folder = settings.BASE_DIR / 'static'
+        app = json.loads((folder / 'manifest.json').read_text(encoding='utf-8'))
+        self.assertEqual((app['start_url'], app['scope'], app['display']), ('/', '/', 'standalone'))
+        for icon in app['icons']:
+            with Image.open(settings.BASE_DIR / icon['src'].lstrip('/')) as picture:
+                self.assertEqual('{}x{}'.format(*picture.size), icon['sizes'])
+        for shortcut in app['shortcuts']:
+            self.assertIn(self.client.get(shortcut['url']).status_code, (200, 302))
+        self.assertContains(self.client.get('/'), 'data-install')
+        self.assertContains(self.client.get('/?lang=bn'), 'Add to Home Screen বাছুন')
+        self.assertEqual(self.client.get('/health/').content, b'ok')
 
     def test_customers_are_listed_but_never_the_clinics_own_account(self):
         self.client.force_login(self.staff)

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'professors-vet-care-v4';
-const APP_SHELL = ['/', '/static/manifest.json', '/static/images/logo.png'];
+const CACHE_NAME = 'professors-vet-care-v5';
+const APP_SHELL = ['/', '/static/manifest.json', '/static/images/logo.png', '/static/images/app-192.png'];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
@@ -54,11 +54,8 @@ self.addEventListener('fetch', (event) => {
 
     event.respondWith(
         caches.match(event.request).then((cachedResponse) => {
-            if (cachedResponse) {
-                return cachedResponse;
-            }
-
-            return fetch(event.request).then((response) => {
+            // The saved file opens at once; the new one is fetched meanwhile and used next time.
+            const fresh = fetch(event.request).then((response) => {
                 if (!response || response.status !== 200 || response.type === 'opaque') {
                     return response;
                 }
@@ -67,6 +64,9 @@ self.addEventListener('fetch', (event) => {
                 caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseCopy));
                 return response;
             });
+            if (!cachedResponse) return fresh;
+            event.waitUntil(fresh.catch(() => {}));
+            return cachedResponse;
         })
     );
 });

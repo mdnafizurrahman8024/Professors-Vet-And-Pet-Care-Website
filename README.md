@@ -313,18 +313,11 @@ This project is completely configured for seamless production deployment on plat
 ### Option A: Deploy on Render *(recommended)*
 
 1. Push this codebase to your GitHub or GitLab repository.
-2. In the [Render Dashboard](https://dashboard.render.com/), click **New** ➔ **Web Service**.
-3. Connect your repository. Render will automatically detect [`render.yaml`](./render.yaml) and
-   [`Procfile`](./Procfile).
-4. Configure the build & start commands:
-   - **Build Command:** `./build.sh`
-     *(or `pip install -r requirements.txt && python manage.py collectstatic --no-input && python manage.py migrate && python manage.py seed_data`)*
-   - **Start Command:** `gunicorn vetcare.wsgi:application`
-5. Under **Environment Variables**, set:
-   - `DEBUG` = `False`
-   - `SECRET_KEY` = *(click Generate or supply a secure string)*
-   - `ALLOWED_HOSTS` = `*`
-6. Click **Create Web Service**. Your live clinic site will be deployed with HTTPS in minutes.
+2. In the [Render Dashboard](https://dashboard.render.com/), click **New** ➔ **Blueprint** and choose the repository and branch.
+3. Render reads [`render.yaml`](./render.yaml) and asks for five values: copy them from your own `.env`.
+4. Click **Apply**. The site gets an `onrender.com` address with HTTPS.
+
+Step by step in Bangla: [docs/HOSTING_AND_FIREBASE_BN.md](./docs/HOSTING_AND_FIREBASE_BN.md)
 
 ### Option B: Deploy on Railway
 

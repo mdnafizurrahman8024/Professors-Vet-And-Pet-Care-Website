@@ -195,6 +195,8 @@ class DemoTests(TestCase):
         self.assertFalse(CustomUser.objects.filter(email__endswith='.invalid', is_active=True).exists())
         for path in ('/', '/shop/', '/news/', '/gallery/', '/community/', '/admin/', '/admin/results/', '/accounts/dashboard/?tab=appointments'):
             self.assertContains(self.client.get(path), 'emo')
+        shown = PrescriptionPhoto.objects.first()
+        self.assertEqual(self.client.get(care.file_url(shown))['Content-Type'], 'image/webp')
         kept = Product.objects.filter(name__contains='(demo)').first()
         kept.name = 'A real collar'
         kept.save()

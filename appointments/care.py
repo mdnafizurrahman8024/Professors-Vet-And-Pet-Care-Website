@@ -46,7 +46,9 @@ def visit_file(request, token):
         opened = stored.open('rb')
     except FileNotFoundError:
         raise Http404
-    return FileResponse(opened, content_type=mimetypes.guess_type(stored.name)[0] or 'application/octet-stream', headers={
+    # Windows does not always know WebP, and a photo of an unknown type is downloaded instead of shown.
+    known = 'image/webp' if stored.name.lower().endswith('.webp') else mimetypes.guess_type(stored.name)[0]
+    return FileResponse(opened, content_type=known or 'application/octet-stream', headers={
         'Content-Disposition': 'inline', 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer',
         'X-Robots-Tag': 'noindex', 'X-Content-Type-Options': 'nosniff'})
 

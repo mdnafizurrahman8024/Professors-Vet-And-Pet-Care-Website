@@ -31,24 +31,25 @@ from .public import _day, _items
 def dashboard_numbers():
     today = local_now().date()
     money = payments.totals()
+    active = Q(status__in=Appointment.ACTIVE_STATUSES)
     return {
-        'visits_today': Appointment.objects.filter(
-            appointment_date=today, status__in=Appointment.ACTIVE_STATUSES).count(),
-        'visits_pending': Appointment.objects.filter(status='PENDING', appointment_date__gte=today).count(),
-        'orders_pending': Order.objects.filter(status='PENDING').count(),
+        **Appointment.objects.filter(appointment_date__gte=today).aggregate(
+            visits_today=Count('pk', filter=active & Q(appointment_date=today)),
+            visits_pending=Count('pk', filter=Q(status='PENDING')),
+            surgeries_upcoming=Count('pk', filter=active & Q(kind='SURGERY'))),
+        **Order.objects.aggregate(
+            orders_pending=Count('pk', filter=Q(status='PENDING')),
+            orders_this_week=Count('pk', filter=Q(created_at__date__gt=today - timedelta(days=7)))),
+        **Product.objects.filter(is_active=True).aggregate(
+            out_of_stock=Count('pk', filter=Q(stock_quantity=0)),
+            low_stock=Count('pk', filter=Q(stock_quantity__lte=5))),
         'payments_to_check': money['to_check_count'],
         'refund_due': money['refund_due_count'],
-        'surgeries_upcoming': Appointment.objects.filter(
-            kind='SURGERY', appointment_date__gte=today, status__in=Appointment.ACTIVE_STATUSES).count(),
         'unread': Message.objects.unread_by_clinic().count(),
         'reviews_pending': Review.objects.filter(status='PENDING').count(),
-        'out_of_stock': Product.objects.filter(is_active=True, stock_quantity=0).count(),
-        'low_stock': Product.objects.filter(is_active=True, stock_quantity__lte=5).count(),
         'offers_live': NoticeOffer.objects.live().filter(
             Q(discount_percentage__gt=0) | Q(discount_amount__gt=0) | Q(offer_price__gt=0)).count(),
         'paid_this_month': money['month'],
-        'orders_this_week': Order.objects.filter(
-            created_at__date__gt=today - timedelta(days=7)).aggregate(n=Count('id'))['n'],
     }
 
 

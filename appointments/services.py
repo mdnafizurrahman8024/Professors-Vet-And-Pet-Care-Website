@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
@@ -46,18 +47,28 @@ def _busiest(start, end, bookings):
     return max(sum(b.starts <= m < b.ends for b in inside) for m in moments)
 
 
-def get_slots(day, ignore=None, kind='VISIT', minutes=None):
+def _plan(first, last):
+    """Hours, closed days and taken times from one day to another, in three questions to the database."""
+    return (
+        {(s.kind, s.day_of_week): s for s in DoctorSchedule.objects.filter(is_available=True)},
+        set(ClosedDate.objects.filter(date__range=(first, last)).values_list('date', flat=True)),
+        list(Appointment.objects.filter(status__in=Appointment.ACTIVE_STATUSES).filter(
+            Q(appointment_date__range=(first, last)) | Q(offered_date__range=(first, last)))),
+    )
+
+
+def get_slots(day, ignore=None, kind='VISIT', minutes=None, plan=None):
     """
     Start times for a visit or a surgery. There is one doctor, so a surgery blocks every visit
     during it, and a visit blocks surgery.
     """
-    schedule = DoctorSchedule.objects.filter(day_of_week=day.weekday(), kind=kind, is_available=True).first()
-    if not schedule or ClosedDate.objects.filter(date=day).exists():
+    schedules, closed, active = plan or _plan(day, day)
+    schedule = schedules.get((kind, day.weekday()))
+    if not schedule or day in closed:
         return []
-    active = Appointment.objects.filter(status__in=Appointment.ACTIVE_STATUSES)
     if ignore:
-        active = active.exclude(pk=ignore.pk)
-    booked = [*active.filter(appointment_date=day), *_held(active.filter(offered_date=day))]
+        active = [v for v in active if v.pk != ignore.pk]
+    booked = [*[v for v in active if v.appointment_date == day], *_held(v for v in active if v.offered_date == day)]
     same, other = [b for b in booked if b.kind == kind], [b for b in booked if b.kind != kind]
 
     now = local_now()
@@ -119,9 +130,10 @@ def next_free_slot(days=14):
     if not ClinicInfo.current().booking_open:
         return None
     today = local_now().date()
+    plan = _plan(today, today + timedelta(days=days))
     for offset in range(days):
         day = today + timedelta(days=offset)
-        for slot in get_slots(day):
+        for slot in get_slots(day, plan=plan):
             if slot['is_available']:
                 return {'date': day, **slot}
     return None

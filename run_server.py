@@ -64,7 +64,7 @@ def port_is_free(port):
 def ensure_dependencies():
     missing = []
     for module in ("django", "dotenv", "whitenoise", "dj_database_url", "PIL", "rest_framework", "storages", "boto3", "psycopg",
-                   "google.oauth2", "requests", "fpdf", "uharfbuzz", "pywebpush"):
+                   "google.oauth2", "requests", "fpdf", "uharfbuzz", "pywebpush", "psycopg_pool"):
         try:
             __import__(module)
         except ImportError:

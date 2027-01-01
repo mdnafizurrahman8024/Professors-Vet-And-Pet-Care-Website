@@ -4,6 +4,7 @@ Django Production-Ready Settings for Professor's Vet & Pet Care
 
 from pathlib import Path
 import os
+from importlib.util import find_spec
 import sys
 import dj_database_url
 from dotenv import load_dotenv
@@ -100,6 +101,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.PrivatePages',
+    'core.middleware.OneClinicPerPage',
     'core.middleware.DailyReminders',
     'core.middleware.Language',
 ]
@@ -143,6 +145,10 @@ DATABASES = {
 }
 # Supabase's connection pooler does not support server-side cursors.
 DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
+if DEBUG and 'postgresql' in DATABASES['default']['ENGINE'] and find_spec('psycopg_pool'):
+    # runserver forgets its connection after every page, and a new one to Supabase takes seconds. These stay open.
+    DATABASES['default']['CONN_MAX_AGE'] = 0
+    DATABASES['default'].setdefault('OPTIONS', {})['pool'] = {'min_size': 2, 'max_size': 6, 'timeout': 30}
 
 AUTH_PASSWORD_VALIDATORS = [
     {

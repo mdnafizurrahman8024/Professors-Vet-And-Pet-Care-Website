@@ -1,6 +1,8 @@
 """Surgery booking, optional contact details, reviews, walk-in patients, counter sales and results."""
 from datetime import time, timedelta
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from appointments.models import Appointment, DoctorSchedule, Service
@@ -299,3 +301,20 @@ class ProfileTests(Base):
         self.client.cookies['django_language'] = 'bn'
         for page, word in (('/', 'কমিউনিটি'), ('/appointments/book/', 'সার্জারি'), ('/accounts/login/', 'মনে রাখুন'), ('/news/', 'অফার')):
             self.assertContains(self.client.get(page), word)
+
+
+class SpeedTests(Base):
+    """Each question to the database is a trip to Supabase, so the first pages must not ask many."""
+
+    def test_first_pages_ask_few_questions(self):
+        for path, most in (('/', 15), ('/appointments/book/', 10)):
+            with CaptureQueriesContext(connection) as asked:
+                self.assertEqual(self.client.get(path).status_code, 200)
+            self.assertLessEqual(len(asked), most, path)
+
+    def test_a_change_to_the_clinic_shows_on_the_next_page(self):
+        self.client.get('/')
+        clinic = ClinicInfo.current()
+        clinic.doctor_name = 'Dr. Changed'
+        clinic.save()
+        self.assertContains(self.client.get('/?lang=en'), 'Dr. Changed')

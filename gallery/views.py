@@ -7,7 +7,7 @@ def gallery_list(request):
     selected_category = request.GET.get('category')
     search_query = request.GET.get('q')
 
-    cases = SurgeryCase.objects.filter(is_published=True)
+    cases = SurgeryCase.objects.filter(is_published=True).select_related('category')
 
     if selected_category:
         cases = cases.filter(category__slug=selected_category)
@@ -33,7 +33,7 @@ def gallery_detail(request, case_id):
     # Increment view count
     SurgeryCase.objects.filter(pk=case.pk).update(view_count=F('view_count') + 1)
 
-    related_cases = SurgeryCase.objects.filter(
+    related_cases = SurgeryCase.objects.select_related('category').filter(
         category=case.category, 
         is_published=True
     ).exclude(id=case.id)[:3]

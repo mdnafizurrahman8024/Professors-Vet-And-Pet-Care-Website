@@ -2,7 +2,7 @@
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import Count, Q, Sum
 from django.urls import reverse
 from django.utils import timezone
 
@@ -86,31 +86,33 @@ def listing(tab='check', query='', limit=200):
     return [_row(i) for i in sorted(items, key=lambda i: i.created_at, reverse=True)[:limit]]
 
 
-def _total(orders, visits):
-    return ((orders.aggregate(n=Sum('total_amount'))['n'] or 0)
-            + (visits.aggregate(n=Sum('consultation_fee'))['n'] or 0))
-
-
-def received_since(moment):
-    """Money confirmed since then and still kept, counted on the day staff confirmed it."""
-    events = PaymentEvent.objects.filter(status='PAID', created_at__gte=moment)
-    return _total(
-        Order.objects.filter(payment_status='PAID', pk__in=events.exclude(order=None).values('order')),
-        Appointment.objects.filter(payment_status='PAID', pk__in=events.exclude(visit=None).values('visit')))
-
-
-def count(tab):
+def _sums(tab):
+    """The money and the number of payments in one tab."""
     orders, visits = _querysets(tab)
-    return orders.count() + visits.count()
+    found = [orders.aggregate(n=Sum('total_amount'), c=Count('pk')), visits.aggregate(n=Sum('consultation_fee'), c=Count('pk'))]
+    return sum(f['n'] or 0 for f in found), sum(f['c'] for f in found)
+
+
+def received_since(**moments):
+    """Money confirmed since each moment and still kept, counted on the day staff confirmed it."""
+    total = dict.fromkeys(moments, 0)
+    for model, amount, link in ((Order, 'total_amount', 'order'), (Appointment, 'consultation_fee', 'visit')):
+        events = PaymentEvent.objects.filter(status='PAID').exclude(**{link: None}).values(link)
+        found = model.objects.filter(payment_status='PAID').aggregate(**{
+            name: Sum(amount, filter=Q(pk__in=events.filter(created_at__gte=at))) for name, at in moments.items()})
+        for name, value in found.items():
+            total[name] += value or 0
+    return total
 
 
 def totals():
     today = timezone.localtime(timezone.now()).replace(hour=0, minute=0, second=0, microsecond=0)
+    to_check, to_check_count = _sums('check')
+    refund_due, refund_due_count = _sums('refund')
     return {
-        'today': received_since(today), 'month': received_since(today.replace(day=1)),
-        'week': received_since(today - timedelta(days=6)),
-        'to_check': _total(*_querysets('check')), 'to_check_count': count('check'),
-        'refund_due': _total(*_querysets('refund')), 'refund_due_count': count('refund'),
+        **received_since(today=today, month=today.replace(day=1), week=today - timedelta(days=6)),
+        'to_check': to_check, 'to_check_count': to_check_count,
+        'refund_due': refund_due, 'refund_due_count': refund_due_count,
     }
 
 

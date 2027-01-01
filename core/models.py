@@ -1,3 +1,5 @@
+from contextvars import ContextVar
+
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -7,6 +9,10 @@ from django.utils import timezone
 
 from .bilingual import Bilingual
 from .youtube import embed_url, validate_youtube
+
+
+# A list only while a page is being read, so one page asks for the clinic's details once.
+clinic_of_page = ContextVar('clinic_of_page', default=None)
 
 
 class NoticeOfferQuerySet(models.QuerySet):
@@ -157,7 +163,13 @@ class ClinicInfo(Bilingual):
 
     @classmethod
     def current(cls):
-        return cls.objects.order_by('id').first() or cls()
+        kept = clinic_of_page.get()
+        if kept:
+            return kept[0]
+        clinic = cls.objects.order_by('id').first() or cls()
+        if kept is not None:
+            kept.append(clinic)
+        return clinic
 
     def __str__(self):
         return self.clinic_name

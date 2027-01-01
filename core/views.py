@@ -7,17 +7,13 @@ from news.models import NewsPost
 
 def home(request):
     active = Product.objects.filter(is_active=True).select_related('category')
-    featured_products = active.filter(is_featured=True)[:8]
-    if not featured_products.exists():
-        # Fallback to any active products if none marked featured
-        featured_products = active[:8]
-
-    featured_cases = SurgeryCase.objects.filter(is_published=True, is_featured=True)[:3]
-    if not featured_cases.exists():
-        featured_cases = SurgeryCase.objects.filter(is_published=True)[:3]
+    # Any active products and cases when none are marked featured.
+    featured_products = list(active.filter(is_featured=True)[:4]) or active[:4]
+    cases = SurgeryCase.objects.filter(is_published=True).select_related('category')
+    featured_cases = list(cases.filter(is_featured=True)[:3]) or cases[:3]
 
     return render(request, 'core/home.html', {
-        'featured_products': featured_products[:4],
+        'featured_products': featured_products,
         'featured_cases': featured_cases,
         'latest_news': NewsPost.objects.visible()[:3],
         'reviews': Review.objects.public().for_reader(None)[:3],

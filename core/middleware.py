@@ -4,6 +4,7 @@ from django.utils import translation
 from django.utils.cache import patch_cache_control
 
 from .bangla import is_bangla, say, translate_page
+from .models import clinic_of_page
 
 
 class Language:
@@ -33,6 +34,22 @@ class Language:
                 if texts:
                     response.content = json.dumps({**data, **texts}, ensure_ascii=False).encode()
         return response
+
+
+class OneClinicPerPage:
+    """Every question to the database is a trip to Supabase and back, so reading a page asks for the clinic once."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.method != 'GET':
+            return self.get_response(request)
+        token = clinic_of_page.set([])
+        try:
+            return self.get_response(request)
+        finally:
+            clinic_of_page.reset(token)
 
 
 class DailyReminders:

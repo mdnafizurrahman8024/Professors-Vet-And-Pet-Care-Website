@@ -48,7 +48,7 @@ SMS-এ কোড পাঠাতে টাকা লাগে, তাই ইম
 
 5. ওয়েবসাইটের ঠিকানা জানিয়ে দিন: https://console.cloud.google.com/auth/clients > একই প্রজেক্ট > **Web client (auto created by Google Service)** > **Authorized JavaScript origins**
    - `https://আপনার-সাইট.onrender.com`
-   - পরীক্ষার জন্য `http://localhost` ও `http://localhost:8010`
+   - পরীক্ষার জন্য `http://localhost` ও `http://localhost:8000`
 6. সার্ভার আবার চালু করুন। বাটনটি ওয়েবসাইট, অ্যাপ ও এডমিনে নিজে থেকেই আসবে।
 
 তালিকায় একটি Android client-ও দেখবেন। Google সেটি দিয়ে অ্যাপটি আসল কি না মিলিয়ে নেয়। কোথাও লিখতে হয় না। Client **secret**-ও লাগে না।

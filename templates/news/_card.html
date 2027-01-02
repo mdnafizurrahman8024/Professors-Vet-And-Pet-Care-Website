@@ -3,5 +3,5 @@
         {% if post.youtube_embed %}<span class="absolute inset-0 flex items-center justify-center"><span class="w-12 h-12 rounded-full bg-slate-900/80 text-white flex items-center justify-center">{% icon 'play' %}</span></span>{% endif %}</div>{% endif %}
     <div class="p-3.5 sm:p-5 min-w-0"><p class="text-xs text-slate-500">{{ post.get_kind_display|label }}, {{ post.published_at|date:"j M Y" }}</p>
         <h3 class="font-semibold text-[15px] leading-5 sm:text-base mt-1 text-slate-900 dark:text-white">{{ post.tr.title }}</h3>
-        <p class="text-sm text-slate-600 dark:text-slate-300 mt-1 line-clamp-2">{{ post.tr.summary|quiet_phone }}</p></div>
+        <p class="text-sm text-slate-600 dark:text-slate-300 mt-1 line-clamp-2">{{ post.tr.summary }}</p></div>
 </a>

@@ -249,7 +249,7 @@ class SearchEngineTests(Base):
         self.assertNotIn('noindex', home)
         self.assertIn('"@type": "VeterinaryCare"', home)
         self.assertIn('"alternateName": ["PVPC Rajshahi", "pvpcrajshahi"]', home)
-        self.assertNotIn('"telephone"', home)  # the clinic does not want its number on Google
+        self.assertIn('"telephone": "+8801338848565"', home)  # the clinic's own number, so Google can offer a call button
         self.assertIn('name="google-site-verification"', home)
         self.assertIn('<link rel="canonical" href="http://testserver/?lang=bn">', self.client.get('/?lang=bn').content.decode())
         self.assertContains(self.client.get('/accounts/login/'), 'content="noindex"')
@@ -260,13 +260,6 @@ class SearchEngineTests(Base):
         self.assertIn('@keyframes marquee', home)  # without it the notice stood still and was cut on a phone
         self.assertIn('images/mark.png', home)
         self.assertIn('images/mark-dark.png', home)
-
-    def test_phone_number_stays_out_of_search_results(self):
-        from core.templatetags.clinic import quiet_phone
-        for number in ('+8801338848565', '01338848565', '01338-848565', '০১৩৩৮৮৪৮৫৬৫'):
-            self.assertEqual(quiet_phone(f'<b>call {number} now'), f'&lt;b&gt;call <span data-nosnippet>{number}</span> now')
-        for text in ('Order 2027-01-02 at 11:30', '৳1,200 for 20 tablets', ''):
-            self.assertEqual(quiet_phone(text), text)
 
     def test_clinic_text_cannot_end_the_script(self):
         clinic = ClinicInfo.current()

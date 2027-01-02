@@ -11,7 +11,7 @@
     <p class="mt-1 sm:mt-2 text-slate-600 dark:text-slate-300 leading-6 sm:leading-7 max-sm:text-sm">{% if kind == 'SURGERY' %}{% t 'Surgery takes longer, so it has its own days and hours. The clinic calls or confirms before the day.' 'সার্জারিতে সময় বেশি লাগে, তাই এর আলাদা দিন ও সময় আছে। ক্লিনিক আগেই নিশ্চিত করবে।' %}{% else %}{{ clinic.tr.operating_hours }}{% endif %}</p>
     {% if clinic.tr.booking_note %}<p class="mt-4 px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">{{ clinic.tr.booking_note }}</p>{% endif %}
 
-    {% if not services %}<p class="mt-8 p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">{% t 'Online booking is paused right now. Please call' 'অনলাইন বুকিং এখন বন্ধ আছে। কল করুন' %} <a class="font-semibold underline" href="tel:{{ clinic.cell_number }}"><span data-nosnippet>{{ clinic.cell_number }}</span></a></p>
+    {% if not services %}<p class="mt-8 p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">{% t 'Online booking is paused right now. Please call' 'অনলাইন বুকিং এখন বন্ধ আছে। কল করুন' %} <a class="font-semibold underline" href="tel:{{ clinic.cell_number }}">{{ clinic.cell_number }}</a></p>
     {% else %}
     <form id="booking" method="post" class="mt-4 sm:mt-6 space-y-3 sm:space-y-4 text-sm">{% csrf_token %}
         <fieldset class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">

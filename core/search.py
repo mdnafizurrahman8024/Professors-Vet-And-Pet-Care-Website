@@ -15,7 +15,7 @@ from news.models import NewsPost
 from shop.models import Product
 
 from .models import ClinicInfo, DemoItem
-from .templatetags.clinic import PHONE, t
+from .templatetags.clinic import t
 
 # The public pages, and the text under their name in the search results.
 PAGES = {
@@ -57,7 +57,7 @@ def page_tags(context):
     elif name in DETAILS and context.get(DETAILS[name][0]):
         key, field, pictures = DETAILS[name]
         item = context[key]
-        about = Truncator(' '.join(PHONE.sub('', strip_tags(getattr(item.tr, field) or '')).split())).chars(155)
+        about = Truncator(' '.join(strip_tags(getattr(item.tr, field) or '').split())).chars(155)
         image = next((getattr(item, p).url for p in pictures if getattr(item, p)), '')
         if DemoItem.objects.filter(model=item._meta.label_lower, item=item.pk).exists():
             return {'hidden': True}  # a sample is never a search result
@@ -71,13 +71,14 @@ def page_tags(context):
 
 
 def _clinic_data(request):
-    """The clinic as a business, so Google can show its address and hours. The clinic does not want its phone number there."""
+    """The clinic as a business, so Google can show its address, phone number and hours."""
     clinic, home = ClinicInfo.current(), request.build_absolute_uri('/')
     data = {
         '@context': 'https://schema.org', '@type': 'VeterinaryCare', '@id': f'{home}#clinic', 'name': clinic.clinic_name,
         'alternateName': ['PVPC Rajshahi', 'pvpcrajshahi'],
         'url': home, 'image': request.build_absolute_uri('/static/images/logo.png'),
         'address': {'@type': 'PostalAddress', 'streetAddress': clinic.clinic_physical_address, 'addressLocality': 'Rajshahi', 'addressCountry': 'BD'},
+        'telephone': clinic.cell_number,
         'geo': {'@type': 'GeoCoordinates', 'latitude': float(clinic.map_latitude), 'longitude': float(clinic.map_longitude)},
         'openingHoursSpecification': [
             {'@type': 'OpeningHoursSpecification', 'dayOfWeek': _DAYS[d.day_of_week], 'opens': f'{d.start_time:%H:%M}', 'closes': f'{d.end_time:%H:%M}'}

@@ -207,7 +207,7 @@
             </div>
             <div>
                 <p class="font-semibold text-slate-900 dark:text-white">{% t 'Reach us' 'যোগাযোগ' %}</p>
-                <p class="mt-1 sm:mt-3 leading-6 [overflow-wrap:anywhere]">{{ clinic.tr.clinic_physical_address }}<br><a href="tel:{{ clinic.cell_number }}" class="font-semibold text-slate-900 dark:text-white"><span data-nosnippet>{{ clinic.cell_number }}</span></a>{% if clinic.email %}<br><a href="mailto:{{ clinic.email }}" class="hover:underline">{{ clinic.email }}</a>{% endif %}</p>
+                <p class="mt-1 sm:mt-3 leading-6 [overflow-wrap:anywhere]">{{ clinic.tr.clinic_physical_address }}<br><a href="tel:{{ clinic.cell_number }}" class="font-semibold text-slate-900 dark:text-white">{{ clinic.cell_number }}</a>{% if clinic.email %}<br><a href="mailto:{{ clinic.email }}" class="hover:underline">{{ clinic.email }}</a>{% endif %}</p>
             </div>
             <div>
                 <p class="font-semibold text-slate-900 dark:text-white">{% t 'Developed by' 'ডেভেলপ করেছেন' %}</p>

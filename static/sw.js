@@ -1,5 +1,6 @@
-const CACHE_NAME = 'professors-vet-care-v6';
-const APP_SHELL = ['/', '/static/manifest.json', '/static/images/logo.png', '/static/images/mark.png', '/static/images/mark-dark.png', '/static/images/app-192.png'];
+const CACHE_NAME = 'professors-vet-care-v7';
+const WAITING = '/static/opening.html';
+const APP_SHELL = ['/', WAITING, '/static/manifest.json', '/static/images/logo.png', '/static/images/mark.png', '/static/images/mark-dark.png', '/static/images/app-192.png'];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
@@ -21,6 +22,12 @@ self.addEventListener('activate', (event) => {
     );
 });
 
+// While the server wakes up, the host answers with a black page of its own. Pages of the clinic carry X-Clinic.
+// (Redirects and files have no readable header or are not HTML, so they pass.)
+const isHostPage = (response) => response.type === 'basic' && !response.headers.has('X-Clinic')
+    && (response.headers.get('Content-Type') || '').startsWith('text/html');
+const waitingPage = (response) => caches.match(WAITING).then((page) => page || response);
+
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') {
         return;
@@ -33,6 +40,10 @@ self.addEventListener('fetch', (event) => {
     const isPublicPage = event.request.mode === 'navigate'
         && !/^\/(manage|admin|accounts|api|media|shop\/(cart|checkout|order)|appointments|community|messages|results|slip)\//.test(url.pathname);
     if (!isStatic && !isPublicPage) {
+        // Private pages are never kept on the device, only the host's page is replaced.
+        if (event.request.mode === 'navigate' && url.origin === self.location.origin) {
+            event.respondWith(fetch(event.request).then((response) => isHostPage(response) ? waitingPage(response) : response));
+        }
         return;
     }
 
@@ -40,6 +51,7 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(
             fetch(event.request)
                 .then((response) => {
+                    if (isHostPage(response)) return waitingPage(response);
                     // Pages of someone who is logged in say no-store, so their name never stays on the device.
                     if (response.ok && !(response.headers.get('Cache-Control') || '').includes('no-store')) {
                         const responseCopy = response.clone();
@@ -56,7 +68,7 @@ self.addEventListener('fetch', (event) => {
         caches.match(event.request).then((cachedResponse) => {
             // The saved file opens at once; the new one is fetched meanwhile and used next time.
             const fresh = fetch(event.request).then((response) => {
-                if (!response || response.status !== 200 || response.type === 'opaque') {
+                if (!response || response.status !== 200 || response.type === 'opaque' || isHostPage(response)) {
                     return response;
                 }
 

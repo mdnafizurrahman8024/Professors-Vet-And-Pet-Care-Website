@@ -3,6 +3,7 @@ from accounts.models import CustomUser
 from datetime import time, timedelta
 
 from django.db import connection
+from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
@@ -342,3 +343,56 @@ class SpeedTests(Base):
         clinic.doctor_name = 'Dr. Changed'
         clinic.save()
         self.assertContains(self.client.get('/?lang=en'), 'Dr. Changed')
+
+
+class AwakeTests(TestCase):
+    """The site stays awake in the daytime, and nobody has to look at the black page of the host."""
+
+    def test_awake_only_in_its_hours_and_only_at_render(self):
+        import datetime as dt
+        import os
+        from unittest import mock
+        from core import awake
+        at = lambda hour: dt.datetime(2027, 1, 2, hour, 30)
+        with mock.patch.dict(os.environ):
+            for name in ('AWAKE_HOURS', 'RENDER_EXTERNAL_URL'):
+                os.environ.pop(name, None)
+            self.assertEqual([awake.is_open(at(hour)) for hour in (0, 6, 7, 15, 23)], [False, False, True, True, True])
+            self.assertIsNone(awake.start())  # on the computer of the clinic nothing starts
+            os.environ['RENDER_EXTERNAL_URL'] = 'https://clinic.example'
+            for wrong in ('', 'always', '9-5', '7-30'):
+                os.environ['AWAKE_HOURS'] = wrong
+                self.assertFalse(awake.is_open(at(12)))
+                self.assertIsNone(awake.start())
+
+    def test_one_round_visits_the_public_address(self):
+        from unittest import mock
+        from core import awake
+        with mock.patch.object(awake.time, 'sleep', side_effect=[None, None, KeyboardInterrupt]), \
+                mock.patch.object(awake, 'is_open', side_effect=[True, False]), mock.patch.object(awake.urllib.request, 'urlopen', side_effect=OSError) as web:
+            with self.assertRaises(KeyboardInterrupt), self.assertLogs('core.awake', 'WARNING'):
+                awake._stay('https://clinic.example')
+        web.assert_called_once()
+        self.assertEqual(web.call_args[0][0], 'https://clinic.example/health/')
+
+    def test_every_page_says_it_is_ours(self):
+        for path in ('/', '/health/', '/accounts/login/', '/no-such-page/', '/manage/'):
+            self.assertEqual(self.client.get(path)['X-Clinic'], '1', path)
+        self.assertContains(self.client.get('/sw.js'), '/static/opening.html')
+
+    def test_the_new_number_replaces_the_old_one(self):
+        from importlib import import_module
+        from django.apps import apps
+        from core.models import ClinicInfo, NoticeOffer
+        from shop.models import PaymentMethod
+        clinic = ClinicInfo.current()
+        clinic.cell_number, clinic.emergency_contact = '+8801316254500', '01711000001'
+        clinic.save()
+        notice = NoticeOffer.objects.create(title='Call', content='call +8801316254500 now', bangla={'content': '01316254500 নম্বরে'})
+        bkash, _ = PaymentMethod.objects.update_or_create(code='BKASH', defaults={'name': 'bKash', 'account_number': '01316254500'})
+        import_module('core.migrations.0016_new_phone_number').new_number(apps, None)
+        for item in (clinic, notice, bkash):
+            item.refresh_from_db()
+        self.assertEqual((clinic.cell_number, clinic.emergency_contact), ('+8801338848565', '01711000001'))
+        self.assertEqual((notice.content, notice.bangla['content']), ('call +8801338848565 now', '01338848565 নম্বরে'))
+        self.assertEqual(bkash.account_number, '01338848565')

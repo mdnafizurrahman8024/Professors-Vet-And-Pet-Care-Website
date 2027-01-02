@@ -8,7 +8,7 @@ def forwards(apps, schema_editor):
     NoticeOffer = apps.get_model('core', 'NoticeOffer')
     clinic = ClinicInfo.objects.order_by('id').first()
     # The checkout page used the clinic phone for bKash and Nagad, so keep that number.
-    number = clinic.cell_number if clinic else '+8801316254500'
+    number = clinic.cell_number if clinic else '+8801338848565'
     rows = [
         ('COD', 'Cash on delivery', '', '', 'Pay in cash when you receive it, or at the chamber.', True, 1),
         ('BKASH', 'bKash', number, 'Personal', 'Send Money to this number, then enter the TrxID.', True, 2),

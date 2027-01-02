@@ -128,7 +128,7 @@ class ClinicInfo(Bilingual):
         max_length=255, 
         default="University of Rajshahi, Rajshahi-6205, Bangladesh"
     )
-    cell_number = models.CharField(max_length=50, default="+8801316254500")
+    cell_number = models.CharField(max_length=50, default="+8801338848565")
     email = models.EmailField(default="bhuyan@ru.ac.bd")
     chamber_address = models.TextField(
         default="Department of Veterinary and Animal Sciences, University of Rajshahi, Rajshahi-6205, Bangladesh."
@@ -142,7 +142,7 @@ class ClinicInfo(Bilingual):
         default="https://maps.google.com/maps?q=24.367926395092578,88.62464757770542+(Professor's+Vet+%26+Pet+Care)&t=k&z=18&ie=UTF8&iwloc=&output=embed"
     )
     operating_hours = models.CharField(max_length=255, default="Sat - Thu: 04:00 PM - 09:30 PM | Friday: 10:00 AM - 08:00 PM")
-    emergency_contact = models.CharField(max_length=50, default="+8801316254500")
+    emergency_contact = models.CharField(max_length=50, default="+8801338848565")
     delivery_fee = models.DecimalField(max_digits=8, decimal_places=2, default=60, validators=[MinValueValidator(0)])
     consultation_fee = models.DecimalField(max_digits=8, decimal_places=2, default=500, validators=[MinValueValidator(0)])
 

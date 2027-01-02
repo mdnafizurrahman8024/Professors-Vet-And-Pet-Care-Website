@@ -92,6 +92,7 @@ if 'test' in sys.argv:  # slow password hashing would only slow the tests down
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
 MIDDLEWARE = [
+    'core.middleware.OurPage',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware', # WhiteNoise Static Middleware
     'django.contrib.sessions.middleware.SessionMiddleware',

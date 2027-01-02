@@ -1,0 +1,13 @@
+# Opens the site once in the morning, so the first visitor does not wait. From then on it keeps itself awake (core/awake.py).
+name: Good morning
+on:
+  schedule:
+    - cron: '5 1 * * *'  # 7:05 in Bangladesh
+  workflow_dispatch:
+permissions: {}
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -fsS --retry 6 --retry-delay 15 --retry-all-errors --max-time 90 https://pvpcrajshahi.onrender.com/health/

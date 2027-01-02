@@ -32,7 +32,7 @@ class BanglaTextTests(SimpleTestCase):
     def test_digits_times_and_what_stays(self):
         for text, shown in {
             '12 left': '১২ left', '৳1,250': '৳১,২৫০', '04:00 PM': 'বিকাল ৪:০০', '12:30 AM': 'রাত ১২:৩০', '12:30 PM': 'দুপুর ১২:৩০',
-            '+8801316254500': '+8801316254500', '01316254500,': '01316254500,', 'APT-2701-84A85': 'APT-2701-84A85',
+            '+8801338848565': '+8801338848565', '01338848565,': '01338848565,', 'APT-2701-84A85': 'APT-2701-84A85',
         }.items():
             with self.subTest(text):
                 self.assertEqual(bangla.numbers(text), shown)

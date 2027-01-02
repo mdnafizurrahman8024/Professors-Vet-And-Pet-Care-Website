@@ -7,6 +7,18 @@ from .bangla import is_bangla, say, translate_page
 from .models import clinic_of_page
 
 
+class OurPage:
+    """Marks every answer of the clinic, so static/sw.js can tell it from the page the host shows while the site wakes up."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        response['X-Clinic'] = '1'
+        return response
+
+
 class Language:
     """
     Finishes a Bangla page: fixed words that are not in the template twice, digits and times.

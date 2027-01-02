@@ -27,8 +27,8 @@ TEXTS = {
     'HOT OFFER': 'অফার',
     'Offer': 'অফার',
     '24/7 Emergency Veterinary Trauma Hotline': '২৪ ঘণ্টা জরুরি পশু চিকিৎসার হটলাইন',
-    'For urgent poison cases, acute fractures, or difficult labor, call +8801316254500 immediately.':
-        'বিষক্রিয়া, হাড় ভাঙা বা প্রসবের জটিলতা হলে সাথে সাথে +8801316254500 নম্বরে কল করুন।',
+    'For urgent poison cases, acute fractures, or difficult labor, call +8801338848565 immediately.':
+        'বিষক্রিয়া, হাড় ভাঙা বা প্রসবের জটিলতা হলে সাথে সাথে +8801338848565 নম্বরে কল করুন।',
     'EMERGENCY': 'জরুরি',
 
     # Gallery groups

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Professor's Vet &amp; Pet Care</title>
+<style>
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;box-sizing:border-box;background:#f0fdf7;color:#0f2f26;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+img{width:112px;height:auto}.dark{display:none}
+h1{font-size:22px;font-weight:600;margin:20px 0 4px}p{margin:0;color:#4b6b61}
+.bar{width:180px;height:4px;border-radius:4px;background:#cdeee0;margin:28px 0 16px;overflow:hidden}
+.bar i{display:block;width:40%;height:100%;border-radius:4px;background:#047857;animation:go 1.4s ease-in-out infinite alternate}
+@keyframes go{from{transform:translateX(0)}to{transform:translateX(150%)}}
+@media(prefers-reduced-motion:reduce){.bar i{animation:none;width:100%}}
+@media(prefers-color-scheme:dark){body{background:#0b1512;color:#e7f5ef}p{color:#9dbcb0}.bar{background:#173a2e}.bar i{background:#34d399}.light{display:none}.dark{display:inline}}
+</style>
+</head>
+<body>
+<img class="light" src="/static/images/mark.png" alt=""><img class="dark" src="/static/images/mark-dark.png" alt="">
+<h1>Professor's Vet &amp; Pet Care</h1>
+<div class="bar"><i></i></div>
+<p>খুলছে, এক মিনিটের মতো লাগতে পারে</p>
+<p lang="en">Opening, this can take about a minute</p>
+<script>
+// The service worker shows this page while the server wakes up. It goes on to the page asked for as soon as the clinic answers.
+(async () => {
+    for (;;) {
+        try {
+            const answer = await fetch('/health/', {cache: 'no-store'});
+            if (answer.ok && (await answer.text()).trim() === 'ok') break;
+        } catch (error) { /* still asleep, or no internet */ }
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+    }
+    const last = JSON.parse(sessionStorage.getItem('opening') || 'null');
+    const tries = last && Date.now() - last.time < 60000 ? last.tries + 1 : 1;
+    sessionStorage.setItem('opening', JSON.stringify({tries, time: Date.now()}));
+    if (tries > 2) {  // never keep a visitor here: step aside and let the browser open the page by itself
+        sessionStorage.removeItem('opening');
+        const worker = await navigator.serviceWorker?.getRegistration('/');
+        await worker?.unregister();
+    }
+    location.reload();
+})();
+</script>
+</body>
+</html>

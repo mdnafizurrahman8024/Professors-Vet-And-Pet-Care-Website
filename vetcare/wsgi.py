@@ -20,3 +20,7 @@ application = get_wsgi_application()
 # The example key is public. With it, anyone could forge payment slips and password links.
 if not settings.DEBUG and settings.SECRET_KEY.startswith('django-insecure-'):
     raise ImproperlyConfigured('Set SECRET_KEY to a long random text before opening the site to others.')
+
+from core import awake  # noqa: E402  (needs the settings above)
+
+awake.start()

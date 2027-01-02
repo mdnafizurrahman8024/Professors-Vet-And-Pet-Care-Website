@@ -38,7 +38,7 @@ class Command(BaseCommand):
         clinic.doctor_degrees = "DVM, MS (BAU), Dr.sc.hum (Germany)"
         clinic.doctor_designation = "Associate Professor, Department of Veterinary and Animal Sciences"
         clinic.doctor_institution = "University of Rajshahi, Rajshahi-6205, Bangladesh"
-        clinic.cell_number = "+8801316254500"
+        clinic.cell_number = "+8801338848565"
         clinic.email = "bhuyan@ru.ac.bd"
         clinic.chamber_address = "Department of Veterinary and Animal Sciences, University of Rajshahi, Rajshahi-6205, Bangladesh."
         clinic.clinic_physical_address = "138 Debishing Para, Madrashar More, Rajshahi"
@@ -80,7 +80,7 @@ class Command(BaseCommand):
             },
             {
                 'title': "24/7 Emergency Veterinary Trauma Hotline",
-                'content': "For urgent poison cases, acute fractures, or difficult labor, call +8801316254500 immediately.",
+                'content': "For urgent poison cases, acute fractures, or difficult labor, call +8801338848565 immediately.",
                 'badge_text': "EMERGENCY",
                 'badge_type': "EMERGENCY",
                 'is_marquee': True,
